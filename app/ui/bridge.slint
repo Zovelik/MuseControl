@@ -189,6 +189,8 @@ export global Music {
     callback drop(string, int);
     // The drag payload carrying that name (built on the Rust side)
     pure callback payload(string) -> data-transfer;
+    // Small cover shown under the pointer while an album is dragged
+    pure callback drag-thumb(int) -> image;
     // Moves a queued track before position to (keyboard alternative to dragging)
     callback move-item(int, int);
     callback clear-queue();

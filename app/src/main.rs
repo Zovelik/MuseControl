@@ -74,6 +74,7 @@ fn main() -> Result<()> {
 
     connect_callbacks(&ui, &shared);
     music_ui::setup(&ui, &cfg);
+    back_and_forward(&ui);
 
     let runtime = tokio::runtime::Runtime::new()?;
     runtime.spawn(run_receiver(args, shared.clone(), ui.as_weak()));
@@ -209,6 +210,52 @@ async fn send_tone(
 
 /// Writes the traffic with the receiver to %TEMP%\tx-rz50.log (UTC times), and notices
 /// when the receiver refuses a listening mode.
+/// The mouse's back and forward buttons, and Alt+Left / Alt+Right, anywhere in the
+/// window: they reach every control first, so they are caught before Slint sees them.
+fn back_and_forward(ui: &AppWindow) {
+    use slint::winit_030::winit::event::{ElementState, MouseButton, WindowEvent};
+    use slint::winit_030::winit::keyboard::{Key, NamedKey};
+    use slint::winit_030::{EventResult, WinitWindowAccessor};
+    let weak = ui.as_weak();
+    let alt = std::cell::Cell::new(false);
+    ui.window().on_winit_window_event(move |_, event| {
+        let back = match event {
+            WindowEvent::ModifiersChanged(m) => {
+                alt.set(m.state().alt_key());
+                return EventResult::Propagate;
+            }
+            WindowEvent::MouseInput {
+                state: ElementState::Pressed,
+                button: MouseButton::Back,
+                ..
+            } => true,
+            WindowEvent::MouseInput {
+                state: ElementState::Pressed,
+                button: MouseButton::Forward,
+                ..
+            } => false,
+            WindowEvent::KeyboardInput { event: k, .. }
+                if alt.get() && k.state == ElementState::Pressed =>
+            {
+                match k.logical_key {
+                    Key::Named(NamedKey::ArrowLeft) => true,
+                    Key::Named(NamedKey::ArrowRight) => false,
+                    _ => return EventResult::Propagate,
+                }
+            }
+            _ => return EventResult::Propagate,
+        };
+        if let Some(ui) = weak.upgrade() {
+            if back {
+                music_ui::go_back(&ui);
+            } else {
+                music_ui::go_forward(&ui);
+            }
+        }
+        EventResult::PreventDefault
+    });
+}
+
 /// Appends one line to the log in the temporary folder.
 fn log_line(line: &str) {
     use std::io::Write;

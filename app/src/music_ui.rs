@@ -149,6 +149,10 @@ struct Ctx {
     /// The album shown in detail (index in `lib.albums`).
     open: Option<usize>,
     covers: HashMap<PathBuf, slint::Image>,
+    /// Small covers for dragging, made on first use.
+    thumbs: HashMap<PathBuf, slint::Image>,
+    /// The album closed last, for the mouse's forward button.
+    closed: Option<usize>,
     player: Option<PlayerHandle>,
     last: PlayerState,
     seek: Option<(f64, Instant)>,
@@ -184,6 +188,102 @@ fn cover(ctx: &mut Ctx, path: Option<&Path>) -> Option<slint::Image> {
     let img = slint::Image::load_from_path(path).ok()?;
     ctx.covers.insert(path.to_owned(), img.clone());
     Some(img)
+}
+
+/// Side of the thumbnail shown under the pointer while an album is dragged.
+const THUMB: u32 = 56;
+
+/// A square, centred crop of an image scaled down to `side` pixels (box filter).
+pub fn thumbnail(
+    src: &slint::SharedPixelBuffer<slint::Rgba8Pixel>,
+    side: u32,
+) -> slint::SharedPixelBuffer<slint::Rgba8Pixel> {
+    let (w, h) = (src.width(), src.height());
+    let mut out = slint::SharedPixelBuffer::<slint::Rgba8Pixel>::new(side, side);
+    let crop = w.min(h);
+    if crop == 0 || side == 0 {
+        return out;
+    }
+    let (x0, y0) = ((w - crop) / 2, (h - crop) / 2);
+    let pixels = src.as_slice();
+    let dst = out.make_mut_slice();
+    for ty in 0..side {
+        for tx in 0..side {
+            let (sx0, sx1) = (
+                x0 + tx * crop / side,
+                x0 + ((tx + 1) * crop / side).max(tx * crop / side + 1),
+            );
+            let (sy0, sy1) = (
+                y0 + ty * crop / side,
+                y0 + ((ty + 1) * crop / side).max(ty * crop / side + 1),
+            );
+            let mut acc = [0u32; 4];
+            let mut n = 0u32;
+            for sy in sy0..sy1.min(h) {
+                for sx in sx0..sx1.min(w) {
+                    let p = pixels[(sy * w + sx) as usize];
+                    acc[0] += u32::from(p.r);
+                    acc[1] += u32::from(p.g);
+                    acc[2] += u32::from(p.b);
+                    acc[3] += u32::from(p.a);
+                    n += 1;
+                }
+            }
+            let n = n.max(1);
+            dst[(ty * side + tx) as usize] = slint::Rgba8Pixel {
+                r: (acc[0] / n) as u8,
+                g: (acc[1] / n) as u8,
+                b: (acc[2] / n) as u8,
+                a: (acc[3] / n) as u8,
+            };
+        }
+    }
+    out
+}
+
+/// The small cover of a visible album, or an empty image (no thumbnail).
+fn drag_thumb(pos: i32) -> slint::Image {
+    with(|ctx| {
+        let Some(&a) = usize::try_from(pos).ok().and_then(|p| ctx.visible.get(p)) else {
+            return slint::Image::default();
+        };
+        let Some(path) = ctx.lib.albums[a].cover.clone() else {
+            return slint::Image::default();
+        };
+        if let Some(t) = ctx.thumbs.get(&path) {
+            return t.clone();
+        }
+        let Some(pixels) = cover(ctx, Some(&path)).and_then(|i| i.to_rgba8()) else {
+            return slint::Image::default();
+        };
+        let t = slint::Image::from_rgba8(thumbnail(&pixels, THUMB));
+        ctx.thumbs.insert(path, t.clone());
+        t
+    })
+}
+
+/// The mouse's back button or Alt+Left: from an album back to the albums.
+pub fn go_back(ui: &AppWindow) {
+    let music = ui.global::<Music>();
+    let open = music.get_open_album();
+    if ui.get_page() == 2 && open >= 0 {
+        music.invoke_close_album();
+    }
+}
+
+/// The mouse's forward button or Alt+Right: the album just closed, again.
+pub fn go_forward(ui: &AppWindow) {
+    let music = ui.global::<Music>();
+    if ui.get_page() != 2 || music.get_open_album() >= 0 {
+        return;
+    }
+    let pos = with(|ctx| {
+        let a = ctx.closed?;
+        ctx.visible.iter().position(|&v| v == a)
+    });
+    if let Some(p) = pos {
+        music.invoke_open(p as i32);
+    }
 }
 
 fn album_item(ctx: &mut Ctx, a: usize) -> AlbumItem {
@@ -515,7 +615,7 @@ pub fn setup(ui: &AppWindow, cfg: &Config) {
         let weak = ui.as_weak();
         move || {
             let Some(ui) = weak.upgrade() else { return };
-            with(|ctx| ctx.open = None);
+            with(|ctx| ctx.closed = ctx.open.take());
             show_album(&ui);
         }
     });
@@ -540,6 +640,7 @@ pub fn setup(ui: &AppWindow, cfg: &Config) {
     music.on_jump(|i| send(PlayerCommand::Jump(i.max(0) as usize)));
     music.on_remove(|i| send(PlayerCommand::Remove(i.max(0) as usize)));
     music.on_payload(|name| name.into());
+    music.on_drag_thumb(drag_thumb);
     // Something dragged onto the queue, to go before position `at`.
     music.on_drop(|what, at| {
         let at = at.max(0) as usize;
@@ -641,6 +742,25 @@ mod tests {
             modified: 0,
             cover: None,
         }
+    }
+
+    #[test]
+    fn thumbnails_are_square_crops() {
+        let mut src = slint::SharedPixelBuffer::<slint::Rgba8Pixel>::new(4, 2);
+        for (i, p) in src.make_mut_slice().iter_mut().enumerate() {
+            let v = if i % 4 < 1 || i % 4 > 2 { 0 } else { 200 };
+            *p = slint::Rgba8Pixel {
+                r: v,
+                g: v,
+                b: v,
+                a: 255,
+            };
+        }
+        // The centre 2x2 (all 200) becomes the 1x1 thumbnail.
+        let t = thumbnail(&src, 1);
+        assert_eq!((t.width(), t.height()), (1, 1));
+        assert_eq!(t.as_slice()[0].r, 200);
+        assert_eq!(thumbnail(&src, 3).width(), 3);
     }
 
     #[test]

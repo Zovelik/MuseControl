@@ -2,7 +2,7 @@
 
 import { Theme } from "theme.slint";
 import { Amp, PresetItem } from "bridge.slint";
-import { HiFiButton, Vfd, VfdText, SectionTitle } from "widgets.slint";
+import { HiFiButton, Vfd, VfdText, SectionTitle, Icons } from "widgets.slint";
 
 component PresetSlot inherits Rectangle {
     in property <PresetItem> item;
@@ -183,25 +183,33 @@ export component TunerPage inherits VerticalLayout {
         }
         Rectangle { width: 12px; Rectangle { width: 1px; height: 30px; background: Theme.edge; } }
         HiFiButton {
-            text: "◀◀";
+            icon: Icons.previous;
+            icon-filled: true;
+            icon-size: 22px;
             accessible-name: "Reculer de 0,5 MHz";
             enabled: root.fm && root.on-tuner && !root.standby;
             clicked => { Amp.jump-tuning(-1); }
         }
         HiFiButton {
-            text: "◀";
+            icon: Icons.step-down;
+            icon-filled: true;
+            icon-size: 19px;
             accessible-name: root.fm ? "Pas vers le bas" : "Station DAB précédente";
             enabled: root.on-tuner && !root.standby;
             clicked => { Amp.step-tuning(-1); }
         }
         HiFiButton {
-            text: "▶";
+            icon: Icons.step-up;
+            icon-filled: true;
+            icon-size: 19px;
             accessible-name: root.fm ? "Pas vers le haut" : "Station DAB suivante";
             enabled: root.on-tuner && !root.standby;
             clicked => { Amp.step-tuning(1); }
         }
         HiFiButton {
-            text: "▶▶";
+            icon: Icons.next;
+            icon-filled: true;
+            icon-size: 22px;
             accessible-name: "Avancer de 0,5 MHz";
             enabled: root.fm && root.on-tuner && !root.standby;
             clicked => { Amp.jump-tuning(1); }

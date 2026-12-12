@@ -10,15 +10,24 @@ export component HiFiButton inherits Rectangle {
     // Clicked, the receiver has not confirmed yet: the edge pulses (UI-GUIDELINES rule 1).
     in property <bool> pending;
     in property <length> font-size: 13px;
+    // A drawn symbol (Icons), before the text: symbols are never font glyphs, which the
+    // interface fonts may lack (docs/UI-GUIDELINES.md, rule 2).
+    in property <string> icon;
+    in property <bool> icon-filled;
+    in property <length> icon-size: 16px;
     in property <string> accessible-name: root.text;
     callback clicked();
     property <bool> pulse: root.pending && Math.mod(animation-tick() / 1ms, 700) < 350;
+    property <color> ink: root.active || root.pending ? Theme.amber-text : ta.has-hover && root.enabled ? Theme.text-strong : Theme.text;
+    property <length> icon-w: root.icon != "" ? root.icon-size : 0px;
+    property <length> gap: root.icon != "" && root.text != "" ? 8px : 0px;
+    property <length> content-w: root.icon-w + root.gap + (root.text != "" ? label.preferred-width : 0px);
 
     min-height: Theme.touch;
     max-height: Theme.touch;
     min-width: Theme.touch;
-    preferred-width: label.preferred-width + 32px;
-    max-width: max(label.preferred-width + 32px, Theme.touch);
+    preferred-width: root.content-w + 32px;
+    max-width: max(root.content-w + 32px, Theme.touch);
     horizontal-stretch: 0;
     vertical-stretch: 0;
     border-radius: Theme.radius;
@@ -44,16 +53,29 @@ export component HiFiButton inherits Rectangle {
         background: ta.pressed ? transparent : Theme.highlight;
     }
 
+    if root.icon != "": Path {
+        x: (parent.width - root.content-w) / 2;
+        y: (parent.height - self.height) / 2 + (ta.pressed ? 1px : 0px);
+        width: root.icon-size;
+        height: root.icon-size;
+        viewbox-width: 24;
+        viewbox-height: 24;
+        commands: root.icon;
+        fill: root.icon-filled ? root.ink : transparent;
+        stroke: root.icon-filled ? transparent : root.ink;
+        stroke-width: 2px;
+    }
+
     label := Text {
-        width: parent.width;
+        x: (parent.width - root.content-w) / 2 + root.icon-w + root.gap;
+        width: self.preferred-width;
         height: parent.height;
         text: root.text;
         font-family: Theme.label-font;
         font-size: root.font-size;
         font-weight: 600;
         letter-spacing: 1px;
-        color: root.active || root.pending ? Theme.amber-text : ta.has-hover && root.enabled ? Theme.text-strong : Theme.text;
-        horizontal-alignment: center;
+        color: root.ink;
         vertical-alignment: center;
         y: ta.pressed ? 1px : 0px;
     }
@@ -239,4 +261,17 @@ export global Icons {
     out property <string> power: "M 12 3 L 12 12 M 6.3 7.3 A 8 8 0 1 0 17.7 7.3";
     out property <string> music: "M 9 18 L 9 5 L 20 3 L 20 16 M 9 18 A 3 3 0 1 1 3 18 A 3 3 0 1 1 9 18 M 20 16 A 3 3 0 1 1 14 16 A 3 3 0 1 1 20 16";
     out property <string> info: "M 12 3 A 9 9 0 1 0 12 21 A 9 9 0 1 0 12 3 M 12 11 L 12 16 M 12 8 L 12 8.5";
+    // Filled, spanning the whole box so sizes read alike
+    out property <string> play: "M 6 3 L 21 12 L 6 21 Z";
+    out property <string> pause: "M 5 3 L 10 3 L 10 21 L 5 21 Z M 14 3 L 19 3 L 19 21 L 14 21 Z";
+    out property <string> previous: "M 12 4 L 1 12 L 12 20 Z M 23 4 L 12 12 L 23 20 Z";
+    out property <string> next: "M 1 4 L 12 12 L 1 20 Z M 12 4 L 23 12 L 12 20 Z";
+    out property <string> step-down: "M 18 3 L 6 12 L 18 21 Z";
+    out property <string> step-up: "M 6 3 L 18 12 L 6 21 Z";
+    // Stroked
+    out property <string> back: "M 20 12 L 5 12 M 11 6 L 5 12 L 11 18";
+    out property <string> up: "M 12 19 L 12 5 M 6 11 L 12 5 L 18 11";
+    out property <string> down: "M 12 5 L 12 19 M 6 13 L 12 19 L 18 13";
+    out property <string> plus: "M 12 5 L 12 19 M 5 12 L 19 12";
+    out property <string> close: "M 7 7 L 17 17 M 17 7 L 7 17";
 }

@@ -26,6 +26,18 @@ every change; a change that breaks one is not done.
   Centre with the layout (`alignment`, fixed heights), never with hand-computed `y`.
 - Text never changes the size of its container: fixed or flexible widths with `elide`.
   A longer title, a notice or an error appearing must not move other controls.
+- One font per row of text: the display font (Share Tech Mono) has its own line box and
+  sits higher or lower than Barlow at the same size. It is for the VFD displays and
+  readouts only; list rows (numbers, titles, durations) use the interface font, so
+  everything in the row shares one centre.
+- Symbols (play, pause, arrows, plus, close, note) are drawn paths from `Icons`, never
+  characters: the interface fonts lack most of them, and the fallback font a system picks
+  has other metrics. Run the glyph check in the self-check when adding text symbols.
+- Metadata (titles, artists, albums, folder names) is shown in Barlow, which covers the
+  Latin scripts (Vietnamese included); Greek, Cyrillic and others fall back to the system
+  font. Never show metadata in the display font, which covers Western Latin only.
+- Pressing and moving is for dragging items: scrolling areas scroll with the wheel and
+  never pan with the mouse (`mouse-drag-pan-enabled: false`).
 - No hover flicker: an element shown on hover (buttons on a cover, row actions) is part
   of the hover state it depends on. The card's hover includes the hover of its own
   buttons, and the buttons live inside the card's `TouchArea`, so moving onto them never
@@ -58,4 +70,6 @@ every change; a change that breaks one is not done.
 - Inspect the alignment at 2× zoom on each row listed in rule 2; fix, then deliver.
 - Resize the window by dragging (not only programmatically, which bypasses the
   minimum and maximum sizes) and check it can shrink and grow.
+- Pointer behaviour (hover, drag and drop) is checked by `app/src/ui_tests.rs`, which
+  drives the window with Slint's testing backend; extend it when adding such behaviour.
 - The delivery note lists the screenshots that were checked.

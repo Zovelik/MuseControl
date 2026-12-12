@@ -2,7 +2,7 @@
 
 import { Theme } from "theme.slint";
 import { Music, AlbumItem, TrackItem, QueueItem } from "bridge.slint";
-import { HiFiButton, SectionTitle } from "widgets.slint";
+import { HiFiButton, SectionTitle, Icons } from "widgets.slint";
 
 component Cover inherits Rectangle {
     in property <image> source;
@@ -18,12 +18,17 @@ component Cover inherits Rectangle {
         source: root.source;
         image-fit: cover;
     }
-    if !root.has: Text {
-        text: "♪";
-        font-size: root.height * 0.4;
-        color: #3a3e44;
-        horizontal-alignment: center;
-        vertical-alignment: center;
+    if !root.has: Path {
+        width: root.height * 0.4;
+        height: root.height * 0.4;
+        x: (parent.width - self.width) / 2;
+        y: (parent.height - self.height) / 2;
+        viewbox-width: 24;
+        viewbox-height: 24;
+        commands: Icons.music;
+        stroke: #3a3e44;
+        stroke-width: 1.6px;
+        fill: transparent;
     }
 }
 
@@ -79,7 +84,7 @@ component SearchField inherits Rectangle {
 // One hover state for the whole card: the buttons on the cover belong to it, so moving
 // onto them never hides them (docs/UI-GUIDELINES.md, rule 2).
 component CoverButton inherits Rectangle {
-    in property <string> text;
+    in property <string> icon;
     in property <bool> primary;
     in property <string> accessible-name;
     callback clicked();
@@ -95,7 +100,18 @@ component CoverButton inherits Rectangle {
     accessible-role: button;
     accessible-label: root.accessible-name;
     accessible-action-default => { root.clicked(); }
-    Text { text: root.text; color: root.primary ? #1a1205 : Theme.text-strong; font-size: root.primary ? 15px : 20px; horizontal-alignment: center; vertical-alignment: center; }
+    Path {
+        width: root.primary ? 16px : 16px;
+        height: self.width;
+        x: (parent.width - self.width) / 2 + (root.primary ? 1px : 0px);
+        y: (parent.height - self.height) / 2;
+        viewbox-width: 24;
+        viewbox-height: 24;
+        commands: root.icon;
+        fill: root.primary ? #1a1205 : transparent;
+        stroke: root.primary ? transparent : Theme.text-strong;
+        stroke-width: 2.2px;
+    }
     bta := TouchArea {
         mouse-cursor: pointer;
         clicked => { root.clicked(); }
@@ -118,7 +134,10 @@ component AlbumCard inherits Rectangle {
     DragArea {
         allow-copy: true;
         data: Music.payload("album:" + root.index);
-        drag-image: root.item.has-cover ? root.item.cover : @image-url("");
+        // A small thumbnail under the pointer, made on the Rust side.
+        drag-image: Music.drag-thumb(root.index);
+        drag-image-offset-x: -12;
+        drag-image-offset-y: -12;
         changed dragging => { Music.drag = self.dragging ? "album:" + root.index : ""; }
         drag-finished(a) => { Music.drag = ""; }
         ta := TouchArea {
@@ -138,12 +157,12 @@ component AlbumCard inherits Rectangle {
                         height: self.preferred-height;
                         opacity: root.hover ? 1 : 0;
                         add-b := CoverButton {
-                            text: "+";
+                            icon: Icons.plus;
                             accessible-name: "Ajouter " + root.item.title + " à la file";
                             clicked => { root.add(); }
                         }
                         play-b := CoverButton {
-                            text: "▶";
+                            icon: Icons.play;
                             primary: true;
                             accessible-name: "Lire " + root.item.title;
                             clicked => { root.play(); }
@@ -168,6 +187,41 @@ component AlbumCard inherits Rectangle {
     }
 }
 
+// A small icon button in a list row; keeps its room when hidden so nothing moves.
+component RowIcon inherits Rectangle {
+    in property <string> icon;
+    in property <bool> shown;
+    in property <string> accessible-name;
+    callback clicked();
+    out property <bool> hovered: ita.has-hover;
+    width: 24px;
+    height: 24px;
+    border-radius: 4px;
+    background: ita.has-hover && root.shown ? #33373c : transparent;
+    opacity: root.shown ? 1 : 0;
+    accessible-role: button;
+    accessible-label: root.accessible-name;
+    accessible-enabled: root.shown;
+    accessible-action-default => { if root.shown { root.clicked(); } }
+    Path {
+        width: 14px;
+        height: 14px;
+        x: (parent.width - self.width) / 2;
+        y: (parent.height - self.height) / 2;
+        viewbox-width: 24;
+        viewbox-height: 24;
+        commands: root.icon;
+        stroke: ita.has-hover ? Theme.amber-text : Theme.text-dim;
+        stroke-width: 2.2px;
+        fill: transparent;
+    }
+    ita := TouchArea {
+        enabled: root.shown;
+        mouse-cursor: root.shown ? pointer : default;
+        clicked => { root.clicked(); }
+    }
+}
+
 component TrackRow inherits Rectangle {
     in property <TrackItem> item;
     in property <bool> odd;
@@ -175,7 +229,7 @@ component TrackRow inherits Rectangle {
     in property <string> drag-name;
     callback play();
     callback add();
-    property <bool> hover: ta.has-hover || add-ta.has-hover;
+    property <bool> hover: ta.has-hover || add-icon.hovered;
     height: 40px;
     border-radius: 4px;
     background: root.hover ? #24272b : root.odd ? #ffffff05 : transparent;
@@ -190,24 +244,22 @@ component TrackRow inherits Rectangle {
         ta := TouchArea {
             mouse-cursor: pointer;
             clicked => { root.play(); }
+            // One font for the whole row so every text shares one centre: the display
+            // font's line box sits differently (docs/UI-GUIDELINES.md, rule 2).
             HorizontalLayout {
                 padding-left: 10px;
                 padding-right: 6px;
                 spacing: 12px;
-                Text { text: root.item.number; min-width: 28px; font-family: Theme.vfd-font; font-size: 13px; color: Theme.text-dim; vertical-alignment: center; }
+                cross-axis-alignment: center;
+                Text { text: root.item.number; width: 28px; font-size: 13px; color: Theme.text-dim; vertical-alignment: center; }
                 Text { text: root.item.title; font-size: 14px; color: Theme.text-strong; vertical-alignment: center; overflow: elide; horizontal-stretch: 1; }
                 Text { text: root.item.artist; font-size: 13px; color: Theme.text-dim; vertical-alignment: center; overflow: elide; max-width: 220px; }
-                Text { text: root.item.duration; font-family: Theme.vfd-font; font-size: 13px; color: Theme.text-dim; vertical-alignment: center; horizontal-alignment: right; min-width: 48px; }
-                Rectangle {
-                    width: 30px;
-                    Text { text: "+"; font-size: 18px; color: add-ta.has-hover ? Theme.amber-text : Theme.text-dim; horizontal-alignment: center; vertical-alignment: center; }
-                    add-ta := TouchArea {
-                        mouse-cursor: pointer;
-                        clicked => { root.add(); }
-                    }
-                    accessible-role: button;
-                    accessible-label: "Ajouter " + root.item.title + " à la file";
-                    accessible-action-default => { root.add(); }
+                Text { text: root.item.duration; width: 48px; font-size: 13px; color: Theme.text-dim; vertical-alignment: center; horizontal-alignment: right; }
+                add-icon := RowIcon {
+                    icon: Icons.plus;
+                    shown: true;
+                    accessible-name: "Ajouter " + root.item.title + " à la file";
+                    clicked => { root.add(); }
                 }
             }
         }
@@ -222,6 +274,8 @@ component AlbumGrid inherits Flickable {
     preferred-height: 0px;
     max-width: 100000px;
     max-height: 100000px;
+    // The wheel scrolls; a press and move drags an album (UI-GUIDELINES rule 2).
+    mouse-drag-pan-enabled: false;
     property <length> gap: 12px;
     property <int> columns: max(1, Math.floor((self.width + self.gap) / (150px + self.gap)));
     property <length> cell-w: (self.width - (self.columns - 1) * self.gap) / self.columns;
@@ -244,37 +298,43 @@ component AlbumDetail inherits VerticalLayout {
     spacing: 14px;
     // Buttons have a maximum width; the columns that hold them must not inherit it.
     max-width: 100000px;
+    // The cover sets the height: the title block starts at its top edge and the
+    // buttons end at its bottom edge.
     HorizontalLayout {
-        spacing: 18px;
+        spacing: 20px;
+        height: 168px;
         max-width: 100000px;
         Cover {
-            width: 150px;
-            height: 150px;
+            width: 168px;
+            height: 168px;
             source: Music.album.cover;
             has: Music.album.has-cover;
         }
         VerticalLayout {
-            spacing: 6px;
-            alignment: start;
+            alignment: space-between;
             horizontal-stretch: 1;
             max-width: 100000px;
-            HiFiButton {
-                text: "← ALBUMS";
-                clicked => { Music.close-album(); }
+            VerticalLayout {
+                spacing: 4px;
+                Text { text: Music.album.title; font-family: Theme.label-font; font-size: 26px; font-weight: 600; color: Theme.text-strong; overflow: elide; }
+                Text { text: Music.album.artist; font-size: 15px; color: Theme.text; overflow: elide; }
+                Text { text: Music.album-info; font-size: 13px; color: Theme.text-dim; }
             }
-            Text { text: Music.album.title; font-family: Theme.label-font; font-size: 24px; font-weight: 600; color: Theme.text-strong; overflow: elide; }
-            Text { text: Music.album.artist; font-size: 15px; color: Theme.text; overflow: elide; }
-            Text { text: Music.album-info; font-size: 13px; color: Theme.text-dim; }
             HorizontalLayout {
                 spacing: 8px;
                 alignment: start;
                 HiFiButton {
-                    text: "▶ LIRE L'ALBUM";
+                    icon: Icons.play;
+                    icon-filled: true;
+                    icon-size: 15px;
+                    text: "LIRE L'ALBUM";
                     active: true;
                     clicked => { Music.play-album(Music.open-album, 0); }
                 }
                 HiFiButton {
-                    text: "+ AJOUTER À LA FILE";
+                    icon: Icons.plus;
+                    icon-size: 15px;
+                    text: "AJOUTER À LA FILE";
                     clicked => { Music.add-album(Music.open-album); }
                 }
             }
@@ -288,6 +348,7 @@ component AlbumDetail inherits VerticalLayout {
         preferred-height: 0px;
         max-width: 100000px;
         max-height: 100000px;
+        mouse-drag-pan-enabled: false;
         content-height: list.preferred-height;
         list := VerticalLayout {
             width: parent.width;
@@ -299,30 +360,6 @@ component AlbumDetail inherits VerticalLayout {
                 add => { Music.add-track(Music.open-album, i); }
             }
         }
-    }
-}
-
-// A small icon button in a list row; keeps its room when hidden so nothing moves.
-component RowIcon inherits Rectangle {
-    in property <string> text;
-    in property <bool> shown;
-    in property <string> accessible-name;
-    callback clicked();
-    out property <bool> hovered: ita.has-hover;
-    width: 24px;
-    height: 24px;
-    border-radius: 4px;
-    background: ita.has-hover && root.shown ? #33373c : transparent;
-    opacity: root.shown ? 1 : 0;
-    accessible-role: button;
-    accessible-label: root.accessible-name;
-    accessible-enabled: root.shown;
-    accessible-action-default => { if root.shown { root.clicked(); } }
-    Text { text: root.text; font-size: 15px; color: ita.has-hover ? Theme.amber-text : Theme.text-dim; horizontal-alignment: center; vertical-alignment: center; }
-    ita := TouchArea {
-        enabled: root.shown;
-        mouse-cursor: root.shown ? pointer : default;
-        clicked => { root.clicked(); }
     }
 }
 
@@ -357,20 +394,20 @@ component QueueRow inherits Rectangle {
                 }
                 // Move buttons on hover: the keyboard and click alternative to dragging.
                 up := RowIcon {
-                    text: "↑";
+                    icon: Icons.up;
                     shown: root.hover && root.index > 0;
                     accessible-name: "Monter " + root.item.title;
                     clicked => { Music.move-item(root.index, root.index - 1); }
                 }
                 down := RowIcon {
-                    text: "↓";
+                    icon: Icons.down;
                     shown: root.hover && root.index + 1 < root.count;
                     accessible-name: "Descendre " + root.item.title;
                     clicked => { Music.move-item(root.index, root.index + 2); }
                 }
-                Text { text: root.item.duration; width: 38px; font-family: Theme.vfd-font; font-size: 12px; color: Theme.text-dim; horizontal-alignment: right; }
+                Text { text: root.item.duration; width: 38px; font-size: 12px; color: Theme.text-dim; horizontal-alignment: right; vertical-alignment: center; }
                 rm := RowIcon {
-                    text: "×";
+                    icon: Icons.close;
                     shown: true;
                     accessible-name: "Retirer " + root.item.title + " de la file";
                     clicked => { Music.remove(root.index); }
@@ -418,7 +455,7 @@ component QueuePanel inherits Rectangle {
                 x: 8px;
                 y: 0px;
                 width: parent.width - 16px;
-                text: Music.drag != "" ? "Déposez ici pour ajouter à la file." : "Vide. Cliquez sur ▶ d'un album pour l'écouter, sur + ou glissez-le ici pour l'ajouter.";
+                text: Music.drag != "" ? "Déposez ici pour ajouter à la file." : "Vide. Survolez un album : lecture pour l'écouter, + pour l'ajouter ici, ou glissez-le dans cette liste.";
                 wrap: word-wrap;
                 font-size: 13px;
                 color: Music.drag != "" ? Theme.amber-text : Theme.text-dim;
@@ -430,6 +467,7 @@ component QueuePanel inherits Rectangle {
                 preferred-height: 0px;
                 max-width: 100000px;
                 max-height: 100000px;
+                mouse-drag-pan-enabled: false;
                 content-height: Music.queue.length * root.row-h;
                 for q[i] in Music.queue: QueueRow {
                     y: i * root.row-h;
@@ -443,6 +481,12 @@ component QueuePanel inherits Rectangle {
             drop := DropArea {
                 can-drop(e) => {
                     if Music.drag == "" { return DragAction.none; }
+                    // Near the top or bottom edge the list scrolls toward it.
+                    if e.position.y < 32px {
+                        list.content-y = min(0px, list.content-y + 12px);
+                    } else if e.position.y > self.height - 32px {
+                        list.content-y = max(min(0px, list.height - list.content-height), list.content-y - 12px);
+                    }
                     root.drop-at = Math.clamp(Math.round((e.position.y - list.content-y) / root.row-h), 0, Music.queue.length);
                     e.proposed-action
                 }
@@ -576,7 +620,9 @@ component TransportBar inherits Rectangle {
             spacing: 6px;
             cross-axis-alignment: center;
             HiFiButton {
-                text: "◀◀";
+                icon: Icons.previous;
+                icon-filled: true;
+                icon-size: 22px;
                 font-size: 14px;
                 width: 52px;
                 accessible-name: "Morceau précédent";
@@ -585,7 +631,9 @@ component TransportBar inherits Rectangle {
             }
             HiFiButton {
                 width: 60px;
-                text: Music.pending ? "" : root.playing ? "❚❚" : "▶";
+                icon: Music.pending ? "" : root.playing ? Icons.pause : Icons.play;
+                icon-filled: true;
+                icon-size: 22px;
                 font-size: 16px;
                 active: root.playing || Music.pending;
                 accessible-name: Music.pending ? "Chargement sur l'ampli" : root.playing ? "Pause" : "Lecture";
@@ -594,7 +642,9 @@ component TransportBar inherits Rectangle {
                 if Music.pending: Spinner { }
             }
             HiFiButton {
-                text: "▶▶";
+                icon: Icons.next;
+                icon-filled: true;
+                icon-size: 22px;
                 font-size: 14px;
                 width: 52px;
                 accessible-name: "Morceau suivant";
@@ -649,10 +699,30 @@ export component MusicPage inherits VerticalLayout {
             spacing: 14px;
             HorizontalLayout {
                 spacing: 12px;
-                SearchField {
+                // Back to the albums, left of the search: the search field gives it
+                // room with a short slide when an album opens, and takes it back.
+                HorizontalLayout {
                     horizontal-stretch: 1;
-                    text <=> Music.query;
-                    edited(t) => { Music.search(t); }
+                    Rectangle {
+                        width: Music.open-album >= 0 ? 136px : 0px;
+                        animate width { duration: 180ms; easing: ease-out; }
+                        clip: true;
+                        HiFiButton {
+                            x: 0px;
+                            width: 124px;
+                            icon: Icons.back;
+                            icon-size: 17px;
+                            text: "ALBUMS";
+                            accessible-name: "Retour aux albums";
+                            enabled: Music.open-album >= 0;
+                            clicked => { Music.close-album(); }
+                        }
+                    }
+                    SearchField {
+                        horizontal-stretch: 1;
+                        text <=> Music.query;
+                        edited(t) => { Music.search(t); }
+                    }
                 }
                 Text {
                     text: Music.scanning ? Music.scan-text : Music.folders-text;
@@ -661,7 +731,9 @@ export component MusicPage inherits VerticalLayout {
                     vertical-alignment: center;
                     horizontal-alignment: right;
                     // Fixed: a long folder list or scan text never squeezes the search.
-                    width: 190px;
+                    // Folded away in an album, where the search needs the room of Back.
+                    width: Music.open-album >= 0 && !Music.scanning ? 0px : 190px;
+                    animate width { duration: 180ms; easing: ease-out; }
                     overflow: elide;
                 }
                 HiFiButton {

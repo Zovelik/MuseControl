@@ -89,21 +89,43 @@ component Header inherits Rectangle {
                 set(v) => { Amp.set-volume(v); }
                 step(d) => { Amp.step-volume(d); }
             }
-            VerticalLayout {
-                alignment: center;
-                spacing: 2px;
+            // The readout is a control too: drag up or down, or turn the wheel over it.
+            readout := Rectangle {
                 min-width: 70px;
-                Text {
-                    text: Amp.volume < 0 ? "--" : Amp.muted ? "MUET" : Amp.volume-text;
-                    font-family: Theme.vfd-font;
-                    font-size: 22px;
-                    color: Amp.muted ? Theme.led-error : Theme.amber-text;
+                property <int> start-volume;
+                VerticalLayout {
+                    alignment: center;
+                    spacing: 2px;
+                    Text {
+                        text: Amp.volume < 0 ? "--" : Amp.muted ? "MUET" : Amp.volume-text;
+                        font-family: Theme.vfd-font;
+                        font-size: 22px;
+                        color: Amp.muted ? Theme.led-error : Theme.amber-text;
+                    }
+                    Text {
+                        text: "VOLUME · MAX " + Amp.volume-max-text;
+                        font-size: 11px;
+                        letter-spacing: 1px;
+                        color: Theme.text-dim;
+                    }
                 }
-                Text {
-                    text: "VOLUME · MAX " + Amp.volume-max-text;
-                    font-size: 11px;
-                    letter-spacing: 1px;
-                    color: Theme.text-dim;
+                TouchArea {
+                    enabled: on && Amp.volume >= 0;
+                    mouse-cursor: self.enabled ? ns-resize : default;
+                    pointer-event(e) => {
+                        if e.kind == PointerEventKind.down && e.button == PointerEventButton.left {
+                            readout.start-volume = Amp.volume;
+                        }
+                    }
+                    moved => {
+                        if self.pressed {
+                            Amp.set-volume(Math.clamp(readout.start-volume + (self.pressed-y - self.mouse-y) / 4px, 0, Amp.volume-max));
+                        }
+                    }
+                    scroll-event(e) => {
+                        if e.delta-y > 0 { Amp.step-volume(1); } else if e.delta-y < 0 { Amp.step-volume(-1); }
+                        accept
+                    }
                 }
             }
             HiFiButton {
@@ -291,6 +313,8 @@ export component AppWindow inherits Window {
                     preferred-height: 0px;
                     max-width: 100000px;
                     max-height: 100000px;
+                    // Wheel only: pressing and moving is for dragging items.
+                    mouse-drag-pan-enabled: false;
                     content-width: self.width;
                     content-height: max(self.height, page-box.min-height);
                     page-box := VerticalLayout {
