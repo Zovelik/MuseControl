@@ -41,6 +41,54 @@ impl Queue {
         self.current = Some(at);
     }
 
+    /// Puts the tracks at `at` (the end when past it); the current track stays current.
+    /// Returns true when the queue was empty, so the first of them becomes current.
+    pub fn insert(&mut self, at: usize, tracks: Vec<Track>) -> bool {
+        if tracks.is_empty() {
+            return false;
+        }
+        let at = at.min(self.tracks.len());
+        let n = tracks.len();
+        self.tracks.splice(at..at, tracks);
+        match self.current {
+            Some(c) if c >= at => {
+                self.current = Some(c + n);
+                false
+            }
+            Some(_) => false,
+            None => {
+                self.current = Some(at);
+                true
+            }
+        }
+    }
+
+    /// Moves one track so it lands before the track now at `to` (the end when past it);
+    /// the current track stays current.
+    pub fn move_track(&mut self, from: usize, to: usize) {
+        if from >= self.tracks.len() {
+            return;
+        }
+        let to = to.min(self.tracks.len());
+        let dest = if to > from { to - 1 } else { to };
+        if dest == from {
+            return;
+        }
+        let t = self.tracks.remove(from);
+        self.tracks.insert(dest, t);
+        self.current = self.current.map(|c| {
+            if c == from {
+                dest
+            } else if from < c && c <= dest {
+                c - 1
+            } else if dest <= c && c < from {
+                c + 1
+            } else {
+                c
+            }
+        });
+    }
+
     pub fn clear(&mut self) {
         self.tracks.clear();
         self.current = None;
@@ -113,8 +161,21 @@ pub struct PlayerState {
 
 #[derive(Debug, Clone)]
 pub enum PlayerCommand {
-    Play { tracks: Vec<Track>, start: usize },
+    Play {
+        tracks: Vec<Track>,
+        start: usize,
+    },
     Add(Vec<Track>),
+    /// Tracks dropped into the queue before position `at`.
+    Insert {
+        at: usize,
+        tracks: Vec<Track>,
+    },
+    /// A track of the queue moved before position `to`.
+    Move {
+        from: usize,
+        to: usize,
+    },
     PlayNow(Vec<Track>),
     Jump(usize),
     Remove(usize),
@@ -349,6 +410,17 @@ impl Player {
                     self.announce_next().await;
                 }
             }
+            PlayerCommand::Insert { at, tracks } => {
+                if self.st.queue.insert(at, tracks) {
+                    self.start_current().await;
+                } else {
+                    self.announce_next().await;
+                }
+            }
+            PlayerCommand::Move { from, to } => {
+                self.st.queue.move_track(from, to);
+                self.announce_next().await;
+            }
             PlayerCommand::PlayNow(tracks) => {
                 self.st.queue.play_now(tracks);
                 self.start_current().await;
@@ -495,6 +567,30 @@ mod tests {
 
     fn titles(q: &Queue) -> Vec<&str> {
         q.tracks.iter().map(|t| t.title.as_str()).collect()
+    }
+
+    #[test]
+    fn drops_and_moves_keep_the_current_track() {
+        let mut q = Queue::default();
+        assert!(q.insert(5, vec![t("a"), t("b")]), "an empty queue starts");
+        assert_eq!(q.current, Some(0));
+        q.advance();
+        assert!(!q.insert(1, vec![t("x")]));
+        assert_eq!(titles(&q), ["a", "x", "b"]);
+        assert_eq!(q.current_track().unwrap().title, "b");
+
+        // Down: before the track now at 3, i.e. to the end.
+        q.move_track(0, 3);
+        assert_eq!(titles(&q), ["x", "b", "a"]);
+        assert_eq!(q.current_track().unwrap().title, "b");
+        // Up, the current track itself.
+        q.move_track(1, 0);
+        assert_eq!(titles(&q), ["b", "x", "a"]);
+        assert_eq!(q.current, Some(0));
+        // In place and out of range change nothing.
+        q.move_track(1, 2);
+        q.move_track(9, 0);
+        assert_eq!(titles(&q), ["b", "x", "a"]);
     }
 
     #[test]

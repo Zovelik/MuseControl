@@ -26,6 +26,12 @@ every change; a change that breaks one is not done.
   Centre with the layout (`alignment`, fixed heights), never with hand-computed `y`.
 - Text never changes the size of its container: fixed or flexible widths with `elide`.
   A longer title, a notice or an error appearing must not move other controls.
+- No hover flicker: an element shown on hover (buttons on a cover, row actions) is part
+  of the hover state it depends on. The card's hover includes the hover of its own
+  buttons, and the buttons live inside the card's `TouchArea`, so moving onto them never
+  hides them. Prefer fading (`opacity`) to adding and removing elements, so nothing moves.
+- Panels that belong to the window (the music player, the play queue) sit flush with the
+  window's edges: no outer margin, square corners, a 1 px line to set them apart.
 
 ## 3. The window belongs to the user
 

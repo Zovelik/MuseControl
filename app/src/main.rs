@@ -11,6 +11,8 @@ mod intent;
 mod music_ui;
 #[cfg(windows)]
 mod tray;
+#[cfg(test)]
+mod ui_tests;
 mod view;
 
 use std::net::{IpAddr, SocketAddr};

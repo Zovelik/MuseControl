@@ -5532,6 +5532,7 @@ dependencies = [
  "dirs 6.0.0",
  "eiscp",
  "global-hotkey",
+ "i-slint-backend-testing",
  "music",
  "onkyo",
  "rfd",

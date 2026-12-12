@@ -38,7 +38,10 @@ cargo run --release -p tx-rz50 -- --host 192.168.1.20
   40 preset slots, storing the current station in a slot.
 - Listening modes: every mode by family, the remote's MOVIE/TV, MUSIC, GAME
   and THX keys, bass and treble.
-- Windows: an icon in the notification area (show/hide, volume, mute, quit);
+- Music of the PC: albums of the chosen folders played on the receiver (DLNA),
+  play or add from an album's cover, drag albums and tracks into the queue,
+  reorder the queue by dragging (or with its ↑ ↓ buttons).
+- Windows: an icon in the notification area (show/hide, mute, quit);
   closing the window hides it. Shortcuts that work in every application:
   Ctrl+Alt+↑ / ↓ for the volume, Ctrl+Alt+M for mute.
 
@@ -60,6 +63,11 @@ Without the receiver: `fake-rz50` then `tx-rz50 --host 127.0.0.1`.
 Every change to the window follows [docs/UI-GUIDELINES.md](docs/UI-GUIDELINES.md):
 immediate feedback, one alignment axis per row, the window size is the user's,
 screenshots checked at three sizes.
+
+## Roadmap
+
+- Music: browse by genre and artist with column filters (genre → artist → album),
+  next to the album grid.
 
 ## Command line
 

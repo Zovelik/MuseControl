@@ -296,10 +296,11 @@ export component AppWindow inherits Window {
                     page-box := VerticalLayout {
                         width: pages.width;
                         height: pages.content-height;
-                        padding-left: 24px;
-                        padding-right: 24px;
-                        padding-top: 20px;
-                        padding-bottom: 24px;
+                        // The music page reaches the edges: its player and queue are flush.
+                        padding-left: root.page == 2 ? 0px : 24px;
+                        padding-right: root.page == 2 ? 0px : 24px;
+                        padding-top: root.page == 2 ? 0px : 20px;
+                        padding-bottom: root.page == 2 ? 0px : 24px;
                         spacing: 16px;
                         if Amp.link >= 2: LinkBanner { }
                         if root.page == 0: TunerPage { vertical-stretch: 1; }

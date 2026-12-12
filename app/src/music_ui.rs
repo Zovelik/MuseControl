@@ -64,6 +64,13 @@ pub fn predict(
             q.current = Some(*i);
             Some(Status::Playing)
         }
+        PlayerCommand::Insert { at, tracks } => {
+            q.insert(*at, tracks.clone()).then_some(Status::Playing)
+        }
+        PlayerCommand::Move { from, to } => {
+            q.move_track(*from, *to);
+            None
+        }
         PlayerCommand::Next => q.advance().then_some(Status::Playing),
         PlayerCommand::Previous => {
             if position <= 3.0 {
@@ -89,6 +96,30 @@ pub fn predict(
         PlayerCommand::Jump(_) | PlayerCommand::Seek(_) => None,
     };
     (q, target)
+}
+
+/// What is being dragged, as the screen names it: "album:3", "track:3:5", "queue:2".
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub enum Drag {
+    Album(i32),
+    Track(i32, usize),
+    Queued(usize),
+}
+
+pub fn parse_drag(s: &str) -> Option<Drag> {
+    let mut p = s.split(':');
+    let kind = p.next()?;
+    let a: i64 = p.next()?.parse().ok()?;
+    let b: Option<i64> = p.next().map(str::parse).transpose().ok()?;
+    match (kind, b) {
+        ("album", None) => Some(Drag::Album(i32::try_from(a).ok()?)),
+        ("track", Some(n)) => Some(Drag::Track(
+            i32::try_from(a).ok()?,
+            usize::try_from(n).ok()?,
+        )),
+        ("queue", None) => Some(Drag::Queued(usize::try_from(a).ok()?)),
+        _ => None,
+    }
 }
 
 /// True once the player shows what was asked.
@@ -508,6 +539,33 @@ pub fn setup(ui: &AppWindow, cfg: &Config) {
     music.on_previous(|| send(PlayerCommand::Previous));
     music.on_jump(|i| send(PlayerCommand::Jump(i.max(0) as usize)));
     music.on_remove(|i| send(PlayerCommand::Remove(i.max(0) as usize)));
+    music.on_payload(|name| name.into());
+    // Something dragged onto the queue, to go before position `at`.
+    music.on_drop(|what, at| {
+        let at = at.max(0) as usize;
+        match parse_drag(&what) {
+            Some(Drag::Album(pos)) => send(PlayerCommand::Insert {
+                at,
+                tracks: album_tracks(pos),
+            }),
+            Some(Drag::Track(pos, n)) => {
+                if let Some(t) = album_tracks(pos).get(n) {
+                    send(PlayerCommand::Insert {
+                        at,
+                        tracks: vec![t.clone()],
+                    });
+                }
+            }
+            Some(Drag::Queued(from)) => send(PlayerCommand::Move { from, to: at }),
+            None => {}
+        }
+    });
+    music.on_move_item(|from, to| {
+        send(PlayerCommand::Move {
+            from: from.max(0) as usize,
+            to: to.max(0) as usize,
+        })
+    });
     music.on_clear_queue(|| send(PlayerCommand::Clear));
     music.on_seek({
         let weak = ui.as_weak();
@@ -583,6 +641,16 @@ mod tests {
             modified: 0,
             cover: None,
         }
+    }
+
+    #[test]
+    fn drags_are_named_by_the_screen() {
+        assert_eq!(parse_drag("album:3"), Some(Drag::Album(3)));
+        assert_eq!(parse_drag("track:3:5"), Some(Drag::Track(3, 5)));
+        assert_eq!(parse_drag("queue:0"), Some(Drag::Queued(0)));
+        assert_eq!(parse_drag(""), None);
+        assert_eq!(parse_drag("queue:-1"), None);
+        assert_eq!(parse_drag("album:1:2"), None);
     }
 
     #[test]

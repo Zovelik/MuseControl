@@ -183,5 +183,13 @@ export global Music {
     callback seek(float);
     callback jump(int);
     callback remove(int);
+    // What is being dragged ("album:3", "track:3:5", "queue:2"), "" when nothing
+    in-out property <string> drag;
+    // The dragged item dropped on the queue, before position int
+    callback drop(string, int);
+    // The drag payload carrying that name (built on the Rust side)
+    pure callback payload(string) -> data-transfer;
+    // Moves a queued track before position to (keyboard alternative to dragging)
+    callback move-item(int, int);
     callback clear-queue();
 }
