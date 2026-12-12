@@ -241,20 +241,63 @@ pub fn thumbnail(
     out
 }
 
-/// The small cover of a visible album, or an empty image (no thumbnail).
+/// The stand-in for an album without a cover, as the grid draws it: a dark square with
+/// a note.
+pub fn placeholder(side: u32) -> slint::SharedPixelBuffer<slint::Rgba8Pixel> {
+    let mut out = slint::SharedPixelBuffer::<slint::Rgba8Pixel>::new(side, side);
+    let s = side as f32;
+    let dst = out.make_mut_slice();
+    for y in 0..side {
+        for x in 0..side {
+            let (fx, fy) = (x as f32 + 0.5, y as f32 + 0.5);
+            // Diagonal gradient #2a2d32 → #17191c, as in the grid.
+            let t = (fx + fy) / (2.0 * s);
+            let mix = |a: f32, b: f32| (a + (b - a) * t) as u8;
+            let mut p = slint::Rgba8Pixel {
+                r: mix(42.0, 23.0),
+                g: mix(45.0, 25.0),
+                b: mix(50.0, 28.0),
+                a: 255,
+            };
+            // The note: an oval head, a stem and a flag, in units of the side.
+            let (u, v) = (fx / s, fy / s);
+            let head = ((u - 0.42) / 0.10).powi(2) + ((v - 0.66) / 0.075).powi(2) <= 1.0;
+            let stem = (0.49..0.53).contains(&u) && (0.26..0.66).contains(&v);
+            let flag = (0.49..0.66).contains(&u) && (v - (0.26 + (u - 0.49) * 0.6)).abs() < 0.035;
+            if head || stem || flag {
+                p = slint::Rgba8Pixel {
+                    r: 108,
+                    g: 113,
+                    b: 119,
+                    a: 255,
+                };
+            }
+            dst[(y * side + x) as usize] = p;
+        }
+    }
+    out
+}
+
+/// The small cover of a visible album, or the placeholder when it has none.
 fn drag_thumb(pos: i32) -> slint::Image {
     with(|ctx| {
         let Some(&a) = usize::try_from(pos).ok().and_then(|p| ctx.visible.get(p)) else {
             return slint::Image::default();
         };
-        let Some(path) = ctx.lib.albums[a].cover.clone() else {
-            return slint::Image::default();
-        };
+        let none = PathBuf::new();
+        let path = ctx.lib.albums[a].cover.clone().unwrap_or_default();
         if let Some(t) = ctx.thumbs.get(&path) {
             return t.clone();
         }
-        let Some(pixels) = cover(ctx, Some(&path)).and_then(|i| i.to_rgba8()) else {
-            return slint::Image::default();
+        let pixels = if path == none {
+            None
+        } else {
+            cover(ctx, Some(&path)).and_then(|i| i.to_rgba8())
+        };
+        let Some(pixels) = pixels else {
+            let t = slint::Image::from_rgba8(placeholder(THUMB));
+            ctx.thumbs.insert(path, t.clone());
+            return t;
         };
         let t = slint::Image::from_rgba8(thumbnail(&pixels, THUMB));
         ctx.thumbs.insert(path, t.clone());
@@ -761,6 +804,22 @@ mod tests {
         assert_eq!((t.width(), t.height()), (1, 1));
         assert_eq!(t.as_slice()[0].r, 200);
         assert_eq!(thumbnail(&src, 3).width(), 3);
+    }
+
+    #[test]
+    fn albums_without_cover_drag_a_placeholder() {
+        let p = placeholder(56);
+        assert_eq!((p.width(), p.height()), (56, 56));
+        let note = slint::Rgba8Pixel {
+            r: 108,
+            g: 113,
+            b: 119,
+            a: 255,
+        };
+        let px = |x: u32, y: u32| p.as_slice()[(y * 56 + x) as usize];
+        assert_eq!(px(23, 37), note, "the note head");
+        assert_ne!(px(2, 2), note, "the background");
+        assert!(p.as_slice().iter().all(|c| c.a == 255));
     }
 
     #[test]
