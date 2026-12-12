@@ -45,7 +45,10 @@ export global Amp {
     in property <int> power: -1;
     // -1 unknown
     in property <int> volume: -1;
-    in property <int> volume-max: 82;
+    in property <int> volume-max: 164;
+    // The same values as the front panel shows them ("36.0", "--" when unknown)
+    in property <string> volume-text: "--";
+    in property <string> volume-max-text;
     in property <bool> muted;
     in property <string> input-name;
 

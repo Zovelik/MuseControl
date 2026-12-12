@@ -340,7 +340,8 @@ mod tests {
             enc(
                 Command::SetVolume {
                     zone: Zone::MAIN,
-                    level: 83
+                    // One step above 82.0 on the panel (MVL 164).
+                    level: 165
                 },
                 &st
             )

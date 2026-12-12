@@ -32,10 +32,15 @@ pub fn parse(xml: &str, caps: &mut Capabilities) -> Result<(), String> {
     caps.zones = elements(device, "zone")
         .filter(|z| attr(z, "value") != "0")
         .filter_map(|z| {
+            // volstep="0": the TX-RZ50 counts in half steps (its panel shows 36.0 for
+            // MVL 72), and volmax is given in panel units (82 = 82.0 = MVL 164).
+            let volume_scale: u16 = if attr(&z, "volstep") == "0" { 2 } else { 1 };
+            let volmax: u16 = attr(&z, "volmax").parse().ok()?;
             Some(ZoneCaps {
                 zone: Zone(attr(&z, "id").parse().ok()?),
                 name: attr(&z, "name").to_owned(),
-                volume_max: attr(&z, "volmax").parse().ok()?,
+                volume_max: volmax.checked_mul(volume_scale)?,
+                volume_scale,
             })
         })
         .collect();
@@ -162,7 +167,11 @@ mod tests {
         parse(include_str!("../fixtures/nri-tx-rz50.xml"), &mut caps).unwrap();
         assert_eq!(caps.model, "TX-RZ50");
         assert_eq!(caps.zones.len(), 3);
-        assert_eq!(caps.zone(Zone::MAIN).unwrap().volume_max, 82);
+        let main = caps.zone(Zone::MAIN).unwrap();
+        // volmax="82" on the panel scale: 82.0, that is MVL 164 (0xA4).
+        assert_eq!(main.volume_max, 164);
+        assert_eq!(main.volume_scale, 2);
+        assert_eq!(main.show_volume(main.volume_max), "82.0");
         assert_eq!(caps.inputs.len(), 14);
         assert_eq!(caps.input("2b").unwrap().name, "NET");
         assert_eq!(caps.input("05").unwrap().zones, [Zone::MAIN]);

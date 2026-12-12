@@ -226,6 +226,8 @@ fn refresh(ui: &AppWindow, shared: &SharedRef) {
     amp.set_power(v.power);
     amp.set_volume(v.volume);
     amp.set_volume_max(v.volume_max);
+    amp.set_volume_text(view::volume_text(v.volume, v.volume_scale).into());
+    amp.set_volume_max_text(view::volume_text(v.volume_max, v.volume_scale).into());
     amp.set_muted(v.muted);
     amp.set_input_name(v.input_name.into());
     amp.set_band(v.band.into());

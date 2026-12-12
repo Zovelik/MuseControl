@@ -18,7 +18,8 @@ pub const TX_RZ50_NRI: &str = include_str!("../fixtures/nri-tx-rz50.xml");
 
 const FM_RANGE: (u32, u32) = (87_500, 108_000);
 const FM_STEP: u32 = 50;
-const VOLUME_MAX: u16 = 82;
+/// In MVL steps: 82.0 on the front panel, counted in half steps.
+const VOLUME_MAX: u16 = 164;
 
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub struct SimState {

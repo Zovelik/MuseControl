@@ -76,6 +76,7 @@ component Header inherits Rectangle {
                 y: (parent.height - self.height) / 2;
                 value: max(Amp.volume, 0);
                 maximum: Amp.volume-max;
+                value-text: Amp.volume-text;
                 enabled: on && Amp.volume >= 0;
                 set(v) => { Amp.set-volume(v); }
                 step(d) => { Amp.step-volume(d); }
@@ -85,13 +86,13 @@ component Header inherits Rectangle {
                 spacing: 2px;
                 min-width: 70px;
                 Text {
-                    text: Amp.volume < 0 ? "--" : Amp.muted ? "MUET" : Amp.volume;
+                    text: Amp.volume < 0 ? "--" : Amp.muted ? "MUET" : Amp.volume-text;
                     font-family: Theme.vfd-font;
                     font-size: 22px;
                     color: Amp.muted ? Theme.led-error : Theme.amber-text;
                 }
                 Text {
-                    text: "VOLUME / " + Amp.volume-max;
+                    text: "VOLUME · MAX " + Amp.volume-max-text;
                     font-size: 11px;
                     letter-spacing: 1px;
                     color: Theme.text-dim;

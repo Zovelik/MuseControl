@@ -108,6 +108,8 @@ export component VfdText inherits Text {
 export component Knob inherits Rectangle {
     in property <int> value;
     in property <int> maximum: 100;
+    // The value as the receiver's panel shows it, for screen readers
+    in property <string> value-text;
     in property <bool> enabled: true;
     callback set(int);
     callback step(int);
@@ -123,7 +125,7 @@ export component Knob inherits Rectangle {
     drop-shadow-blur: 6px;
     accessible-role: slider;
     accessible-label: "Volume";
-    accessible-value: root.value;
+    accessible-value: root.value-text;
     accessible-value-minimum: 0;
     accessible-value-maximum: root.maximum;
     accessible-value-step: 1;

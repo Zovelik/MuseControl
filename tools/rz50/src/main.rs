@@ -189,26 +189,34 @@ fn volume_command(st: &AmpState, zone: Zone, v: &str) -> Result<Command> {
             zone,
             direction: Direction::Down,
         },
+        // Values are written as the front panel shows them ("36", "21.5", "+3").
         _ if v.starts_with('+') || v.starts_with('-') => {
-            let delta: i32 = v
-                .parse()
+            let caps = st.caps.zone(zone).context("zone unknown to the receiver")?;
+            let delta = caps
+                .parse_volume_change(v)
                 .with_context(|| format!("{v:?} is not a volume change"))?;
             let current = st
                 .zone(zone)
                 .and_then(|z| z.volume)
                 .context("current volume unknown")? as i32;
-            let max = st.caps.zone(zone).map_or(82, |z| z.volume_max) as i32;
             Command::SetVolume {
                 zone,
-                level: (current + delta).clamp(0, max) as u16,
+                level: (current + delta).clamp(0, i32::from(caps.volume_max)) as u16,
             }
         }
-        _ => Command::SetVolume {
-            zone,
-            level: v
-                .parse()
-                .with_context(|| format!("{v:?} is not a volume"))?,
-        },
+        _ => {
+            let caps = st.caps.zone(zone).context("zone unknown to the receiver")?;
+            let level = caps
+                .parse_volume(v)
+                .with_context(|| format!("{v:?} is not a volume"))?;
+            if level > caps.volume_max {
+                bail!(
+                    "volume {v} is above the maximum {}",
+                    caps.show_volume(caps.volume_max)
+                );
+            }
+            Command::SetVolume { zone, level }
+        }
     })
 }
 
@@ -334,7 +342,11 @@ fn print_status(st: &AmpState, addr: SocketAddr) {
         st.link
     );
     for z in &st.zones {
-        let max = st.caps.zone(z.zone).map_or(0, |c| c.volume_max);
+        let scale = st.caps.zone(z.zone).map_or(1, |c| c.volume_scale);
+        let max = st
+            .caps
+            .zone(z.zone)
+            .map_or("?".into(), |c| c.show_volume(c.volume_max));
         let name = st
             .caps
             .zone(z.zone)
@@ -342,7 +354,7 @@ fn print_status(st: &AmpState, addr: SocketAddr) {
         println!(
             "{name:<6} {}, volume {}/{max}{}, input {}",
             yes_no(z.power, "on", "standby"),
-            z.volume.map_or("?".into(), |v| v.to_string()),
+            z.volume.map_or("?".into(), |v| amp::show_volume(v, scale)),
             if z.muted == Some(true) {
                 " (muted)"
             } else {
@@ -467,9 +479,10 @@ fn diff(a: &AmpState, b: &AmpState) -> Vec<String> {
             ));
         }
         if old.volume != z.volume {
+            let scale = b.caps.zone(z.zone).map_or(1, |c| c.volume_scale);
             out.push(format!(
                 "zone {n} volume: {}",
-                z.volume.map_or("?".into(), |v| v.to_string())
+                z.volume.map_or("?".into(), |v| amp::show_volume(v, scale))
             ));
         }
         if old.muted != z.muted {
@@ -540,4 +553,44 @@ async fn raw(amp: &AmpHandle, commands: &[String]) -> Result<()> {
         }
     }
     Ok(())
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+    use amp::ZoneCaps;
+
+    fn state(volume: u16) -> AmpState {
+        let mut st = AmpState::default();
+        st.caps.zones = vec![ZoneCaps {
+            zone: Zone::MAIN,
+            name: "Main".into(),
+            volume_max: 164,
+            volume_scale: 2,
+        }];
+        st.zone_mut(Zone::MAIN).volume = Some(volume);
+        st
+    }
+
+    fn level(st: &AmpState, v: &str) -> Option<u16> {
+        match volume_command(st, Zone::MAIN, v).ok()? {
+            Command::SetVolume { level, .. } => Some(level),
+            _ => None,
+        }
+    }
+
+    #[test]
+    fn volume_values_use_the_front_panel_scale() {
+        let st = state(60);
+        assert_eq!(level(&st, "36"), Some(72));
+        assert_eq!(level(&st, "21.5"), Some(43));
+        assert_eq!(level(&st, "+3"), Some(66));
+        assert_eq!(level(&st, "-3"), Some(54));
+        assert_eq!(level(&st, "+0.5"), Some(61));
+        // Never above the maximum: 82.0 on the panel (164 steps).
+        assert_eq!(level(&st, "82"), Some(164));
+        assert_eq!(level(&st, "82.5"), None);
+        assert_eq!(level(&state(160), "+3"), Some(164));
+        assert_eq!(level(&st, "21.3"), None);
+    }
 }

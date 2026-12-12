@@ -46,8 +46,45 @@ impl Capabilities {
 pub struct ZoneCaps {
     pub zone: Zone,
     pub name: String,
-    /// Highest volume value; the scale starts at 0.
+    /// Highest volume value the application may send, in the receiver's own steps;
+    /// the scale starts at 0.
     pub volume_max: u16,
+    /// Receiver steps per unit shown on its front panel: 2 when it counts in half
+    /// steps (the panel shows 36.0 for 72), 1 otherwise.
+    pub volume_scale: u16,
+}
+
+impl ZoneCaps {
+    /// A volume as the front panel shows it.
+    pub fn show_volume(&self, level: u16) -> String {
+        show_volume(level, self.volume_scale)
+    }
+
+    /// Reads a volume written as the front panel shows it ("36", "21.5") and returns it
+    /// in receiver steps. None when it is not a number or falls between two steps.
+    pub fn parse_volume(&self, text: &str) -> Option<u16> {
+        let steps = self.parse_volume_change(text)?;
+        u16::try_from(steps).ok()
+    }
+
+    /// Reads a signed change written in front-panel units ("+3", "-0.5") and returns it
+    /// in receiver steps.
+    pub fn parse_volume_change(&self, text: &str) -> Option<i32> {
+        let scale = f64::from(self.volume_scale.max(1));
+        let value: f64 = text.trim().parse().ok()?;
+        let steps = value * scale;
+        (steps.is_finite() && steps.fract() == 0.0 && steps.abs() <= 10_000.0)
+            .then_some(steps as i32)
+    }
+}
+
+/// A volume in receiver steps as the front panel shows it: "36.0", "21.5" in half steps.
+pub fn show_volume(level: u16, scale: u16) -> String {
+    match scale {
+        2 => format!("{}.{}", level / 2, if level % 2 == 1 { 5 } else { 0 }),
+        s if s > 2 => format!("{:.2}", f64::from(level) / f64::from(s)),
+        _ => level.to_string(),
+    }
 }
 
 #[derive(Debug, Clone, PartialEq, Eq)]
@@ -127,5 +164,34 @@ impl TunerCaps {
         self.bands
             .iter()
             .find(|b| b.input_id.eq_ignore_ascii_case(input_id))
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    fn half_steps() -> ZoneCaps {
+        ZoneCaps {
+            zone: Zone::MAIN,
+            name: "Main".into(),
+            volume_max: 82,
+            volume_scale: 2,
+        }
+    }
+
+    #[test]
+    fn volume_as_the_front_panel_shows_it() {
+        let z = half_steps();
+        assert_eq!(z.show_volume(72), "36.0");
+        assert_eq!(z.show_volume(43), "21.5");
+        assert_eq!(show_volume(40, 1), "40");
+        assert_eq!(z.parse_volume("36"), Some(72));
+        assert_eq!(z.parse_volume("21.5"), Some(43));
+        assert_eq!(z.parse_volume("21.3"), None);
+        assert_eq!(z.parse_volume("-1"), None);
+        assert_eq!(z.parse_volume("abc"), None);
+        assert_eq!(z.parse_volume_change("+3"), Some(6));
+        assert_eq!(z.parse_volume_change("-0.5"), Some(-1));
     }
 }

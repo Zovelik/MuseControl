@@ -11,9 +11,11 @@ pub struct View {
     pub firmware: String,
     /// -1 unknown, 0 standby, 1 on.
     pub power: i32,
-    /// -1 unknown.
+    /// In receiver steps, -1 unknown.
     pub volume: i32,
     pub volume_max: i32,
+    /// Receiver steps per unit shown on the front panel.
+    pub volume_scale: u16,
     pub muted: bool,
     pub input_name: String,
     /// Band of the zone's input, or "" when the input is not a tuner.
@@ -151,6 +153,11 @@ pub fn lists(caps: &Capabilities) -> Lists {
     }
 }
 
+/// A volume in receiver steps as the front panel shows it, "--" when unknown.
+pub fn volume_text(volume: i32, scale: u16) -> String {
+    u16::try_from(volume).map_or_else(|_| "--".to_owned(), |v| amp::show_volume(v, scale))
+}
+
 pub fn view(st: &AmpState, zone: Zone, host: &str) -> View {
     let caps = &st.caps;
     let (link, link_text) = match &st.link {
@@ -196,7 +203,8 @@ pub fn view(st: &AmpState, zone: Zone, host: &str) -> View {
         firmware: caps.firmware.clone(),
         power: z.power.map_or(-1, i32::from),
         volume: z.volume.map_or(-1, i32::from),
-        volume_max: caps.zone(zone).map_or(82, |c| c.volume_max as i32),
+        volume_max: caps.zone(zone).map_or(164, |c| c.volume_max as i32),
+        volume_scale: caps.zone(zone).map_or(1, |c| c.volume_scale),
         muted: z.muted.unwrap_or(false),
         input_name: st.input_name(zone).unwrap_or_default(),
         band: band.as_ref().map_or("", |b| band_id(b.kind)).to_owned(),
@@ -279,7 +287,10 @@ mod tests {
         assert!(!v.rds);
         assert!((v.needle - (5_800.0 / 20_500.0)).abs() < 1e-6);
         assert_eq!(v.power, 1);
-        assert_eq!(v.volume_max, 82);
+        assert_eq!(v.volume_max, 164);
+        assert_eq!(volume_text(v.volume, v.volume_scale), "20.0");
+        assert_eq!(volume_text(v.volume_max, v.volume_scale), "82.0");
+        assert_eq!(volume_text(-1, 2), "--");
         assert_eq!(v.mode_name, "Stereo");
         assert_eq!(v.mode_family, "DIRECT ET STÉRÉO");
         assert_eq!(v.link_text, "Connecté · 192.168.1.20");
