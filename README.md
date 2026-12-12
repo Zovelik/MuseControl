@@ -28,16 +28,32 @@ Listening modes). Phase 0 (reconnaissance of the real receiver) and phase 1
 ## Application
 
 ```sh
-cargo run --release -p tx-rz50                       # finds the receiver on the network
+cargo run --release -p tx-rz50                       # last receiver used, else found on the network
 cargo run --release -p tx-rz50 -- --host 192.168.1.20
 ```
 
 - Header: link state, zone (main, 2, 3), volume (knob: drag or mouse wheel),
   mute, power.
-- Tuner: FM and DAB, tuning steps (or mouse wheel on the display), the 40
-  preset slots.
-- Listening modes: every mode by family, and the remote's MOVIE/TV, MUSIC,
-  GAME and THX keys.
+- Tuner: FM and DAB, tuning steps (on DAB, the next or previous service), the
+  40 preset slots, storing the current station in a slot.
+- Listening modes: every mode by family, the remote's MOVIE/TV, MUSIC, GAME
+  and THX keys, bass and treble.
+- Windows: an icon in the notification area (show/hide, volume, mute, quit);
+  closing the window hides it. Shortcuts that work in every application:
+  Ctrl+Alt+↑ / ↓ for the volume, Ctrl+Alt+M for mute.
+
+Settings live in `%APPDATA%\TX-RZ50\config.toml` (`~/.config/TX-RZ50/` on Linux):
+
+```toml
+host = "192.168.1.20"   # remembered after each connection
+tray = true             # false: no icon, closing the window quits
+
+[hotkeys]
+enabled = true
+volume_up = "ctrl+alt+ArrowUp"
+volume_down = "ctrl+alt+ArrowDown"
+mute = "ctrl+alt+KeyM"
+```
 
 Without the receiver: `fake-rz50` then `tx-rz50 --host 127.0.0.1`.
 

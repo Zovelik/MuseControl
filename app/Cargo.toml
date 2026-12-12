@@ -14,6 +14,14 @@ anyhow = { workspace = true }
 tokio = { workspace = true }
 clap = { workspace = true }
 slint = { workspace = true }
+serde = { version = "1", features = ["derive"] }
+toml = "1"
+dirs = "6"
+
+# Tray icon and global hotkeys: Windows first (Linux would need GTK for the tray).
+[target.'cfg(windows)'.dependencies]
+tray-icon = "0.28"
+global-hotkey = "0.11"
 
 [build-dependencies]
 slint-build = { workspace = true }

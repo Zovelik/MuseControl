@@ -1,0 +1,112 @@
+//! Settings kept between runs in a small TOML file (`%APPDATA%\TX-RZ50\config.toml` on
+//! Windows, `~/.config/TX-RZ50/config.toml` on Linux).
+
+use std::fs;
+use std::net::IpAddr;
+use std::path::PathBuf;
+
+use serde::{Deserialize, Serialize};
+
+#[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
+#[serde(default)]
+pub struct Config {
+    /// The receiver last connected to, so `--host` can be left out.
+    pub host: Option<IpAddr>,
+    /// Icon in the notification area; closing the window then only hides it.
+    pub tray: bool,
+    pub hotkeys: Hotkeys,
+}
+
+/// Keyboard shortcuts that work in every application, written like
+/// `ctrl+alt+ArrowUp` (modifiers `ctrl`, `alt`, `shift`, `super`; key names from the
+/// W3C `code` values: `KeyM`, `ArrowUp`, `F9`, …).
+#[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
+#[serde(default)]
+pub struct Hotkeys {
+    pub enabled: bool,
+    pub volume_up: String,
+    pub volume_down: String,
+    pub mute: String,
+}
+
+impl Default for Config {
+    fn default() -> Self {
+        Self {
+            host: None,
+            tray: true,
+            hotkeys: Hotkeys::default(),
+        }
+    }
+}
+
+impl Default for Hotkeys {
+    fn default() -> Self {
+        Self {
+            enabled: true,
+            volume_up: "ctrl+alt+ArrowUp".into(),
+            volume_down: "ctrl+alt+ArrowDown".into(),
+            mute: "ctrl+alt+KeyM".into(),
+        }
+    }
+}
+
+impl Config {
+    pub fn path() -> Option<PathBuf> {
+        Some(dirs::config_dir()?.join("TX-RZ50").join("config.toml"))
+    }
+
+    /// The saved settings; the defaults when there is no file or it cannot be read.
+    pub fn load() -> Self {
+        Self::path()
+            .and_then(|p| fs::read_to_string(p).ok())
+            .map(|text| Self::parse(&text))
+            .unwrap_or_default()
+    }
+
+    pub fn parse(text: &str) -> Self {
+        toml::from_str(text).unwrap_or_default()
+    }
+
+    pub fn save(&self) -> std::io::Result<()> {
+        let path = Self::path().ok_or_else(|| std::io::Error::other("no settings folder"))?;
+        if let Some(dir) = path.parent() {
+            fs::create_dir_all(dir)?;
+        }
+        let text = toml::to_string_pretty(self).map_err(std::io::Error::other)?;
+        fs::write(path, text)
+    }
+
+    /// Remembers the receiver's address when it changed.
+    pub fn remember_host(ip: IpAddr) {
+        let mut cfg = Self::load();
+        if cfg.host != Some(ip) {
+            cfg.host = Some(ip);
+            let _ = cfg.save();
+        }
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn missing_entries_take_the_defaults() {
+        let cfg = Config::parse("host = \"192.168.1.20\"\n[hotkeys]\nenabled = false\n");
+        assert_eq!(cfg.host, Some("192.168.1.20".parse().unwrap()));
+        assert!(cfg.tray);
+        assert!(!cfg.hotkeys.enabled);
+        assert_eq!(cfg.hotkeys.mute, "ctrl+alt+KeyM");
+        assert_eq!(Config::parse("not toml ["), Config::default());
+    }
+
+    #[test]
+    fn round_trip() {
+        let cfg = Config {
+            host: Some("10.0.0.2".parse().unwrap()),
+            ..Config::default()
+        };
+        let text = toml::to_string_pretty(&cfg).unwrap();
+        assert_eq!(Config::parse(&text), cfg);
+    }
+}

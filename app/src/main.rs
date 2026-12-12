@@ -6,7 +6,10 @@
 
 #![cfg_attr(not(debug_assertions), windows_subsystem = "windows")]
 
+mod config;
 mod intent;
+#[cfg(windows)]
+mod tray;
 mod view;
 
 use std::net::{IpAddr, SocketAddr};
@@ -29,7 +32,8 @@ slint::include_modules!();
     about = "Desktop remote for the Onkyo TX-RZ50"
 )]
 struct Args {
-    /// Receiver IP address (or the RZ50_HOST variable). Found on the network when left out.
+    /// Receiver IP address (or the RZ50_HOST variable). When left out: the one used last
+    /// time, else the one found on the network.
     #[arg(long, env = "RZ50_HOST")]
     host: Option<IpAddr>,
     /// eISCP port.
@@ -58,7 +62,9 @@ const VOLUME_SEND_EVERY: Duration = Duration::from_millis(100);
 type SharedRef = Arc<Mutex<Shared>>;
 
 fn main() -> Result<()> {
-    let args = Args::parse();
+    let mut args = Args::parse();
+    let cfg = config::Config::load();
+    args.host = args.host.or(cfg.host);
     let ui = AppWindow::new()?;
     let shared: SharedRef = Arc::default();
 
@@ -81,7 +87,18 @@ fn main() -> Result<()> {
         }
     });
 
-    ui.run()?;
+    // With the icon in the notification area, closing the window only hides it;
+    // "Quitter" in the icon's menu ends the program.
+    #[cfg(windows)]
+    let tray = cfg.tray.then(|| tray::install(&ui, &cfg.hotkeys)).flatten();
+    #[cfg(not(windows))]
+    let tray: Option<()> = None;
+    if tray.is_some() {
+        ui.show()?;
+        slint::run_event_loop_until_quit()?;
+    } else {
+        ui.run()?;
+    }
     runtime.shutdown_timeout(Duration::from_millis(200));
     Ok(())
 }
@@ -105,6 +122,7 @@ async fn run_receiver(args: Args, shared: SharedRef, ui: slint::Weak<AppWindow>)
         },
     };
 
+    config::Config::remember_host(addr.ip());
     let amp = onkyo::spawn(onkyo::Config::new(addr));
     let mut rx = amp.state();
     let (volume_tx, volume_rx) = watch::channel(None);
