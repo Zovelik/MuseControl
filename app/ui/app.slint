@@ -72,13 +72,6 @@ component Header inherits Rectangle {
 
         HorizontalLayout {
             spacing: 10px;
-            HiFiButton {
-                text: "−";
-                font-size: 18px;
-                accessible-name: "Baisser le volume";
-                enabled: on && Amp.volume >= 0;
-                clicked => { Amp.step-volume(-1); }
-            }
             Knob {
                 y: (parent.height - self.height) / 2;
                 value: max(Amp.volume, 0);
@@ -103,13 +96,6 @@ component Header inherits Rectangle {
                     letter-spacing: 1px;
                     color: Theme.text-dim;
                 }
-            }
-            HiFiButton {
-                text: "+";
-                font-size: 18px;
-                accessible-name: "Monter le volume";
-                enabled: on && Amp.volume >= 0;
-                clicked => { Amp.step-volume(1); }
             }
             HiFiButton {
                 text: "MUET";
@@ -302,6 +288,12 @@ export component AppWindow inherits Window {
                         text: "Mode : " + (Amp.mode-name != "" ? Amp.mode-name : "--");
                         font-size: 13px;
                         color: Theme.text-dim;
+                        vertical-alignment: center;
+                    }
+                    Text {
+                        text: Amp.notice;
+                        font-size: 13px;
+                        color: Theme.amber-text;
                         vertical-alignment: center;
                     }
                     Rectangle { horizontal-stretch: 1; }

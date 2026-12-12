@@ -6,17 +6,19 @@
 
 #![cfg_attr(not(debug_assertions), windows_subsystem = "windows")]
 
+mod intent;
 mod view;
 
 use std::net::{IpAddr, SocketAddr};
 use std::rc::Rc;
 use std::sync::{Arc, Mutex};
-use std::time::Duration;
+use std::time::{Duration, Instant};
 
-use amp::{AmpHandle, AmpState, Command, Direction, Zone};
+use amp::{AmpHandle, AmpState, Command, Direction, Event, Zone};
 use anyhow::Result;
 use clap::Parser;
 use slint::{ComponentHandle, ModelRc, SharedString, VecModel};
+use tokio::sync::watch;
 
 slint::include_modules!();
 
@@ -42,7 +44,14 @@ struct Shared {
     state: AmpState,
     host: String,
     lists: Option<view::Lists>,
+    /// What the user just asked for, shown until the receiver catches up.
+    intents: intent::Intents,
+    /// Latest volume target; a task sends it at a limited rate.
+    volume_tx: Option<watch::Sender<Option<(Zone, u16)>>>,
 }
+
+/// Shortest time between two volume commands: the knob's targets in between are dropped.
+const VOLUME_SEND_EVERY: Duration = Duration::from_millis(100);
 
 type SharedRef = Arc<Mutex<Shared>>;
 
@@ -55,6 +64,20 @@ fn main() -> Result<()> {
 
     let runtime = tokio::runtime::Runtime::new()?;
     runtime.spawn(run_receiver(args, shared.clone(), ui.as_weak()));
+
+    // While a target or a notice is waiting to expire, refresh the window regularly.
+    let timer = slint::Timer::default();
+    timer.start(slint::TimerMode::Repeated, Duration::from_millis(100), {
+        let shared = shared.clone();
+        let ui = ui.as_weak();
+        move || {
+            // The lock must be released before `refresh` takes it again.
+            let active = shared.lock().unwrap().intents.active();
+            if active && let Some(ui) = ui.upgrade() {
+                refresh(&ui, &shared);
+            }
+        }
+    });
 
     ui.run()?;
     runtime.shutdown_timeout(Duration::from_millis(200));
@@ -82,10 +105,14 @@ async fn run_receiver(args: Args, shared: SharedRef, ui: slint::Weak<AppWindow>)
 
     let amp = onkyo::spawn(onkyo::Config::new(addr));
     let mut rx = amp.state();
+    let (volume_tx, volume_rx) = watch::channel(None);
+    tokio::spawn(send_volume(amp.clone(), volume_rx));
+    tokio::spawn(log_events(amp.events(), shared.clone()));
     {
         let mut s = shared.lock().unwrap();
         s.amp = Some(amp);
         s.host = addr.ip().to_string();
+        s.volume_tx = Some(volume_tx);
     }
     loop {
         shared.lock().unwrap().state = rx.borrow_and_update().clone();
@@ -102,6 +129,65 @@ async fn run_receiver(args: Args, shared: SharedRef, ui: slint::Weak<AppWindow>)
     }
 }
 
+/// Sends the latest volume target, at most once every [`VOLUME_SEND_EVERY`]: while the
+/// knob turns, only the values the receiver can keep up with are sent, and the last one
+/// always is.
+async fn send_volume(amp: AmpHandle, mut rx: watch::Receiver<Option<(Zone, u16)>>) {
+    while rx.changed().await.is_ok() {
+        let target = *rx.borrow_and_update();
+        if let Some((zone, level)) = target {
+            let _ = amp.send(Command::SetVolume { zone, level });
+        }
+        tokio::time::sleep(VOLUME_SEND_EVERY).await;
+    }
+}
+
+/// Writes the traffic with the receiver to %TEMP%\tx-rz50.log (UTC times), and notices
+/// when the receiver refuses a listening mode.
+async fn log_events(mut events: tokio::sync::broadcast::Receiver<Event>, shared: SharedRef) {
+    use std::io::Write;
+    let path = std::env::temp_dir().join("tx-rz50.log");
+    let mut file = std::fs::OpenOptions::new()
+        .create(true)
+        .append(true)
+        .open(&path)
+        .ok();
+    loop {
+        let line = match events.recv().await {
+            Ok(Event::Sent(m)) => format!("-> {m}"),
+            Ok(Event::Received(m)) => {
+                if m.to_uppercase().ends_with("LMDN/A") {
+                    shared.lock().unwrap().intents.refuse_mode(Instant::now());
+                }
+                format!("<- {}", m.chars().take(300).collect::<String>())
+            }
+            Ok(Event::Warning(w)) => format!("!! {w}"),
+            Err(tokio::sync::broadcast::error::RecvError::Lagged(n)) => {
+                format!("!! {n} events lost")
+            }
+            Err(_) => break,
+        };
+        if let Some(f) = file.as_mut() {
+            let _ = writeln!(f, "{} {line}", clock());
+        }
+    }
+}
+
+/// UTC time of day with milliseconds.
+fn clock() -> String {
+    let t = std::time::SystemTime::now()
+        .duration_since(std::time::UNIX_EPOCH)
+        .unwrap_or_default();
+    let s = t.as_secs() % 86_400;
+    format!(
+        "{:02}:{:02}:{:02}.{:03}",
+        s / 3600,
+        s / 60 % 60,
+        s % 60,
+        t.subsec_millis()
+    )
+}
+
 async fn discover() -> Option<SocketAddr> {
     let found = eiscp::discover(&[], Duration::from_secs(2)).await.ok()?;
     let dev = found
@@ -116,7 +202,15 @@ fn refresh(ui: &AppWindow, shared: &SharedRef) {
     let amp = ui.global::<Amp>();
     let zone = Zone(amp.get_zone().clamp(1, 3) as u8);
     let mut s = shared.lock().unwrap();
-    let v = view::view(&s.state, zone, &s.host);
+    let mut v = view::view(&s.state, zone, &s.host);
+
+    // The user's own targets take the place of the receiver's state for a while.
+    let now = Instant::now();
+    let actual = u16::try_from(v.volume).ok();
+    v.volume = s.intents.volume(zone, actual, now).map_or(-1, i32::from);
+    let actual_mode = (!v.mode_id.is_empty()).then(|| v.mode_id.clone());
+    let pending = s.intents.pending_mode(actual_mode.as_deref(), now);
+    let notice = s.intents.notice(now).unwrap_or_default();
 
     let lists = view::lists(&s.state.caps);
     if s.lists.as_ref() != Some(&lists) {
@@ -140,8 +234,18 @@ fn refresh(ui: &AppWindow, shared: &SharedRef) {
     amp.set_station(v.station.into());
     amp.set_rds(v.rds);
     amp.set_preset(v.preset);
-    amp.set_mode_id(v.mode_id.into());
-    amp.set_mode_name(v.mode_name.into());
+    amp.set_mode_pending(pending.is_some());
+    match pending {
+        Some(p) => {
+            amp.set_mode_id(p.id.into());
+            amp.set_mode_name(p.name.into());
+        }
+        None => {
+            amp.set_mode_id(v.mode_id.into());
+            amp.set_mode_name(v.mode_name.into());
+        }
+    }
+    amp.set_notice(notice.into());
     amp.set_mode_family(v.mode_family.into());
 }
 
@@ -246,6 +350,7 @@ fn connect_callbacks(ui: &AppWindow, shared: &SharedRef) {
         move |z| {
             if let Some(ui) = ui.upgrade() {
                 ui.global::<Amp>().set_zone(z);
+                shared.lock().unwrap().intents.drop_volume();
                 refresh(&ui, &shared);
             }
         }
@@ -259,25 +364,20 @@ fn connect_callbacks(ui: &AppWindow, shared: &SharedRef) {
             })
         }
     });
+    // The knob and the wheel move a target; a task sends it to the receiver.
     amp.on_set_volume({
-        let send = send.clone();
-        move |level| {
-            send(&|st, zone| {
-                (st.zone(zone)?.volume != Some(level as u16)).then_some(Command::SetVolume {
-                    zone,
-                    level: level.max(0) as u16,
-                })
-            })
-        }
+        let shared = shared.clone();
+        let ui = ui.as_weak();
+        move |level| change_volume(&ui, &shared, |_, _, _| Some(level))
     });
     amp.on_step_volume({
-        let send = send.clone();
+        let shared = shared.clone();
+        let ui = ui.as_weak();
         move |d| {
-            send(&|_, zone| {
-                Some(Command::StepVolume {
-                    zone,
-                    direction: direction(d),
-                })
+            change_volume(&ui, &shared, |intents, actual, zone| {
+                intents
+                    .step_volume(zone, actual, d.signum(), u16::MAX, Instant::now())
+                    .map(i32::from)
             })
         }
     });
@@ -327,7 +427,23 @@ fn connect_callbacks(ui: &AppWindow, shared: &SharedRef) {
     });
     amp.on_select_mode({
         let send = send.clone();
+        let shared = shared.clone();
+        let ui = ui.as_weak();
         move |id: SharedString| {
+            {
+                let mut s = shared.lock().unwrap();
+                let name = s
+                    .state
+                    .caps
+                    .listening_modes
+                    .iter()
+                    .find(|m| m.id.eq_ignore_ascii_case(&id))
+                    .map_or_else(|| id.to_string(), |m| m.name.clone());
+                s.intents.select_mode(&id, &name, Instant::now());
+            }
+            if let Some(ui) = ui.upgrade() {
+                refresh(&ui, &shared);
+            }
             send(&|_, _| {
                 Some(Command::SetListeningMode {
                     mode_id: id.to_string(),
@@ -349,4 +465,34 @@ fn connect_callbacks(ui: &AppWindow, shared: &SharedRef) {
         let send = send.clone();
         move || send(&|_, _| Some(Command::Reconnect))
     });
+}
+
+/// Moves the volume target of the selected zone and hands it to the sending task.
+/// `pick` gets the targets, the receiver's volume and the zone, and returns the new
+/// level (clamped here to the zone's range).
+fn change_volume(
+    ui: &slint::Weak<AppWindow>,
+    shared: &SharedRef,
+    pick: impl FnOnce(&mut intent::Intents, Option<u16>, Zone) -> Option<i32>,
+) {
+    let Some(ui) = ui.upgrade() else { return };
+    let zone = Zone(ui.global::<Amp>().get_zone().clamp(1, 3) as u8);
+    {
+        let mut s = shared.lock().unwrap();
+        let Some(z) = s.state.zone(zone) else { return };
+        let actual = z.volume;
+        // Without the receiver's range, the knob does nothing.
+        let Some(max) = s.state.caps.zone(zone).map(|c| c.volume_max) else {
+            return;
+        };
+        let Some(level) = pick(&mut s.intents, actual, zone) else {
+            return;
+        };
+        let level = level.clamp(0, i32::from(max)) as u16;
+        s.intents.set_volume(zone, level, Instant::now());
+        if let Some(tx) = &s.volume_tx {
+            tx.send_replace(Some((zone, level)));
+        }
+    }
+    refresh(&ui, shared);
 }

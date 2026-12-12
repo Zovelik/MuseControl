@@ -66,9 +66,14 @@ export global Amp {
     in property <string> mode-id;
     in property <string> mode-name;
     in property <string> mode-family;
+    // The shown mode was clicked and the receiver has not confirmed it yet
+    in property <bool> mode-pending;
     in property <[ModeGroupItem]> mode-groups-left;
     in property <[ModeGroupItem]> mode-groups-right;
     in property <[QuickModeItem]> quick-modes;
+
+    // Short message for the status line, "" when none
+    in property <string> notice;
 
     callback select-zone(int);
     callback toggle-power();

@@ -7,6 +7,7 @@ import { HiFiButton, Led, Vfd, VfdText, SectionTitle } from "widgets.slint";
 component ModeButton inherits Rectangle {
     in property <ModeItem> item;
     in property <bool> current;
+    in property <bool> enabled: true;
     callback clicked();
 
     min-height: Theme.touch;
@@ -26,18 +27,24 @@ component ModeButton inherits Rectangle {
         padding-left: 12px;
         padding-right: 10px;
         spacing: 10px;
-        Led { lit: Theme.amber; on: root.current; y: (parent.height - self.height) / 2; }
+        // Blinks while the receiver has not confirmed the clicked mode.
+        Led {
+            lit: Theme.amber;
+            on: root.current && (!Amp.mode-pending || Math.mod(animation-tick() / 1ms, 700) < 350);
+            y: (parent.height - self.height) / 2;
+        }
         Text {
             text: root.item.name;
             font-size: 14px;
             font-weight: 500;
             wrap: word-wrap;
             vertical-alignment: center;
-            color: root.current ? Theme.amber-text : #e6e8ea;
+            color: !root.enabled ? Theme.text-off : root.current ? Theme.amber-text : #e6e8ea;
         }
     }
 
     ta := TouchArea {
+        enabled: root.enabled;
         mouse-cursor: pointer;
         clicked => { root.clicked(); }
     }
@@ -70,6 +77,8 @@ component ModeColumn inherits VerticalLayout {
                     height: box.cell-h;
                     item: m;
                     current: Amp.mode-id == m.id;
+                    // In standby the receiver ignores mode changes.
+                    enabled: Amp.power == 1;
                     clicked => { Amp.select-mode(m.id); }
                 }
             }
