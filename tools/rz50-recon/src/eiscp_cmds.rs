@@ -191,8 +191,20 @@ pub async fn scan(
     }
     out.write("scan.tsv", &tsv)?;
     // NRI carries the receiver's own description (inputs, presets, controls, zones).
-    if let Some(nri) = pushed.iter().rev().find(|m| m.command == "NRI") {
-        out.write("nri.xml", &nri.param)?;
+    // Once on, the receiver gives it as the answer to NRIQSTN; in standby it only pushes it.
+    let nri = rows
+        .iter()
+        .find(|r| r.code == "NRI" && r.answer.starts_with('<'))
+        .map(|r| r.answer.as_str())
+        .or_else(|| {
+            pushed
+                .iter()
+                .rev()
+                .find(|m| m.command == "NRI")
+                .map(|m| m.param.as_str())
+        });
+    if let Some(nri) = nri {
+        out.write("nri.xml", nri)?;
         out.line("Receiver information (NRI) saved to nri.xml");
     }
 
