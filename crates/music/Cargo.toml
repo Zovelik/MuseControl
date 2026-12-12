@@ -1,0 +1,15 @@
+[package]
+name = "music"
+description = "The music library of this computer (folders, tags, covers) and a play queue sent to a DLNA renderer"
+version.workspace = true
+edition.workspace = true
+license.workspace = true
+publish = false
+
+[dependencies]
+dlna = { path = "../dlna" }
+anyhow.workspace = true
+tokio.workspace = true
+lofty = "0.26"
+serde = { version = "1", features = ["derive"] }
+serde_json = "1"
