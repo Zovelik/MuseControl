@@ -29,6 +29,13 @@ pub struct View {
     pub mode_id: String,
     pub mode_name: String,
     pub mode_family: String,
+    /// Range of bass and treble, (0, 0) when the receiver has no tone controls.
+    pub tone_min: i32,
+    pub tone_max: i32,
+    /// -1 unknown, 0 bypassed by the listening mode, 1 available.
+    pub tone_available: i32,
+    pub bass: Option<i8>,
+    pub treble: Option<i8>,
 }
 
 /// A titled group of listening modes: id and name of each.
@@ -218,6 +225,11 @@ pub fn view(st: &AmpState, zone: Zone, host: &str) -> View {
         mode_family: mode
             .map(|m| family_name(m.family).to_uppercase())
             .unwrap_or_default(),
+        tone_min: caps.tone.map_or(0, |t| i32::from(t.min)),
+        tone_max: caps.tone.map_or(0, |t| i32::from(t.max)),
+        tone_available: st.tone.available.map_or(-1, i32::from),
+        bass: st.tone.bass,
+        treble: st.tone.treble,
     }
 }
 
@@ -294,6 +306,7 @@ mod tests {
         assert_eq!(v.mode_name, "Stereo");
         assert_eq!(v.mode_family, "DIRECT ET STÉRÉO");
         assert_eq!(v.link_text, "Connecté · 192.168.1.20");
+        assert_eq!((v.tone_min, v.tone_max, v.tone_available), (-10, 10, -1));
     }
 
     #[test]

@@ -52,6 +52,17 @@ pub enum Command {
     StepPreset {
         direction: Direction,
     },
+    /// Stores the station being received in a preset slot (1 ..= `preset_slots`),
+    /// replacing what the slot held, then reloads the preset list.
+    StorePreset {
+        number: u8,
+    },
+    /// Bass and/or treble of the front speakers, within `Capabilities::tone`;
+    /// `None` leaves that control as it is.
+    SetTone {
+        bass: Option<i8>,
+        treble: Option<i8>,
+    },
     /// Asks the receiver for its whole state again.
     Refresh,
     /// Reconnects, also after another application took the connection.

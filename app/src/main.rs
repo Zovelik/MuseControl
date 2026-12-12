@@ -48,6 +48,8 @@ struct Shared {
     intents: intent::Intents,
     /// Latest volume target; a task sends it at a limited rate.
     volume_tx: Option<watch::Sender<Option<(Zone, u16)>>>,
+    /// Latest bass and treble targets, sent the same way.
+    tone_tx: [Option<watch::Sender<Option<i8>>>; 2],
 }
 
 /// Shortest time between two volume commands: the knob's targets in between are dropped.
@@ -107,12 +109,23 @@ async fn run_receiver(args: Args, shared: SharedRef, ui: slint::Weak<AppWindow>)
     let mut rx = amp.state();
     let (volume_tx, volume_rx) = watch::channel(None);
     tokio::spawn(send_volume(amp.clone(), volume_rx));
+    let (bass_tx, bass_rx) = watch::channel(None);
+    let (treble_tx, treble_rx) = watch::channel(None);
+    tokio::spawn(send_tone(amp.clone(), bass_rx, |v| Command::SetTone {
+        bass: Some(v),
+        treble: None,
+    }));
+    tokio::spawn(send_tone(amp.clone(), treble_rx, |v| Command::SetTone {
+        bass: None,
+        treble: Some(v),
+    }));
     tokio::spawn(log_events(amp.events(), shared.clone()));
     {
         let mut s = shared.lock().unwrap();
         s.amp = Some(amp);
         s.host = addr.ip().to_string();
         s.volume_tx = Some(volume_tx);
+        s.tone_tx = [Some(bass_tx), Some(treble_tx)];
     }
     loop {
         shared.lock().unwrap().state = rx.borrow_and_update().clone();
@@ -137,6 +150,21 @@ async fn send_volume(amp: AmpHandle, mut rx: watch::Receiver<Option<(Zone, u16)>
         let target = *rx.borrow_and_update();
         if let Some((zone, level)) = target {
             let _ = amp.send(Command::SetVolume { zone, level });
+        }
+        tokio::time::sleep(VOLUME_SEND_EVERY).await;
+    }
+}
+
+/// Sends the latest target of one tone control, like [`send_volume`].
+async fn send_tone(
+    amp: AmpHandle,
+    mut rx: watch::Receiver<Option<i8>>,
+    make: impl Fn(i8) -> Command,
+) {
+    while rx.changed().await.is_ok() {
+        let target = *rx.borrow_and_update();
+        if let Some(v) = target {
+            let _ = amp.send(make(v));
         }
         tokio::time::sleep(VOLUME_SEND_EVERY).await;
     }
@@ -211,6 +239,8 @@ fn refresh(ui: &AppWindow, shared: &SharedRef) {
     let actual_mode = (!v.mode_id.is_empty()).then(|| v.mode_id.clone());
     let pending = s.intents.pending_mode(actual_mode.as_deref(), now);
     let notice = s.intents.notice(now).unwrap_or_default();
+    let bass = s.intents.tone(intent::Tone::Bass, v.bass, now);
+    let treble = s.intents.tone(intent::Tone::Treble, v.treble, now);
 
     let lists = view::lists(&s.state.caps);
     if s.lists.as_ref() != Some(&lists) {
@@ -248,6 +278,12 @@ fn refresh(ui: &AppWindow, shared: &SharedRef) {
         }
     }
     amp.set_notice(notice.into());
+    amp.set_tone_min(v.tone_min);
+    amp.set_tone_max(v.tone_max);
+    amp.set_tone_available(v.tone_available);
+    amp.set_bass(bass.map_or(0, i32::from));
+    amp.set_treble(treble.map_or(0, i32::from));
+    amp.set_tone_known(bass.is_some() && treble.is_some());
     amp.set_mode_family(v.mode_family.into());
 }
 
@@ -462,6 +498,34 @@ fn connect_callbacks(ui: &AppWindow, shared: &SharedRef) {
                 })
             })
         }
+    });
+    amp.on_set_tone({
+        let shared = shared.clone();
+        let ui = ui.as_weak();
+        move |which, value| {
+            let Some(ui) = ui.upgrade() else { return };
+            let which = if which == 0 {
+                intent::Tone::Bass
+            } else {
+                intent::Tone::Treble
+            };
+            {
+                let mut s = shared.lock().unwrap();
+                let Some(caps) = s.state.caps.tone else {
+                    return;
+                };
+                let v = value.clamp(i32::from(caps.min), i32::from(caps.max)) as i8;
+                s.intents.set_tone(which, v, Instant::now());
+                if let Some(tx) = &s.tone_tx[which as usize] {
+                    tx.send_replace(Some(v));
+                }
+            }
+            refresh(&ui, &shared);
+        }
+    });
+    amp.on_store_preset({
+        let send = send.clone();
+        move |n| send(&|_, _| Some(Command::StorePreset { number: n as u8 }))
     });
     amp.on_reconnect({
         let send = send.clone();

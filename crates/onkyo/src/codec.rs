@@ -61,8 +61,49 @@ pub fn initial_queries() -> Vec<Message> {
         let zc = zone_codes(Zone(z)).unwrap();
         codes.extend([zc.power, zc.volume, zc.mute, zc.input]);
     }
-    codes.extend(["LMD", "TUN", "PRS", "NTI", "NAT", "NAL", "NST", "NTM"]);
+    codes.extend([
+        "LMD", "TFR", "TUN", "PRS", "NTI", "NAT", "NAL", "NST", "NTM",
+    ]);
     codes.into_iter().map(|c| Message::new(c, "QSTN")).collect()
+}
+
+/// Queries to send after a message from the receiver: a new listening mode may lock or
+/// free the tone controls, so their state is asked again.
+pub fn follow_ups(msg: &Message) -> Vec<Message> {
+    if msg.command.eq_ignore_ascii_case("LMD") && msg.param != "N/A" {
+        vec![Message::new("TFR", "QSTN")]
+    } else {
+        Vec::new()
+    }
+}
+
+/// A tone value as eISCP writes it: "00", "+5", "-A" (sign and one hex digit).
+fn tone_param(v: i8) -> String {
+    match v {
+        0 => "00".into(),
+        v if v > 0 => format!("+{:X}", v),
+        v => format!("-{:X}", v.unsigned_abs()),
+    }
+}
+
+fn parse_tone(p: &str) -> Option<i8> {
+    if p == "00" {
+        return Some(0);
+    }
+    let (sign, digits) = p.split_at(1);
+    let n = i8::from_str_radix(digits, 16).ok()?;
+    match sign {
+        "+" => Some(n),
+        "-" => Some(-n),
+        _ => None,
+    }
+}
+
+/// "B+5T+1": front bass +5, treble +1.
+fn parse_tfr(p: &str) -> Option<(i8, i8)> {
+    let rest = p.strip_prefix('B')?;
+    let (b, t) = rest.split_once('T')?;
+    Some((parse_tone(b)?, parse_tone(t)?))
 }
 
 fn dir(d: Direction) -> &'static str {
@@ -160,6 +201,29 @@ pub fn encode(cmd: &Command, st: &AmpState) -> Result<Vec<Message>, String> {
             out
         }
         Command::StepPreset { direction } => vec![Message::new("PRS", dir(*direction))],
+        Command::StorePreset { number } => {
+            let slots = st.caps.tuner.as_ref().map_or(40, |t| t.preset_slots.max(1));
+            if *number == 0 || *number > slots {
+                return Err(format!("preset {number} is outside 1..{slots}"));
+            }
+            // The names come from the description: ask for it again once stored.
+            vec![
+                Message::new("PRM", &format!("{number:02X}")),
+                Message::new("NRI", "QSTN"),
+            ]
+        }
+        Command::SetTone { bass, treble } => {
+            let caps = st.caps.tone.ok_or("this receiver has no tone controls")?;
+            let mut out = Vec::new();
+            for (letter, v) in [("B", bass), ("T", treble)] {
+                let Some(v) = *v else { continue };
+                if !(caps.min..=caps.max).contains(&v) {
+                    return Err(format!("tone {v} is outside {}..{}", caps.min, caps.max));
+                }
+                out.push(Message::new("TFR", &format!("{letter}{}", tone_param(v))));
+            }
+            out
+        }
         Command::Refresh => initial_queries(),
         Command::Reconnect => Vec::new(),
         Command::Raw(text) => vec![Message::parse_compact(text).map_err(|e| e.to_string())?],
@@ -212,10 +276,15 @@ pub fn decode_display(hex: &str) -> Option<String> {
 pub fn apply(msg: &Message, st: &mut AmpState) -> bool {
     let before = st.clone();
     let p = msg.param.as_str();
+    let code = msg.command.to_uppercase();
     if p == "N/A" {
+        // Tone controls answer N/A while the listening mode bypasses them.
+        if code == "TFR" {
+            st.tone.available = Some(false);
+            return *st != before;
+        }
         return false;
     }
-    let code = msg.command.to_uppercase();
     if let Some((zone, kind)) = zone_of(&code) {
         let z = st.zone_mut(zone);
         match kind {
@@ -232,6 +301,13 @@ pub fn apply(msg: &Message, st: &mut AmpState) -> bool {
             let _ = nri::parse(p, &mut st.caps);
         }
         "LMD" => st.listening_mode = Some(p.to_uppercase()),
+        "TFR" => {
+            if let Some((bass, treble)) = parse_tfr(&p.to_uppercase()) {
+                st.tone.bass = Some(bass);
+                st.tone.treble = Some(treble);
+                st.tone.available = Some(true);
+            }
+        }
         "TUN" => {
             st.tuner.freq_khz = p
                 .parse::<u32>()
@@ -391,5 +467,62 @@ mod tests {
             enc(Command::Raw("PWRQSTN".into()), &st).unwrap(),
             ["!1PWRQSTN"]
         );
+    }
+
+    #[test]
+    fn tone_controls() {
+        let mut st = rz50();
+        assert!(apply(&m("!1TFRB+5T+1"), &mut st));
+        assert_eq!(st.tone.bass, Some(5));
+        assert_eq!(st.tone.treble, Some(1));
+        assert_eq!(st.tone.available, Some(true));
+        apply(&m("!1TFRB-AT00"), &mut st);
+        assert_eq!((st.tone.bass, st.tone.treble), (Some(-10), Some(0)));
+        assert!(apply(&m("!1TFRN/A"), &mut st));
+        assert_eq!(st.tone.available, Some(false));
+
+        let enc =
+            |c: Command| encode(&c, &st).map(|v| v.iter().map(|m| m.to_iscp()).collect::<Vec<_>>());
+        assert_eq!(
+            enc(Command::SetTone {
+                bass: Some(6),
+                treble: Some(-10)
+            })
+            .unwrap(),
+            ["!1TFRB+6", "!1TFRT-A"]
+        );
+        assert_eq!(
+            enc(Command::SetTone {
+                bass: None,
+                treble: Some(0)
+            })
+            .unwrap(),
+            ["!1TFRT00"]
+        );
+        assert!(
+            enc(Command::SetTone {
+                bass: Some(11),
+                treble: None
+            })
+            .is_err()
+        );
+        assert_eq!(
+            follow_ups(&m("!1LMD01"))
+                .iter()
+                .map(|m| m.to_iscp())
+                .collect::<Vec<_>>(),
+            ["!1TFRQSTN"]
+        );
+        assert!(follow_ups(&m("!1LMDN/A")).is_empty());
+    }
+
+    #[test]
+    fn store_preset_then_reload_the_names() {
+        let st = rz50();
+        let msgs = encode(&Command::StorePreset { number: 12 }, &st).unwrap();
+        let msgs: Vec<String> = msgs.iter().map(|m| m.to_iscp()).collect();
+        assert_eq!(msgs, ["!1PRM0C", "!1NRIQSTN"]);
+        assert!(encode(&Command::StorePreset { number: 41 }, &st).is_err());
+        assert!(encode(&Command::StorePreset { number: 0 }, &st).is_err());
     }
 }

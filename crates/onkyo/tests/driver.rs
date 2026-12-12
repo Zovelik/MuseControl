@@ -163,3 +163,54 @@ async fn reconnects_after_the_receiver_restarts() {
     .await
     .expect("connected and ran the queued command");
 }
+
+#[tokio::test]
+async fn tone_controls_follow_the_listening_mode() {
+    let (sim, amp) = setup().await;
+    amp.wait_for(WAIT, |s| {
+        s.tone.bass == Some(5) && s.tone.available == Some(true)
+    })
+    .await
+    .expect("tone read at connection");
+    amp.send(Command::SetTone {
+        bass: Some(-3),
+        treble: Some(2),
+    })
+    .unwrap();
+    amp.wait_for(WAIT, |s| {
+        s.tone.bass == Some(-3) && s.tone.treble == Some(2)
+    })
+    .await
+    .expect("tone set");
+    assert_eq!((sim.state().bass, sim.state().treble), (-3, 2));
+
+    // Direct bypasses the tone controls; the driver asks again after the mode change.
+    amp.send(Command::SetListeningMode {
+        mode_id: "01".into(),
+    })
+    .unwrap();
+    amp.wait_for(WAIT, |s| s.tone.available == Some(false))
+        .await
+        .expect("tone unavailable in Direct");
+    amp.send(Command::SetListeningMode {
+        mode_id: "00".into(),
+    })
+    .unwrap();
+    amp.wait_for(WAIT, |s| s.tone.available == Some(true))
+        .await
+        .expect("tone back in Stereo");
+}
+
+#[tokio::test]
+async fn store_preset() {
+    let (sim, amp) = setup().await;
+    amp.send(Command::Tune { freq_khz: 101_100 }).unwrap();
+    amp.wait_for(WAIT, |s| s.tuner.freq_khz == Some(101_100))
+        .await
+        .expect("tuned");
+    amp.send(Command::StorePreset { number: 7 }).unwrap();
+    amp.wait_for(WAIT, |s| s.tuner.preset == Some(7))
+        .await
+        .expect("stored in slot 7");
+    assert!(sim.state().fm_presets.contains(&(7, 101_100)));
+}

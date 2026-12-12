@@ -50,6 +50,175 @@ component ModeButton inherits Rectangle {
     }
 }
 
+// A centred slider for one tone control: drag or click on the track, or use − and +.
+component ToneRow inherits HorizontalLayout {
+    in property <string> label;
+    in property <int> value;
+    in property <int> minimum;
+    in property <int> maximum;
+    in property <bool> enabled;
+    in property <bool> known;
+    callback set(int);
+
+    spacing: 10px;
+    Text {
+        text: root.label;
+        min-width: 64px;
+        font-family: Theme.label-font;
+        font-size: 15px;
+        font-weight: 600;
+        letter-spacing: 1px;
+        color: root.enabled ? Theme.text : Theme.text-off;
+        vertical-alignment: center;
+    }
+    HiFiButton {
+        text: "−";
+        font-size: 18px;
+        accessible-name: "Baisser " + root.label;
+        enabled: root.enabled && root.known && root.value > root.minimum;
+        clicked => { root.set(root.value - 1); }
+    }
+    track := Rectangle {
+        horizontal-stretch: 1;
+        min-width: 160px;
+        property <float> span: max(root.maximum - root.minimum, 1);
+        property <length> centre: self.width * (0 - root.minimum) / self.span;
+        property <length> pos: self.width * (root.value - root.minimum) / self.span;
+        accessible-role: slider;
+        accessible-label: root.label;
+        accessible-value: root.value;
+        accessible-value-minimum: root.minimum;
+        accessible-value-maximum: root.maximum;
+        accessible-value-step: 1;
+        accessible-action-increment => { root.set(root.value + 1); }
+        accessible-action-decrement => { root.set(root.value - 1); }
+        Rectangle {
+            y: (parent.height - self.height) / 2;
+            height: 6px;
+            border-radius: 3px;
+            background: #0e0f11;
+            border-width: 1px;
+            border-color: Theme.groove;
+        }
+        // Filled part, from flat (0) to the value
+        Rectangle {
+            visible: root.known;
+            x: min(track.centre, track.pos);
+            width: abs(track.pos - track.centre);
+            y: (parent.height - self.height) / 2;
+            height: 4px;
+            border-radius: 2px;
+            background: root.enabled ? Theme.amber : Theme.text-off;
+        }
+        // Mark at 0
+        Rectangle {
+            x: track.centre - 1px;
+            width: 2px;
+            y: (parent.height - self.height) / 2;
+            height: 14px;
+            background: Theme.text-dim;
+        }
+        Rectangle {
+            visible: root.known;
+            x: track.pos - self.width / 2;
+            y: (parent.height - self.height) / 2;
+            width: 16px;
+            height: 16px;
+            border-radius: 8px;
+            background: root.enabled ? @radial-gradient(circle, #5a5e64 0%, #2a2d31 100%) : #2a2d31;
+            border-width: 1px;
+            border-color: root.enabled ? Theme.amber-edge : Theme.edge;
+        }
+        TouchArea {
+            enabled: root.enabled && root.known;
+            mouse-cursor: pointer;
+            function pick(x: length) {
+                root.set(Math.round(root.minimum + Math.clamp(x / track.width, 0, 1) * track.span));
+            }
+            pointer-event(e) => {
+                if e.kind == PointerEventKind.down {
+                    self.pick(self.mouse-x);
+                }
+            }
+            moved => {
+                if self.pressed {
+                    self.pick(self.mouse-x);
+                }
+            }
+        }
+    }
+    HiFiButton {
+        text: "+";
+        font-size: 18px;
+        accessible-name: "Monter " + root.label;
+        enabled: root.enabled && root.known && root.value < root.maximum;
+        clicked => { root.set(root.value + 1); }
+    }
+    Text {
+        text: !root.known ? "--" : root.value > 0 ? "+" + root.value : root.value;
+        min-width: 36px;
+        font-family: Theme.vfd-font;
+        font-size: 18px;
+        horizontal-alignment: right;
+        color: root.enabled ? Theme.amber-text : Theme.text-off;
+        vertical-alignment: center;
+    }
+}
+
+// Bass and treble of the front speakers.
+component ToneCard inherits Rectangle {
+    property <bool> usable: Amp.power == 1 && Amp.tone-available != 0;
+    border-radius: 10px;
+    border-width: 1px;
+    border-color: #26292d;
+    background: @linear-gradient(180deg, #1a1c1f 0%, #15171a 100%);
+    VerticalLayout {
+        padding: 14px;
+        spacing: 10px;
+        HorizontalLayout {
+            spacing: 12px;
+            SectionTitle { text: "TONALITÉ"; font-size: 14px; }
+            Text {
+                text: Amp.power != 1 ? "Ampli en veille"
+                    : Amp.tone-available == 0 ? "Sans effet dans ce mode : Direct et Pure Direct contournent les réglages de tonalité"
+                    : "Enceintes avant";
+                font-size: 13px;
+                color: Amp.tone-available == 0 ? Theme.amber-text : Theme.text-dim;
+                vertical-alignment: center;
+                wrap: word-wrap;
+                horizontal-stretch: 1;
+            }
+            HiFiButton {
+                text: "À PLAT";
+                accessible-name: "Remettre graves et aigus à zéro";
+                enabled: root.usable && Amp.tone-known && (Amp.bass != 0 || Amp.treble != 0);
+                clicked => {
+                    Amp.set-tone(0, 0);
+                    Amp.set-tone(1, 0);
+                }
+            }
+        }
+        ToneRow {
+            label: "Graves";
+            value: Amp.bass;
+            minimum: Amp.tone-min;
+            maximum: Amp.tone-max;
+            enabled: root.usable;
+            known: Amp.tone-known;
+            set(v) => { Amp.set-tone(0, v); }
+        }
+        ToneRow {
+            label: "Aigus";
+            value: Amp.treble;
+            minimum: Amp.tone-min;
+            maximum: Amp.tone-max;
+            enabled: root.usable;
+            known: Amp.tone-known;
+            set(v) => { Amp.set-tone(1, v); }
+        }
+    }
+}
+
 component ModeColumn inherits VerticalLayout {
     in property <[ModeGroupItem]> groups;
     spacing: 16px;
@@ -152,6 +321,8 @@ export component ModesPage inherits VerticalLayout {
             wrap: word-wrap;
         }
     }
+
+    if Amp.tone-max > Amp.tone-min: ToneCard { }
 
     Flickable {
         vertical-stretch: 1;

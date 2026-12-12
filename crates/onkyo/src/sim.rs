@@ -32,6 +32,9 @@ pub struct SimState {
     pub preset: u8,
     /// FM presets: number and frequency.
     pub fm_presets: Vec<(u8, u32)>,
+    /// Front bass and treble, -10..=10.
+    pub bass: i8,
+    pub treble: i8,
 }
 
 impl Default for SimState {
@@ -45,6 +48,8 @@ impl Default for SimState {
             freq_khz: 93_300,
             preset: 3,
             fm_presets: vec![(3, 93_300)],
+            bass: 5,
+            treble: 1,
         }
     }
 }
@@ -268,6 +273,61 @@ fn handle(msg: &Message, s: &mut SimState) -> Vec<Message> {
             }
             out
         }
+        ("TFR", _) => {
+            // Direct and Pure Direct bypass the tone controls.
+            if matches!(s.listening_mode.as_str(), "01" | "11") {
+                return vec![Message::new("TFR", "N/A")];
+            }
+            let step = |v: &mut i8, rest: &str| -> bool {
+                let n = match rest {
+                    "UP" => (*v + 1).min(10),
+                    "DOWN" => (*v - 1).max(-10),
+                    "00" => 0,
+                    _ => match (
+                        rest.get(..1),
+                        rest.get(1..).map(|d| i8::from_str_radix(d, 16)),
+                    ) {
+                        (Some("+"), Some(Ok(n))) => n,
+                        (Some("-"), Some(Ok(n))) => -n,
+                        _ => return false,
+                    },
+                };
+                if !(-10..=10).contains(&n) {
+                    return false;
+                }
+                *v = n;
+                true
+            };
+            let ok = match p.split_at(if q { 0 } else { 1 }) {
+                _ if q => true,
+                ("B", rest) => step(&mut s.bass, rest),
+                ("T", rest) => step(&mut s.treble, rest),
+                _ => false,
+            };
+            if !ok {
+                return vec![Message::new("TFR", "N/A")];
+            }
+            let t = |v: i8| match v {
+                0 => "00".to_string(),
+                v if v > 0 => format!("+{v:X}"),
+                v => format!("-{:X}", v.unsigned_abs()),
+            };
+            vec![Message::new(
+                "TFR",
+                &format!("B{}T{}", t(s.bass), t(s.treble)),
+            )]
+        }
+        ("PRM", false) => match u8::from_str_radix(&p, 16) {
+            Ok(n) if (1..=40).contains(&n) => {
+                if s.input[0] == "24" {
+                    s.fm_presets.retain(|(k, _)| *k != n);
+                    s.fm_presets.push((n, s.freq_khz));
+                }
+                s.preset = n;
+                vec![Message::new("PRS", &hex2(n as u16))]
+            }
+            _ => vec![Message::new("PRM", "N/A")],
+        },
         ("NTI" | "NAT" | "NAL", true) => vec![Message::new(&code, "")],
         ("NST", true) => vec![Message::new("NST", "S--1")],
         // The real receiver stays silent on commands it does not know.

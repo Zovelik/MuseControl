@@ -7,22 +7,28 @@ import { HiFiButton, Vfd, VfdText, SectionTitle } from "widgets.slint";
 component PresetSlot inherits Rectangle {
     in property <PresetItem> item;
     in property <bool> current;
+    // Choosing a slot to store the current station in: every slot can be clicked.
+    in property <bool> storing;
     callback clicked();
 
     border-radius: Theme.radius;
     border-width: 1px;
-    border-color: root.current ? Theme.amber-edge : ta.has-hover && root.item.used ? Theme.button-edge-hover : #2c3035;
+    border-color: root.storing ? (ta.has-hover ? Theme.amber : Theme.amber-edge)
+        : root.current ? Theme.amber-edge : ta.has-hover && root.item.used ? Theme.button-edge-hover : #2c3035;
     background: @linear-gradient(180deg, #202327 0%, #191b1e 100%);
     accessible-role: button;
     accessible-label: root.item.used ? "Présélection " + root.item.number + ", " + root.item.name : "Présélection " + root.item.number + ", libre";
-    accessible-enabled: root.item.used;
+    accessible-enabled: root.item.used || root.storing;
     accessible-checked: root.current;
-    accessible-action-default => { if root.item.used { root.clicked(); } }
+    accessible-action-default => { if root.item.used || root.storing { root.clicked(); } }
 
+    // Number, name and band centred as a block, with the same room above and below.
     VerticalLayout {
-        padding: 8px;
         padding-left: 10px;
-        spacing: 3px;
+        padding-right: 8px;
+        padding-top: 6px;
+        padding-bottom: 6px;
+        spacing: 2px;
         alignment: center;
         Text {
             text: root.item.number < 10 ? "0" + root.item.number : root.item.number;
@@ -40,7 +46,7 @@ component PresetSlot inherits Rectangle {
             color: !root.item.used ? #5c6167 : root.current ? Theme.amber-text : #e6e8ea;
         }
         Text {
-            text: root.item.used ? root.item.detail : "Libre";
+            text: root.storing ? (root.item.used ? "Remplacer" : "Mémoriser ici") : root.item.used ? root.item.detail : "Libre";
             font-size: 11px;
             overflow: elide;
             color: Theme.text-dim;
@@ -48,14 +54,25 @@ component PresetSlot inherits Rectangle {
     }
 
     ta := TouchArea {
-        enabled: root.item.used;
-        mouse-cursor: root.item.used ? pointer : default;
+        enabled: root.item.used || root.storing;
+        mouse-cursor: self.enabled ? pointer : default;
         clicked => { root.clicked(); }
     }
 }
 
 export component TunerPage inherits VerticalLayout {
     property <bool> on-tuner: Amp.band != "";
+    // Store mode: the next slot clicked receives the current station.
+    property <bool> storing;
+    // Used slot waiting for confirmation before being replaced (0: none).
+    property <int> confirm-slot;
+    property <string> confirm-name;
+    property <bool> can-store: root.on-tuner && Amp.power == 1;
+    function store(n: int) {
+        Amp.store-preset(n);
+        root.storing = false;
+        root.confirm-slot = 0;
+    }
     property <bool> fm: Amp.band == "FM";
     property <bool> standby: Amp.power == 0;
     spacing: 20px;
@@ -186,20 +203,42 @@ export component TunerPage inherits VerticalLayout {
         spacing: 12px;
         HorizontalLayout {
             spacing: 12px;
-            alignment: start;
-            SectionTitle { text: "PRÉSÉLECTIONS"; vertical-alignment: bottom; }
+            SectionTitle { text: "PRÉSÉLECTIONS"; vertical-alignment: center; horizontal-stretch: 0; }
             Text {
-                text: Amp.presets-used + " sur " + Amp.presets.length + " utilisées";
+                text: root.confirm-slot > 0
+                    ? "Remplacer la présélection " + (root.confirm-slot < 10 ? "0" : "") + root.confirm-slot + " (" + root.confirm-name + ") par la station actuelle ?"
+                    : root.storing ? "Choisissez l'emplacement où mémoriser la station actuelle"
+                    : Amp.presets-used + " sur " + Amp.presets.length + " utilisées";
                 font-size: 13px;
-                color: Theme.text-dim;
-                vertical-alignment: bottom;
+                color: root.storing ? Theme.amber-text : Theme.text-dim;
+                vertical-alignment: center;
+                horizontal-stretch: 0;
+            }
+            Rectangle { horizontal-stretch: 1; }
+            if root.confirm-slot > 0: HiFiButton {
+                text: "REMPLACER";
+                active: true;
+                clicked => { root.store(root.confirm-slot); }
+            }
+            if root.storing: HiFiButton {
+                text: "ANNULER";
+                clicked => {
+                    root.storing = false;
+                    root.confirm-slot = 0;
+                }
+            }
+            if !root.storing: HiFiButton {
+                text: "MÉMORISER…";
+                accessible-name: "Mémoriser la station actuelle dans une présélection";
+                enabled: root.can-store;
+                clicked => { root.storing = true; }
             }
         }
         grid := Rectangle {
             property <int> columns: 8;
             property <length> gap: 8px;
             property <length> cell-w: (self.width - (self.columns - 1) * self.gap) / self.columns;
-            property <length> cell-h: 58px;
+            property <length> cell-h: 68px;
             min-height: Math.ceil(Amp.presets.length / self.columns) * (self.cell-h + self.gap) - self.gap;
             for p[i] in Amp.presets: PresetSlot {
                 x: Math.mod(i, grid.columns) * (grid.cell-w + grid.gap);
@@ -208,7 +247,17 @@ export component TunerPage inherits VerticalLayout {
                 height: grid.cell-h;
                 item: p;
                 current: root.on-tuner && Amp.preset == p.number;
-                clicked => { Amp.select-preset(p.number); }
+                storing: root.storing;
+                clicked => {
+                    if !root.storing {
+                        Amp.select-preset(p.number);
+                    } else if p.used {
+                        root.confirm-slot = p.number;
+                        root.confirm-name = p.name;
+                    } else {
+                        root.store(p.number);
+                    }
+                }
             }
         }
     }

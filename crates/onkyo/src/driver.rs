@@ -187,6 +187,11 @@ impl Driver {
                         if codec::apply(&m, &mut self.st) {
                             self.publish();
                         }
+                        for q in codec::follow_ups(&m) {
+                            if let Err(end) = self.send(&mut conn, &q).await {
+                                return end;
+                            }
+                        }
                     }
                     Some(Incoming::BadFrame(e)) => self.warn(e),
                     Some(Incoming::Closed(e)) => {

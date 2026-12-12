@@ -24,6 +24,15 @@ pub struct Capabilities {
     /// Buttons that cycle through a family of modes, like the remote's MOVIE or MUSIC keys.
     pub mode_groups: Vec<ModeGroup>,
     pub tuner: Option<TunerCaps>,
+    /// Bass and treble of the front speakers, when the receiver has them.
+    pub tone: Option<ToneCaps>,
+}
+
+/// Range of the bass and treble controls, in the receiver's steps (0 is flat).
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub struct ToneCaps {
+    pub min: i8,
+    pub max: i8,
 }
 
 impl Capabilities {

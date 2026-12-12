@@ -31,6 +31,15 @@ pub struct TunerState {
     pub station: Option<String>,
 }
 
+/// Bass and treble of the front speakers.
+#[derive(Debug, Clone, Default, PartialEq, Eq)]
+pub struct ToneState {
+    pub bass: Option<i8>,
+    pub treble: Option<i8>,
+    /// False while the listening mode bypasses tone controls (Direct, Pure Direct).
+    pub available: Option<bool>,
+}
+
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 pub enum PlayStatus {
     Stopped,
@@ -59,6 +68,7 @@ pub struct AmpState {
     pub zones: Vec<ZoneState>,
     pub listening_mode: Option<String>,
     pub tuner: TunerState,
+    pub tone: ToneState,
     pub now_playing: NowPlaying,
     /// Front panel text.
     pub display: Option<String>,

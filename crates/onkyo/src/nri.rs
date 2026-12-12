@@ -1,7 +1,8 @@
 //! The receiver's own description (NRI): model, zones, inputs, presets, tuner, mode keys.
 
 use amp::{
-    Band, BandKind, Capabilities, Input, ModeFamily, ModeGroup, Preset, TunerCaps, Zone, ZoneCaps,
+    Band, BandKind, Capabilities, Input, ModeFamily, ModeGroup, Preset, ToneCaps, TunerCaps, Zone,
+    ZoneCaps,
 };
 use roxmltree::{Document, Node};
 
@@ -53,6 +54,16 @@ pub fn parse(xml: &str, caps: &mut Capabilities) -> Result<(), String> {
             zones: zones_from_mask(attr(&s, "zone")),
         })
         .collect();
+
+    // Bass and treble share one range on the receivers seen so far.
+    caps.tone = elements(device, "control")
+        .filter(|c| attr(c, "value") == "1" && attr(c, "id") == "Bass")
+        .find_map(|c| {
+            Some(ToneCaps {
+                min: attr(&c, "min").parse().ok()?,
+                max: attr(&c, "max").parse().ok()?,
+            })
+        });
 
     caps.mode_groups = elements(device, "control")
         .filter(|c| attr(c, "value") == "1")
@@ -185,6 +196,7 @@ mod tests {
         assert!(tuner.band(BandKind::Dab).is_some());
         assert_eq!(tuner.preset_slots, 40);
         assert_eq!(tuner.presets.len(), 4);
+        assert_eq!(caps.tone, Some(ToneCaps { min: -10, max: 10 }));
         assert_eq!(tuner.presets[2].freq_khz, Some(93_300));
         assert_eq!(tuner.presets[3].name, "RADIO D");
         assert_eq!(tuner.presets[3].band, BandKind::Dab);

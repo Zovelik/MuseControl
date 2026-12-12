@@ -38,9 +38,17 @@ pub struct PendingMode {
     pub name: String,
 }
 
+/// The two tone controls.
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub enum Tone {
+    Bass = 0,
+    Treble = 1,
+}
+
 #[derive(Debug, Default)]
 pub struct Intents {
     volume: Option<Volume>,
+    tone: [Option<(i8, Instant)>; 2],
     mode: Option<Mode>,
     notice: Option<(String, Instant)>,
 }
@@ -144,9 +152,31 @@ impl Intents {
         }
     }
 
+    /// The user set a tone control (already within its range).
+    pub fn set_tone(&mut self, which: Tone, value: i8, now: Instant) {
+        self.tone[which as usize] = Some((value, now));
+    }
+
+    /// The tone value to show: the user's target for a while after the last change,
+    /// the receiver's value otherwise.
+    pub fn tone(&mut self, which: Tone, actual: Option<i8>, now: Instant) -> Option<i8> {
+        let slot = &mut self.tone[which as usize];
+        match *slot {
+            Some((v, at)) if now.duration_since(at) < VOLUME_HOLD => Some(v),
+            Some(_) => {
+                *slot = None;
+                actual
+            }
+            None => actual,
+        }
+    }
+
     /// True while something is waiting to expire: the window must keep refreshing.
     pub fn active(&self) -> bool {
-        self.volume.is_some() || self.mode.is_some() || self.notice.is_some()
+        self.volume.is_some()
+            || self.mode.is_some()
+            || self.notice.is_some()
+            || self.tone.iter().any(Option::is_some)
     }
 }
 
@@ -219,5 +249,18 @@ mod tests {
         i.refuse_mode(t0);
         assert_eq!(i.pending_mode(Some("00"), t0), None);
         assert!(i.notice(t0).unwrap().contains("THX Cinema"));
+    }
+
+    #[test]
+    fn tone_target_wins_until_it_settles() {
+        let t0 = Instant::now();
+        let mut i = Intents::default();
+        assert_eq!(i.tone(Tone::Bass, Some(5), t0), Some(5));
+        i.set_tone(Tone::Bass, 7, t0);
+        assert_eq!(i.tone(Tone::Bass, Some(5), t0), Some(7));
+        assert_eq!(i.tone(Tone::Treble, Some(1), t0), Some(1));
+        assert!(i.active());
+        assert_eq!(i.tone(Tone::Bass, Some(6), t0 + VOLUME_HOLD), Some(6));
+        assert!(!i.active());
     }
 }

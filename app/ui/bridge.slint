@@ -75,6 +75,15 @@ export global Amp {
     in property <[ModeGroupItem]> mode-groups-right;
     in property <[QuickModeItem]> quick-modes;
 
+    // Tone controls of the front speakers (bass, treble); min == max when there are none
+    in property <int> tone-min;
+    in property <int> tone-max;
+    // -1 unknown, 0 bypassed by the listening mode (Direct), 1 available
+    in property <int> tone-available: -1;
+    in property <bool> tone-known;
+    in property <int> bass;
+    in property <int> treble;
+
     // Short message for the status line, "" when none
     in property <string> notice;
 
@@ -88,6 +97,9 @@ export global Amp {
     callback jump-tuning(int);
     callback select-preset(int);
     callback select-mode(string);
+    // 0 bass, 1 treble
+    callback set-tone(int, int);
+    callback store-preset(int);
     callback cycle-mode(string);
     callback reconnect();
 }
