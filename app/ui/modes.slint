@@ -27,11 +27,11 @@ component ModeButton inherits Rectangle {
         padding-left: 12px;
         padding-right: 10px;
         spacing: 10px;
+        cross-axis-alignment: center;
         // Blinks while the receiver has not confirmed the clicked mode.
         Led {
             lit: Theme.amber;
             on: root.current && (!Amp.mode-pending || Math.mod(animation-tick() / 1ms, 700) < 350);
-            y: (parent.height - self.height) / 2;
         }
         Text {
             text: root.item.name;
@@ -256,6 +256,8 @@ component ModeColumn inherits VerticalLayout {
 }
 
 export component ModesPage inherits VerticalLayout {
+    // The quick key last pressed, pulsing while the receiver changes mode.
+    property <string> cycling;
     property <bool> standby: Amp.power == 0;
     spacing: 20px;
 
@@ -310,8 +312,12 @@ export component ModesPage inherits VerticalLayout {
         for q in Amp.quick-modes: HiFiButton {
             text: q.name;
             enabled: !root.standby;
+            pending: Amp.mode-pending && root.cycling == q.id;
             accessible-name: "Mode suivant de la famille " + q.name;
-            clicked => { Amp.cycle-mode(q.id); }
+            clicked => {
+                root.cycling = q.id;
+                Amp.cycle-mode(q.id);
+            }
         }
         Text {
             text: "Chaque appui passe au mode suivant de la famille, comme sur la télécommande.";
@@ -324,8 +330,15 @@ export component ModesPage inherits VerticalLayout {
 
     if Amp.tone-max > Amp.tone-min: ToneCard { }
 
+    // Sets all its size limits: see the page area in app.slint.
     Flickable {
         vertical-stretch: 1;
+        min-height: 120px;
+        min-width: 0px;
+        preferred-width: 0px;
+        preferred-height: 120px;
+        max-width: 100000px;
+        max-height: 100000px;
         content-height: columns.preferred-height;
         columns := HorizontalLayout {
             spacing: 16px;

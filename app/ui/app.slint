@@ -23,9 +23,12 @@ component Header inherits Rectangle {
         padding-top: 14px;
         padding-bottom: 14px;
         spacing: 20px;
+        // One axis for the title, the zones, the knob and the buttons (UI-GUIDELINES rule 2).
+        cross-axis-alignment: center;
 
         HorizontalLayout {
             spacing: 10px;
+            cross-axis-alignment: center;
             Text {
                 text: Amp.model != "" ? Amp.model : "TX-RZ50";
                 font-family: Theme.label-font;
@@ -48,15 +51,17 @@ component Header inherits Rectangle {
 
         HorizontalLayout {
             spacing: 8px;
+            cross-axis-alignment: center;
             Led {
-                y: (parent.height - self.height) / 2;
                 lit: Amp.link == 1 ? Theme.led-ok : Amp.link == 0 ? Theme.led-wait : Theme.led-error;
             }
             Text {
                 text: Amp.link-text;
+                width: 200px;
                 font-size: 13px;
                 color: #a7acb2;
                 vertical-alignment: center;
+                overflow: elide;
             }
         }
 
@@ -64,6 +69,7 @@ component Header inherits Rectangle {
 
         HorizontalLayout {
             spacing: 6px;
+            cross-axis-alignment: center;
             for z in Amp.zones: HiFiButton {
                 text: z.name;
                 active: Amp.zone == z.number;
@@ -74,8 +80,8 @@ component Header inherits Rectangle {
 
         HorizontalLayout {
             spacing: 10px;
+            cross-axis-alignment: center;
             Knob {
-                y: (parent.height - self.height) / 2;
                 value: max(Amp.volume, 0);
                 maximum: Amp.volume-max;
                 value-text: Amp.volume-text;
@@ -103,6 +109,7 @@ component Header inherits Rectangle {
             HiFiButton {
                 text: "MUET";
                 active: Amp.muted;
+                pending: Amp.mute-pending;
                 enabled: on;
                 clicked => { Amp.toggle-mute(); }
             }
@@ -112,6 +119,7 @@ component Header inherits Rectangle {
             width: Theme.touch;
             accessible-name: on ? "Mettre en veille" : "Allumer";
             active: on;
+            pending: Amp.power-pending;
             enabled: Amp.power >= 0;
             clicked => { Amp.toggle-power(); }
             Path {
@@ -169,6 +177,10 @@ export component AppWindow inherits Window {
     default-font-size: 14px;
 
     in-out property <int> page: 0;
+    // The content's size limits, logged by the app: they must not change with what is
+    // shown, or the window would be resized (docs/UI-GUIDELINES.md, rule 3).
+    out property <length> content-min-width: main.min-width;
+    out property <length> content-min-height: main.min-height;
 
     about := PopupWindow {
         x: (root.width - 420px) / 2;
@@ -211,7 +223,7 @@ export component AppWindow inherits Window {
     Rectangle {
         background: Theme.panel;
 
-        VerticalLayout {
+        main := VerticalLayout {
             Header { }
 
             HorizontalLayout {
@@ -268,8 +280,17 @@ export component AppWindow inherits Window {
 
                 // Header and status line stay in place; when the window is too short
                 // for the page, the page scrolls (both screens alike).
+                // A Flickable takes its content's size limits (minimum, preferred and
+                // maximum) unless it sets its own: it sets them all, so the page never
+                // reaches the window (docs/UI-GUIDELINES.md, rule 3).
                 pages := Flickable {
                     horizontal-stretch: 1;
+                    min-height: 0px;
+                    min-width: 0px;
+                    preferred-width: 0px;
+                    preferred-height: 0px;
+                    max-width: 100000px;
+                    max-height: 100000px;
                     content-width: self.width;
                     content-height: max(self.height, page-box.min-height);
                     page-box := VerticalLayout {
@@ -295,30 +316,40 @@ export component AppWindow inherits Window {
                     padding-left: 20px;
                     padding-right: 20px;
                     spacing: 24px;
+                    // Fixed widths and elision: no text here may widen the window.
                     Text {
                         text: "Entrée : " + (Amp.input-name != "" ? Amp.input-name : "--");
+                        width: 170px;
                         font-size: 13px;
                         color: Theme.text-dim;
                         vertical-alignment: center;
+                        overflow: elide;
                     }
                     Text {
                         text: "Mode : " + (Amp.mode-name != "" ? Amp.mode-name : "--");
+                        width: 230px;
                         font-size: 13px;
                         color: Theme.text-dim;
                         vertical-alignment: center;
+                        overflow: elide;
                     }
                     Text {
                         text: Amp.notice;
+                        horizontal-stretch: 1;
+                        min-width: 0px;
                         font-size: 13px;
                         color: Theme.amber-text;
                         vertical-alignment: center;
+                        overflow: elide;
                     }
-                    Rectangle { horizontal-stretch: 1; }
                     Text {
                         text: Amp.firmware != "" ? "Firmware " + Amp.firmware : "";
+                        width: 260px;
                         font-size: 13px;
                         color: Theme.text-dim;
                         vertical-alignment: center;
+                        horizontal-alignment: right;
+                        overflow: elide;
                     }
                 }
             }

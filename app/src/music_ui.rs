@@ -9,7 +9,9 @@ use std::net::IpAddr;
 use std::path::{Path, PathBuf};
 use std::time::{Duration, Instant};
 
-use music::{Library, PlayerCommand, PlayerConfig, PlayerHandle, PlayerState, Status, Track};
+use music::{
+    Library, PlayerCommand, PlayerConfig, PlayerHandle, PlayerState, Queue, Status, Track,
+};
 use slint::{ComponentHandle, ModelRc, VecModel};
 
 use crate::config::Config;
@@ -17,6 +19,96 @@ use crate::{AlbumItem, AppWindow, Music, QueueItem, TrackItem};
 
 /// How long the seek bar shows the asked position while the receiver catches up.
 const SEEK_HOLD: Duration = Duration::from_secs(2);
+/// How long a command may wait for the renderer before the window gives up on it.
+const PENDING_HOLD: Duration = Duration::from_secs(15);
+
+/// What the user just asked the player, shown at once (docs/UI-GUIDELINES.md, rule 1)
+/// until the player's state matches it.
+#[derive(Debug, Clone)]
+pub struct Pending {
+    pub queue: Queue,
+    /// The state the renderer should reach (`None`: only the queue changed).
+    pub target: Option<Status>,
+    pub at: Instant,
+}
+
+/// The queue and state a command leads to, computed locally.
+pub fn predict(
+    shown: &Queue,
+    status: Status,
+    position: f64,
+    c: &PlayerCommand,
+) -> (Queue, Option<Status>) {
+    let mut q = shown.clone();
+    let target = match c {
+        PlayerCommand::Play { tracks, start } => {
+            q.play(tracks.clone(), *start);
+            Some(Status::Playing)
+        }
+        PlayerCommand::PlayNow(tracks) => {
+            q.play_now(tracks.clone());
+            Some(Status::Playing)
+        }
+        PlayerCommand::Add(tracks) => {
+            let start = q.current.is_none() && !tracks.is_empty();
+            let at = q.tracks.len();
+            q.add(tracks.clone());
+            if start {
+                q.current = Some(at);
+                Some(Status::Playing)
+            } else {
+                None
+            }
+        }
+        PlayerCommand::Jump(i) if *i < q.tracks.len() => {
+            q.current = Some(*i);
+            Some(Status::Playing)
+        }
+        PlayerCommand::Next => q.advance().then_some(Status::Playing),
+        PlayerCommand::Previous => {
+            if position <= 3.0 {
+                q.back();
+            }
+            Some(Status::Playing)
+        }
+        PlayerCommand::Remove(i) => {
+            let was = q.current;
+            q.remove(*i);
+            (was == Some(*i) && q.current.is_some()).then_some(Status::Playing)
+        }
+        PlayerCommand::Clear => {
+            q.clear();
+            Some(Status::Idle)
+        }
+        PlayerCommand::TogglePause => match status {
+            Status::Playing => Some(Status::Paused),
+            _ if q.current.is_some() => Some(Status::Playing),
+            _ => None,
+        },
+        PlayerCommand::Stop => Some(Status::Stopped),
+        PlayerCommand::Jump(_) | PlayerCommand::Seek(_) => None,
+    };
+    (q, target)
+}
+
+/// True once the player shows what was asked.
+pub fn settled(p: &Pending, st: &PlayerState) -> bool {
+    let same_queue = st.queue.current == p.queue.current
+        && st.queue.tracks.len() == p.queue.tracks.len()
+        && st
+            .queue
+            .tracks
+            .iter()
+            .zip(&p.queue.tracks)
+            .all(|(a, b)| a.path == b.path);
+    same_queue
+        && match p.target {
+            None => true,
+            // Stopped for an empty queue reads as idle.
+            Some(Status::Idle) => matches!(st.status, Status::Idle | Status::Stopped),
+            Some(t) => st.status == t,
+        }
+}
 
 #[derive(Default)]
 struct Ctx {
@@ -29,6 +121,9 @@ struct Ctx {
     player: Option<PlayerHandle>,
     last: PlayerState,
     seek: Option<(f64, Instant)>,
+    pending: Option<Pending>,
+    /// The player's error before the pending command: a new one ends the wait.
+    error_before: Option<String>,
     folders: Vec<PathBuf>,
 }
 
@@ -151,7 +246,16 @@ fn show_album(ui: &AppWindow) {
 
 fn show_player(ui: &AppWindow) {
     let music = ui.global::<Music>();
-    let (st, seek) = with(|ctx| {
+    let (mut st, seek, pending) = with(|ctx| {
+        // The wait ends when the player shows what was asked, reports an error, or
+        // takes too long.
+        if let Some(p) = &ctx.pending
+            && (settled(p, &ctx.last)
+                || p.at.elapsed() > PENDING_HOLD
+                || (ctx.last.error.is_some() && ctx.last.error != ctx.error_before))
+        {
+            ctx.pending = None;
+        }
         let seek = ctx
             .seek
             .filter(|(_, at)| at.elapsed() < SEEK_HOLD)
@@ -159,8 +263,19 @@ fn show_player(ui: &AppWindow) {
         if seek.is_none() {
             ctx.seek = None;
         }
-        (ctx.last.clone(), seek)
+        (ctx.last.clone(), seek, ctx.pending.clone())
     });
+    if let Some(p) = &pending {
+        if let Some(t) = p.target {
+            st.status = t;
+        }
+        let playing_path = st.queue.current_track().map(|t| t.path.clone());
+        if p.queue.current_track().map(|t| &t.path) != playing_path.as_ref() {
+            st.duration_s = p.queue.current_track().map_or(0.0, |t| t.duration_s);
+        }
+        st.queue = p.queue.clone();
+    }
+    music.set_pending(pending.is_some());
     music.set_status(match st.status {
         Status::Idle => 0,
         Status::Loading => 1,
@@ -249,12 +364,37 @@ fn rescan(ui: &AppWindow) {
     });
 }
 
+/// Sends a command and shows its outcome at once, marked as pending.
 fn send(c: PlayerCommand) {
     with(|ctx| {
-        if let Some(p) = &ctx.player {
-            p.send(c);
+        let Some(p) = ctx.player.clone() else {
+            return;
+        };
+        let (shown, status) = match &ctx.pending {
+            Some(pe) => (pe.queue.clone(), pe.target.unwrap_or(ctx.last.status)),
+            None => (ctx.last.queue.clone(), ctx.last.status),
+        };
+        let (queue, target) = predict(&shown, status, ctx.last.position_s, &c);
+        let moved =
+            queue.current_track().map(|t| &t.path) != shown.current_track().map(|t| &t.path);
+        if moved {
+            ctx.seek = Some((0.0, Instant::now()));
         }
+        ctx.error_before = ctx.last.error.clone();
+        ctx.pending = Some(Pending {
+            queue,
+            target,
+            at: Instant::now(),
+        });
+        p.send(c);
     });
+    if let Some(ui) = UI.with(|u| u.borrow().upgrade()) {
+        show_player(&ui);
+    }
+}
+
+thread_local! {
+    static UI: RefCell<slint::Weak<AppWindow>> = RefCell::default();
 }
 
 fn album_tracks(pos: i32) -> Vec<Track> {
@@ -272,6 +412,7 @@ fn album_tracks(pos: i32) -> Vec<Track> {
 
 /// Shows the saved library at once, then reads the folders again in the background.
 pub fn setup(ui: &AppWindow, cfg: &Config) {
+    UI.with(|u| *u.borrow_mut() = ui.as_weak());
     let lib = Library::load(&Config::cache_dir());
     with(|ctx| ctx.folders = cfg.music_folders.clone());
     set_library(ui, lib);
@@ -411,7 +552,7 @@ pub fn start_player(host: IpAddr, ui: slint::Weak<AppWindow>) {
 
 /// Keeps the screen's own state (the seek target) moving between player updates.
 pub fn tick(ui: &AppWindow) {
-    if with(|ctx| ctx.seek.is_some()) {
+    if with(|ctx| ctx.seek.is_some() || ctx.pending.is_some()) {
         show_player(ui);
     }
 }
@@ -425,5 +566,61 @@ mod tests {
         assert_eq!(duration_text(0.0), "0:00");
         assert_eq!(duration_text(205.4), "3:25");
         assert_eq!(duration_text(3725.0), "1:02:05");
+    }
+
+    fn track(name: &str) -> Track {
+        Track {
+            path: format!("{name}.flac").into(),
+            title: name.into(),
+            artist: None,
+            album: None,
+            album_artist: None,
+            number: None,
+            disc: None,
+            year: None,
+            duration_s: 100.0,
+            size: 1,
+            modified: 0,
+            cover: None,
+        }
+    }
+
+    #[test]
+    fn commands_show_at_once_until_the_player_agrees() {
+        let idle = Queue::default();
+        let c = PlayerCommand::Play {
+            tracks: vec![track("a"), track("b")],
+            start: 1,
+        };
+        let (q, target) = predict(&idle, Status::Idle, 0.0, &c);
+        assert_eq!(q.current_track().unwrap().title, "b");
+        assert_eq!(target, Some(Status::Playing));
+        let p = Pending {
+            queue: q.clone(),
+            target,
+            at: Instant::now(),
+        };
+        let mut st = PlayerState::default();
+        assert!(!settled(&p, &st));
+        st.queue = q.clone();
+        st.status = Status::Loading;
+        assert!(!settled(&p, &st), "loading is not playing yet");
+        st.status = Status::Playing;
+        assert!(settled(&p, &st));
+
+        let (q2, t2) = predict(&q, Status::Playing, 50.0, &PlayerCommand::Previous);
+        assert_eq!(
+            q2.current,
+            Some(1),
+            "past 3 s, back to the start of the track"
+        );
+        assert_eq!(t2, Some(Status::Playing));
+        let (q3, _) = predict(&q, Status::Playing, 1.0, &PlayerCommand::Previous);
+        assert_eq!(q3.current, Some(0));
+        let (_, t4) = predict(&q, Status::Playing, 1.0, &PlayerCommand::TogglePause);
+        assert_eq!(t4, Some(Status::Paused));
+        let (q5, t5) = predict(&q, Status::Playing, 1.0, &PlayerCommand::Clear);
+        assert!(q5.tracks.is_empty());
+        assert_eq!(t5, Some(Status::Idle));
     }
 }

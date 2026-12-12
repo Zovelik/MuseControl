@@ -16,6 +16,35 @@ pub const VOLUME_HOLD: Duration = Duration::from_millis(1500);
 pub const MODE_HOLD: Duration = Duration::from_secs(3);
 /// How long a notice stays in the status line.
 pub const NOTICE_HOLD: Duration = Duration::from_secs(8);
+/// How long a clicked switch (mute, band, preset, tuning) waits for the receiver.
+pub const SWITCH_HOLD: Duration = Duration::from_secs(5);
+/// Waking the receiver takes longer.
+pub const POWER_HOLD: Duration = Duration::from_secs(12);
+
+/// Controls shown in their new position as soon as they are clicked.
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub enum Switch {
+    Power = 0,
+    Mute = 1,
+    Band = 2,
+    Preset = 3,
+    /// A step of the tuner: no target, any change of station ends the wait.
+    Tuning = 4,
+    /// The next mode of a group: no target, any change of mode ends the wait.
+    Cycle = 5,
+    /// A station stored in a preset slot: any change of that slot ends the wait.
+    Store = 6,
+}
+
+#[derive(Debug, Clone, PartialEq)]
+struct Held {
+    zone: Zone,
+    /// What the receiver showed when the control was clicked.
+    before: String,
+    /// What it should show next, "" when only a change is expected.
+    target: String,
+    at: Instant,
+}
 
 #[derive(Debug, Clone, PartialEq)]
 struct Volume {
@@ -51,6 +80,7 @@ pub struct Intents {
     tone: [Option<(i8, Instant)>; 2],
     mode: Option<Mode>,
     notice: Option<(String, Instant)>,
+    switches: [Option<Held>; 7],
 }
 
 impl Intents {
@@ -171,12 +201,69 @@ impl Intents {
         }
     }
 
+    /// The user clicked a control: `before` is what it showed, `target` what it should
+    /// show next ("" when any change will do).
+    pub fn press(&mut self, which: Switch, zone: Zone, before: &str, target: &str, now: Instant) {
+        self.switches[which as usize] = Some(Held {
+            zone,
+            before: before.to_string(),
+            target: target.to_string(),
+            at: now,
+        });
+    }
+
+    /// What the control showed when it was clicked, while it waits.
+    pub fn before(&self, which: Switch) -> Option<&str> {
+        self.switches[which as usize]
+            .as_ref()
+            .map(|h| h.before.as_str())
+    }
+
+    /// What a control shows, and whether it still waits for the receiver: the clicked
+    /// position until the receiver reports it or the wait is over.
+    pub fn switch(
+        &mut self,
+        which: Switch,
+        zone: Zone,
+        actual: &str,
+        now: Instant,
+    ) -> (String, bool) {
+        let hold = if which == Switch::Power {
+            POWER_HOLD
+        } else {
+            SWITCH_HOLD
+        };
+        let slot = &mut self.switches[which as usize];
+        let Some(h) = slot.as_ref() else {
+            return (actual.to_string(), false);
+        };
+        let done = if h.target.is_empty() {
+            actual != h.before
+        } else {
+            actual.eq_ignore_ascii_case(&h.target)
+        };
+        if done || now.duration_since(h.at) >= hold {
+            *slot = None;
+            return (actual.to_string(), false);
+        }
+        if h.zone != zone {
+            return (actual.to_string(), false);
+        }
+        let shown = if h.target.is_empty() {
+            actual
+        } else {
+            &h.target
+        };
+        (shown.to_string(), true)
+    }
+
     /// True while something is waiting to expire: the window must keep refreshing.
     pub fn active(&self) -> bool {
         self.volume.is_some()
             || self.mode.is_some()
             || self.notice.is_some()
             || self.tone.iter().any(Option::is_some)
+            || self.switches.iter().any(Option::is_some)
     }
 }
 
@@ -185,6 +272,49 @@ mod tests {
     use super::*;
 
     const MAIN: Zone = Zone(1);
+
+    #[test]
+    fn a_switch_shows_its_new_position_until_the_receiver_agrees() {
+        let t0 = Instant::now();
+        let mut i = Intents::default();
+        assert_eq!(i.switch(Switch::Mute, MAIN, "0", t0), ("0".into(), false));
+        i.press(Switch::Mute, MAIN, "0", "1", t0);
+        assert_eq!(i.switch(Switch::Mute, MAIN, "0", t0), ("1".into(), true));
+        assert!(i.active());
+        // Another zone shows its own state.
+        assert_eq!(
+            i.switch(Switch::Mute, Zone(2), "0", t0),
+            ("0".into(), false)
+        );
+        assert_eq!(i.switch(Switch::Mute, MAIN, "1", t0), ("1".into(), false));
+        assert!(!i.active());
+
+        // Without a confirmation the receiver's state comes back.
+        i.press(Switch::Band, MAIN, "FM", "DAB", t0);
+        assert_eq!(
+            i.switch(Switch::Band, MAIN, "FM", t0 + SWITCH_HOLD),
+            ("FM".into(), false)
+        );
+
+        // A tuner step waits for any change.
+        i.press(Switch::Tuning, MAIN, "87.50", "", t0);
+        assert_eq!(
+            i.switch(Switch::Tuning, MAIN, "87.50", t0),
+            ("87.50".into(), true)
+        );
+        assert_eq!(
+            i.switch(Switch::Tuning, MAIN, "87.55", t0),
+            ("87.55".into(), false)
+        );
+
+        // Power waits longer.
+        i.press(Switch::Power, MAIN, "0", "1", t0);
+        let later = t0 + SWITCH_HOLD + Duration::from_secs(1);
+        assert_eq!(
+            i.switch(Switch::Power, MAIN, "0", later),
+            ("1".into(), true)
+        );
+    }
 
     #[test]
     fn volume_target_wins_until_it_settles() {

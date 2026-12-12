@@ -39,10 +39,10 @@ component SearchField inherits Rectangle {
         padding-left: 12px;
         padding-right: 12px;
         spacing: 8px;
+        cross-axis-alignment: center;
         Path {
             width: 16px;
             height: 16px;
-            y: (parent.height - self.height) / 2;
             viewbox-width: 24;
             viewbox-height: 24;
             commands: "M 10 3 A 7 7 0 1 0 10 17 A 7 7 0 1 0 10 3 M 15 15 L 21 21";
@@ -50,6 +50,7 @@ component SearchField inherits Rectangle {
             stroke-width: 2px;
         }
         Rectangle {
+            cross-axis-self-alignment: stretch;
             input := TextInput {
                 width: 100%;
                 height: 100%;
@@ -164,7 +165,14 @@ component TrackRow inherits Rectangle {
     }
 }
 
+// Scrolling areas set all their size limits: see the page area in app.slint.
 component AlbumGrid inherits Flickable {
+    min-height: 0px;
+    min-width: 0px;
+    preferred-width: 0px;
+    preferred-height: 0px;
+    max-width: 100000px;
+    max-height: 100000px;
     property <length> gap: 12px;
     property <int> columns: max(1, Math.floor((self.width + self.gap) / (150px + self.gap)));
     property <length> cell-w: (self.width - (self.columns - 1) * self.gap) / self.columns;
@@ -183,8 +191,11 @@ component AlbumGrid inherits Flickable {
 
 component AlbumDetail inherits VerticalLayout {
     spacing: 14px;
+    // Buttons have a maximum width; the columns that hold them must not inherit it.
+    max-width: 100000px;
     HorizontalLayout {
         spacing: 18px;
+        max-width: 100000px;
         Cover {
             width: 150px;
             height: 150px;
@@ -194,6 +205,8 @@ component AlbumDetail inherits VerticalLayout {
         VerticalLayout {
             spacing: 6px;
             alignment: start;
+            horizontal-stretch: 1;
+            max-width: 100000px;
             HiFiButton {
                 text: "← ALBUMS";
                 clicked => { Music.close-album(); }
@@ -218,6 +231,12 @@ component AlbumDetail inherits VerticalLayout {
     }
     Flickable {
         vertical-stretch: 1;
+        min-height: 0px;
+        min-width: 0px;
+        preferred-width: 0px;
+        preferred-height: 0px;
+        max-width: 100000px;
+        max-height: 100000px;
         content-height: list.preferred-height;
         list := VerticalLayout {
             width: parent.width;
@@ -257,6 +276,12 @@ component QueuePanel inherits Rectangle {
         }
         Flickable {
             vertical-stretch: 1;
+            min-height: 0px;
+            min-width: 0px;
+            preferred-width: 0px;
+            preferred-height: 0px;
+            max-width: 100000px;
+            max-height: 100000px;
             content-height: qlist.preferred-height;
             qlist := VerticalLayout {
                 width: parent.width;
@@ -353,6 +378,29 @@ component SeekBar inherits Rectangle {
     }
 }
 
+// Turning arc on a button while the receiver has not confirmed the command.
+component Spinner inherits Rectangle {
+    width: 18px;
+    height: 18px;
+    Rectangle {
+        width: 100%;
+        height: 100%;
+        transform-rotation: Math.mod(animation-tick() / 1ms, 900) * 360deg / 900;
+        transform-origin: { x: self.width / 2, y: self.height / 2 };
+        Path {
+        width: 100%;
+        height: 100%;
+        viewbox-width: 24;
+        viewbox-height: 24;
+        commands: "M 12 3 A 9 9 0 1 1 3 12";
+        stroke: Theme.amber;
+        stroke-width: 2.5px;
+        fill: transparent;
+        }
+    }
+}
+
+// Every part sits on the bar's vertical centre (docs/UI-GUIDELINES.md, rule 2).
 component TransportBar inherits Rectangle {
     height: 84px;
     border-radius: 10px;
@@ -360,9 +408,12 @@ component TransportBar inherits Rectangle {
     border-color: #26292d;
     background: @linear-gradient(180deg, #1d2024 0%, #16181b 100%);
     property <bool> has-track: Music.title != "";
+    property <bool> playing: Music.status == 2;
     HorizontalLayout {
-        padding: 12px;
+        padding-left: 12px;
+        padding-right: 16px;
         spacing: 14px;
+        cross-axis-alignment: center;
         Cover {
             width: 60px;
             height: 60px;
@@ -370,52 +421,47 @@ component TransportBar inherits Rectangle {
             has: Music.has-cover;
         }
         VerticalLayout {
-            alignment: center;
-            width: 240px;
+            width: 260px;
             spacing: 2px;
-            Text { text: root.has-track ? Music.title : "Rien en lecture"; font-size: 15px; font-weight: 600; color: root.has-track ? Theme.text-strong : Theme.text-dim; overflow: elide; }
-            Text { text: Music.artist; font-size: 13px; color: Theme.text; overflow: elide; }
-            Text { text: Music.album-line; font-size: 12px; color: Theme.text-dim; overflow: elide; }
+            alignment: center;
+            Text { text: root.has-track ? Music.title : "Rien en lecture"; height: 20px; font-size: 15px; font-weight: 600; color: root.has-track ? Theme.text-strong : Theme.text-dim; overflow: elide; vertical-alignment: center; }
+            // Empty lines take no room, so the block stays centred.
+            Text { text: Music.artist; height: Music.artist != "" ? 18px : 0px; font-size: 13px; color: Theme.text; overflow: elide; vertical-alignment: center; }
+            Text { text: Music.album-line; height: Music.album-line != "" ? 16px : 0px; font-size: 12px; color: Theme.text-dim; overflow: elide; vertical-alignment: center; }
         }
         HorizontalLayout {
             spacing: 6px;
-            alignment: center;
+            cross-axis-alignment: center;
             HiFiButton {
                 text: "◀◀";
-                font-size: 16px;
+                font-size: 14px;
+                width: 52px;
                 accessible-name: "Morceau précédent";
                 enabled: root.has-track;
                 clicked => { Music.previous(); }
             }
             HiFiButton {
-                text: Music.status == 2 ? "❚❚" : "▶";
+                width: 60px;
+                text: Music.pending ? "" : root.playing ? "❚❚" : "▶";
                 font-size: 16px;
-                active: Music.status == 2;
-                accessible-name: Music.status == 2 ? "Pause" : "Lecture";
+                active: root.playing || Music.pending;
+                accessible-name: Music.pending ? "Chargement sur l'ampli" : root.playing ? "Pause" : "Lecture";
                 enabled: root.has-track;
                 clicked => { Music.toggle-pause(); }
+                if Music.pending: Spinner { }
             }
             HiFiButton {
                 text: "▶▶";
-                font-size: 16px;
+                font-size: 14px;
+                width: 52px;
                 accessible-name: "Morceau suivant";
                 enabled: root.has-track;
                 clicked => { Music.next(); }
             }
         }
-        HorizontalLayout {
-            spacing: 10px;
-            horizontal-stretch: 1;
-            Text { text: Music.position-text; font-family: Theme.vfd-font; font-size: 13px; color: Theme.text-dim; vertical-alignment: center; min-width: 44px; horizontal-alignment: right; }
-            SeekBar { y: (parent.height - self.height) / 2; horizontal-stretch: 1; }
-            Text { text: Music.duration-text; font-family: Theme.vfd-font; font-size: 13px; color: Theme.text-dim; vertical-alignment: center; min-width: 44px; }
-        }
-        if Music.status == 1: Text {
-            text: "Chargement…";
-            font-size: 12px;
-            color: Theme.amber-text;
-            vertical-alignment: center;
-        }
+        Text { text: Music.position-text; width: 52px; font-family: Theme.vfd-font; font-size: 13px; color: Theme.text-dim; horizontal-alignment: right; vertical-alignment: center; }
+        SeekBar { horizontal-stretch: 1; }
+        Text { text: Music.duration-text; width: 52px; font-family: Theme.vfd-font; font-size: 13px; color: Theme.text-dim; vertical-alignment: center; }
     }
 }
 

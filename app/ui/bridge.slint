@@ -50,6 +50,14 @@ export global Amp {
     in property <string> volume-text: "--";
     in property <string> volume-max-text;
     in property <bool> muted;
+    // Clicked controls waiting for the receiver's confirmation (shown in their new position)
+    in property <bool> power-pending;
+    in property <bool> mute-pending;
+    in property <bool> band-pending;
+    in property <bool> preset-pending;
+    in property <bool> tuning-pending;
+    // Preset slot being stored (0: none)
+    in property <int> storing-slot;
     in property <string> input-name;
 
     // Tuner
@@ -145,6 +153,8 @@ export global Music {
     in property <[QueueItem]> queue;
     // 0 idle, 1 loading, 2 playing, 3 paused, 4 stopped
     in property <int> status;
+    // A command was sent and the receiver has not confirmed it yet
+    in property <bool> pending;
     in property <string> title;
     in property <string> artist;
     in property <string> album-line;

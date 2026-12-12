@@ -57,6 +57,10 @@ mute = "ctrl+alt+KeyM"
 
 Without the receiver: `fake-rz50` then `tx-rz50 --host 127.0.0.1`.
 
+Every change to the window follows [docs/UI-GUIDELINES.md](docs/UI-GUIDELINES.md):
+immediate feedback, one alignment axis per row, the window size is the user's,
+screenshots checked at three sizes.
+
 ## Command line
 
 ```sh

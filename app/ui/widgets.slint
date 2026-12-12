@@ -7,9 +7,12 @@ export component HiFiButton inherits Rectangle {
     in property <string> text;
     in property <bool> active;
     in property <bool> enabled: true;
+    // Clicked, the receiver has not confirmed yet: the edge pulses (UI-GUIDELINES rule 1).
+    in property <bool> pending;
     in property <length> font-size: 13px;
     in property <string> accessible-name: root.text;
     callback clicked();
+    property <bool> pulse: root.pending && Math.mod(animation-tick() / 1ms, 700) < 350;
 
     min-height: Theme.touch;
     max-height: Theme.touch;
@@ -20,7 +23,7 @@ export component HiFiButton inherits Rectangle {
     vertical-stretch: 0;
     border-radius: Theme.radius;
     border-width: 1px;
-    border-color: !root.enabled ? Theme.edge : root.active ? Theme.amber-edge : ta.has-hover ? Theme.button-edge-hover : Theme.button-edge;
+    border-color: !root.enabled ? Theme.edge : root.pulse ? Theme.amber : root.active || root.pending ? Theme.amber-edge : ta.has-hover ? Theme.button-edge-hover : Theme.button-edge;
     background: ta.pressed ? Theme.button-down : Theme.button;
     drop-shadow-color: ta.pressed ? transparent : #00000080;
     drop-shadow-offset-y: 2px;
@@ -49,7 +52,7 @@ export component HiFiButton inherits Rectangle {
         font-size: root.font-size;
         font-weight: 600;
         letter-spacing: 1px;
-        color: root.active ? Theme.amber-text : ta.has-hover && root.enabled ? Theme.text-strong : Theme.text;
+        color: root.active || root.pending ? Theme.amber-text : ta.has-hover && root.enabled ? Theme.text-strong : Theme.text;
         horizontal-alignment: center;
         vertical-alignment: center;
         y: ta.pressed ? 1px : 0px;
@@ -191,10 +194,10 @@ export component NavItem inherits Rectangle {
         padding-left: 14px;
         padding-right: 14px;
         spacing: 12px;
+        cross-axis-alignment: center;
         if root.icon != "": Path {
             width: 18px;
             height: 18px;
-            y: (parent.height - 18px) / 2;
             viewbox-width: 24;
             viewbox-height: 24;
             commands: root.icon;

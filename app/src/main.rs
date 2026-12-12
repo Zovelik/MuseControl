@@ -21,6 +21,7 @@ use std::time::{Duration, Instant};
 use amp::{AmpHandle, AmpState, Command, Direction, Event, Zone};
 use anyhow::Result;
 use clap::Parser;
+use intent::Switch;
 use slint::{ComponentHandle, ModelRc, SharedString, VecModel};
 use tokio::sync::watch;
 
@@ -76,6 +77,7 @@ fn main() -> Result<()> {
     runtime.spawn(run_receiver(args, shared.clone(), ui.as_weak()));
 
     // While a target or a notice is waiting to expire, refresh the window regularly.
+    let last_limits = std::cell::Cell::new((0.0f32, 0.0f32));
     let timer = slint::Timer::default();
     timer.start(slint::TimerMode::Repeated, Duration::from_millis(100), {
         let shared = shared.clone();
@@ -88,6 +90,15 @@ fn main() -> Result<()> {
                     refresh(&ui, &shared);
                 }
                 music_ui::tick(&ui);
+                // The content's limits must stay put (docs/UI-GUIDELINES.md, rule 3):
+                // a change is logged so it can be traced to what was shown.
+                let limits = (ui.get_content_min_width(), ui.get_content_min_height());
+                if limits != last_limits.replace(limits) {
+                    log_line(&format!(
+                        "## content minimum {:.0}x{:.0}",
+                        limits.0, limits.1
+                    ));
+                }
             }
         }
     });
@@ -196,6 +207,18 @@ async fn send_tone(
 
 /// Writes the traffic with the receiver to %TEMP%\tx-rz50.log (UTC times), and notices
 /// when the receiver refuses a listening mode.
+/// Appends one line to the log in the temporary folder.
+fn log_line(line: &str) {
+    use std::io::Write;
+    if let Ok(mut f) = std::fs::OpenOptions::new()
+        .create(true)
+        .append(true)
+        .open(std::env::temp_dir().join("tx-rz50.log"))
+    {
+        let _ = writeln!(f, "{} {line}", clock());
+    }
+}
+
 async fn log_events(mut events: tokio::sync::broadcast::Receiver<Event>, shared: SharedRef) {
     use std::io::Write;
     let path = std::env::temp_dir().join("tx-rz50.log");
@@ -265,6 +288,29 @@ fn refresh(ui: &AppWindow, shared: &SharedRef) {
     let notice = s.intents.notice(now).unwrap_or_default();
     let bass = s.intents.tone(intent::Tone::Bass, v.bass, now);
     let treble = s.intents.tone(intent::Tone::Treble, v.treble, now);
+    // Clicked controls show their new position at once (docs/UI-GUIDELINES.md, rule 1).
+    let (power, power_pending) = s
+        .intents
+        .switch(Switch::Power, zone, &v.power.to_string(), now);
+    v.power = power.parse().unwrap_or(v.power);
+    let (muted, mute_pending) = s.intents.switch(Switch::Mute, zone, flag(v.muted), now);
+    v.muted = muted == "1";
+    let (band, band_pending) = s.intents.switch(Switch::Band, zone, &v.band, now);
+    v.band = band;
+    let (preset, preset_pending) =
+        s.intents
+            .switch(Switch::Preset, zone, &v.preset.to_string(), now);
+    v.preset = preset.parse().unwrap_or(v.preset);
+    let (_, tuning_pending) = s.intents.switch(Switch::Tuning, zone, &tuned(&v), now);
+    let (_, cycle_pending) = s.intents.switch(Switch::Cycle, zone, &v.mode_id, now);
+    let store_slot = s
+        .intents
+        .before(Switch::Store)
+        .and_then(|b| b.split('|').next()?.parse::<i32>().ok());
+    let stored_text = store_slot
+        .map(|n| slot_text(&s.state.caps, n))
+        .unwrap_or_default();
+    let (_, store_pending) = s.intents.switch(Switch::Store, zone, &stored_text, now);
 
     let lists = view::lists(&s.state.caps);
     if s.lists.as_ref() != Some(&lists) {
@@ -290,7 +336,17 @@ fn refresh(ui: &AppWindow, shared: &SharedRef) {
     amp.set_station(v.station.into());
     amp.set_rds(v.rds);
     amp.set_preset(v.preset);
-    amp.set_mode_pending(pending.is_some());
+    amp.set_mode_pending(pending.is_some() || cycle_pending);
+    amp.set_power_pending(power_pending);
+    amp.set_mute_pending(mute_pending);
+    amp.set_band_pending(band_pending);
+    amp.set_preset_pending(preset_pending);
+    amp.set_tuning_pending(tuning_pending);
+    amp.set_storing_slot(if store_pending {
+        store_slot.unwrap_or(0)
+    } else {
+        0
+    });
     match pending {
         Some(p) => {
             amp.set_mode_id(p.id.into());
@@ -309,6 +365,49 @@ fn refresh(ui: &AppWindow, shared: &SharedRef) {
     amp.set_treble(treble.map_or(0, i32::from));
     amp.set_tone_known(bass.is_some() && treble.is_some());
     amp.set_mode_family(v.mode_family.into());
+}
+
+fn flag(on: bool) -> &'static str {
+    if on { "1" } else { "0" }
+}
+
+/// What a tuner step changes: the frequency or the station.
+fn tuned(v: &view::View) -> String {
+    format!("{}|{}", v.frequency, v.station)
+}
+
+/// What a preset slot holds, to see when storing has changed it.
+fn slot_text(caps: &amp::Capabilities, n: i32) -> String {
+    let lists = view::lists(caps);
+    let p = lists.presets.iter().find(|p| p.0 == n);
+    format!("{n}|{:?}", p)
+}
+
+/// Records a clicked control so it shows its new position at once.
+fn press(
+    ui: &slint::Weak<AppWindow>,
+    shared: &SharedRef,
+    which: Switch,
+    before: &str,
+    target: &str,
+) {
+    let Some(ui) = ui.upgrade() else { return };
+    let zone = Zone(ui.global::<Amp>().get_zone().clamp(1, 3) as u8);
+    shared
+        .lock()
+        .unwrap()
+        .intents
+        .press(which, zone, before, target, Instant::now());
+    refresh(&ui, shared);
+}
+
+/// A tuner step waits for the frequency or the station to change.
+fn press_tuning(ui: &slint::Weak<AppWindow>, shared: &SharedRef) {
+    if let Some(u) = ui.upgrade() {
+        let a = u.global::<Amp>();
+        let before = format!("{}|{}", a.get_frequency(), a.get_station());
+        press(ui, shared, Switch::Tuning, &before, "");
+    }
 }
 
 fn model<T: Clone + 'static>(items: Vec<T>) -> ModelRc<T> {
@@ -419,7 +518,15 @@ fn connect_callbacks(ui: &AppWindow, shared: &SharedRef) {
     });
     amp.on_toggle_power({
         let send = send.clone();
+        let shared = shared.clone();
+        let ui = ui.as_weak();
         move || {
+            if let Some(u) = ui.upgrade() {
+                let p = u.global::<Amp>().get_power();
+                if p >= 0 {
+                    press(&ui, &shared, Switch::Power, &p.to_string(), flag(p == 0));
+                }
+            }
             send(&|st, zone| {
                 let on = st.zone(zone)?.power?;
                 Some(Command::Power { zone, on: !on })
@@ -445,11 +552,25 @@ fn connect_callbacks(ui: &AppWindow, shared: &SharedRef) {
     });
     amp.on_toggle_mute({
         let send = send.clone();
-        move || send(&|_, zone| Some(Command::Mute { zone, on: None }))
+        let shared = shared.clone();
+        let ui = ui.as_weak();
+        move || {
+            if let Some(u) = ui.upgrade() {
+                let m = u.global::<Amp>().get_muted();
+                press(&ui, &shared, Switch::Mute, flag(m), flag(!m));
+            }
+            send(&|_, zone| Some(Command::Mute { zone, on: None }))
+        }
     });
     amp.on_select_band({
         let send = send.clone();
+        let shared = shared.clone();
+        let ui = ui.as_weak();
         move |id: SharedString| {
+            if let Some(u) = ui.upgrade() {
+                let b = u.global::<Amp>().get_band();
+                press(&ui, &shared, Switch::Band, &b, &id);
+            }
             let kind = view::band_kind(&id);
             send(&|st, zone| {
                 let band = st.caps.tuner.as_ref()?.band(kind?)?;
@@ -462,7 +583,10 @@ fn connect_callbacks(ui: &AppWindow, shared: &SharedRef) {
     });
     amp.on_step_tuning({
         let send = send.clone();
+        let shared = shared.clone();
+        let ui = ui.as_weak();
         move |d| {
+            press_tuning(&ui, &shared);
             send(&|_, _| {
                 Some(Command::StepTuning {
                     direction: direction(d),
@@ -472,7 +596,10 @@ fn connect_callbacks(ui: &AppWindow, shared: &SharedRef) {
     });
     amp.on_jump_tuning({
         let send = send.clone();
+        let shared = shared.clone();
+        let ui = ui.as_weak();
         move |d| {
+            press_tuning(&ui, &shared);
             send(&|st, _| {
                 let fm = st.caps.tuner.as_ref()?.band(amp::BandKind::Fm)?;
                 let (lo, hi) = fm.range_khz?;
@@ -485,7 +612,15 @@ fn connect_callbacks(ui: &AppWindow, shared: &SharedRef) {
     });
     amp.on_select_preset({
         let send = send.clone();
-        move |n| send(&|_, _| Some(Command::SelectPreset { number: n as u8 }))
+        let shared = shared.clone();
+        let ui = ui.as_weak();
+        move |n| {
+            if let Some(u) = ui.upgrade() {
+                let p = u.global::<Amp>().get_preset();
+                press(&ui, &shared, Switch::Preset, &p.to_string(), &n.to_string());
+            }
+            send(&|_, _| Some(Command::SelectPreset { number: n as u8 }))
+        }
     });
     amp.on_select_mode({
         let send = send.clone();
@@ -515,7 +650,13 @@ fn connect_callbacks(ui: &AppWindow, shared: &SharedRef) {
     });
     amp.on_cycle_mode({
         let send = send.clone();
+        let shared = shared.clone();
+        let ui = ui.as_weak();
         move |id: SharedString| {
+            if let Some(u) = ui.upgrade() {
+                let m = u.global::<Amp>().get_mode_id();
+                press(&ui, &shared, Switch::Cycle, &m, "");
+            }
             send(&|_, _| {
                 Some(Command::CycleListeningMode {
                     group_id: id.to_string(),
@@ -549,7 +690,13 @@ fn connect_callbacks(ui: &AppWindow, shared: &SharedRef) {
     });
     amp.on_store_preset({
         let send = send.clone();
-        move |n| send(&|_, _| Some(Command::StorePreset { number: n as u8 }))
+        let shared = shared.clone();
+        let ui = ui.as_weak();
+        move |n| {
+            let before = slot_text(&shared.lock().unwrap().state.caps, n);
+            press(&ui, &shared, Switch::Store, &before, "");
+            send(&|_, _| Some(Command::StorePreset { number: n as u8 }))
+        }
     });
     amp.on_reconnect({
         let send = send.clone();

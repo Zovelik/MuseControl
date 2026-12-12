@@ -9,11 +9,16 @@ component PresetSlot inherits Rectangle {
     in property <bool> current;
     // Choosing a slot to store the current station in: every slot can be clicked.
     in property <bool> storing;
+    // Selected or stored, waiting for the receiver: the edge pulses.
+    in property <bool> pending;
+    in property <bool> saving;
     callback clicked();
+    property <bool> pulse: (root.pending || root.saving) && Math.mod(animation-tick() / 1ms, 700) < 350;
 
     border-radius: Theme.radius;
     border-width: 1px;
-    border-color: root.storing ? (ta.has-hover ? Theme.amber : Theme.amber-edge)
+    border-color: root.pulse ? Theme.amber : root.saving ? Theme.amber-edge
+        : root.storing ? (ta.has-hover ? Theme.amber : Theme.amber-edge)
         : root.current ? Theme.amber-edge : ta.has-hover && root.item.used ? Theme.button-edge-hover : #2c3035;
     background: @linear-gradient(180deg, #202327 0%, #191b1e 100%);
     accessible-role: button;
@@ -46,7 +51,7 @@ component PresetSlot inherits Rectangle {
             color: !root.item.used ? #5c6167 : root.current ? Theme.amber-text : #e6e8ea;
         }
         Text {
-            text: root.storing ? (root.item.used ? "Remplacer" : "Mémoriser ici") : root.item.used ? root.item.detail : "Libre";
+            text: root.saving ? "Mémorisation…" : root.storing ? (root.item.used ? "Remplacer" : "Mémoriser ici") : root.item.used ? root.item.detail : "Libre";
             font-size: 11px;
             overflow: elide;
             color: Theme.text-dim;
@@ -96,9 +101,12 @@ export component TunerPage inherits VerticalLayout {
                         letter-spacing: 3px;
                         color: Theme.vfd-dim;
                     }
+                    // Dimmed while a tuning step waits for the receiver.
                     VfdText {
                         text: root.standby || !root.on-tuner ? "- - -" : root.fm ? Amp.frequency + " MHz" : Amp.station != "" ? Amp.station : "DAB";
                         font-size: 64px;
+                        opacity: Amp.tuning-pending || Amp.band-pending ? 0.55 : 1;
+                        animate opacity { duration: 150ms; }
                     }
                 }
                 VerticalLayout {
@@ -168,6 +176,7 @@ export component TunerPage inherits VerticalLayout {
         for b in Amp.bands: HiFiButton {
             text: b.id;
             active: Amp.band == b.id;
+            pending: Amp.band-pending && Amp.band == b.id;
             enabled: !root.standby;
             accessible-name: "Bande " + b.id;
             clicked => { Amp.select-band(b.id); }
@@ -247,6 +256,8 @@ export component TunerPage inherits VerticalLayout {
                 height: grid.cell-h;
                 item: p;
                 current: root.on-tuner && Amp.preset == p.number;
+                pending: self.current && Amp.preset-pending;
+                saving: Amp.storing-slot == p.number;
                 storing: root.storing;
                 clicked => {
                     if !root.storing {

@@ -1,0 +1,55 @@
+# UI guidelines
+
+The app is a finished product, not a prototype. These rules apply to every screen and
+every change; a change that breaks one is not done.
+
+## 1. Optimistic UI: react at once, confirm later
+
+- Every user action updates the window **immediately**, locally: the selected item, the
+  track, the value, the state of the button. No control waits for a round trip to the
+  receiver or the renderer before it reacts.
+- Until the device confirms, the control that was used shows a **pending** state
+  (pulsing LED, spinner on the button, dimmed value).
+- A confirmation never overwrites a **newer** local intent (for example the volume is
+  still being dragged, or a second track was chosen meanwhile).
+- On refusal or timeout the control goes back to what the device reports, with a short
+  notice in the status line saying why.
+- Implementation: the pure logic lives in `app/src/intent.rs` (and `Queue` in the music
+  crate), is unit-tested, and the window shows `intent ⊕ device state`.
+
+## 2. Layout
+
+- One vertical rhythm on a 4 px grid; paddings, gaps and radii come from `Theme`.
+- Every row of controls is centred on **one vertical axis**: the header (title, link,
+  zone buttons, knob, volume readout, mute, power), the transport bar (cover, title
+  block, previous/play/next, position slider and times), toolbars and list rows.
+  Centre with the layout (`alignment`, fixed heights), never with hand-computed `y`.
+- Text never changes the size of its container: fixed or flexible widths with `elide`.
+  A longer title, a notice or an error appearing must not move other controls.
+
+## 3. The window belongs to the user
+
+- Content never resizes the window. Only `min-width` / `min-height` on the window,
+  never a maximum, never a preferred size that follows the content after start-up.
+- A `Flickable` takes its content's size limits (minimum, preferred **and maximum**)
+  unless it sets its own: every scrolling area sets all six (`min-*`, `preferred-*`,
+  `max-*`), so lists and pages never reach the window. A short list must not cap the
+  area's height, a narrow one must not cap the page's width.
+- Text never sets a width: labels in rows that span the window (header, status line,
+  transport bar) have a fixed width or stretch, and elide. A long track title, input
+  name or notice must not raise the window's minimum width.
+- Resizing works from every edge and corner, down to the minimum size; pages scroll
+  inside the area between the header and the status line.
+- The app logs `## content minimum WxH` in `%TEMP%\tx-rz50.log` whenever the
+  content's minimum size changes: after start-up it must stay the same whatever is
+  shown.
+
+## 4. Self-check before delivering
+
+- Screenshots at **1080×600**, **1280×860** and **1920×1080** of every screen and state
+  touched: idle, playing, pending, standby, long titles, empty lists, and the window
+  **maximized** and **restored after maximize**.
+- Inspect the alignment at 2× zoom on each row listed in rule 2; fix, then deliver.
+- Resize the window by dragging (not only programmatically, which bypasses the
+  minimum and maximum sizes) and check it can shrink and grow.
+- The delivery note lists the screenshots that were checked.
