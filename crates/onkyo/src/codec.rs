@@ -62,7 +62,7 @@ pub fn initial_queries() -> Vec<Message> {
         codes.extend([zc.power, zc.volume, zc.mute, zc.input]);
     }
     codes.extend([
-        "LMD", "TFR", "TUN", "PRS", "NTI", "NAT", "NAL", "NST", "NTM",
+        "LMD", "TFR", "TUN", "PRS", "DSN", "NTI", "NAT", "NAL", "NST", "NTM",
     ]);
     codes.into_iter().map(|c| Message::new(c, "QSTN")).collect()
 }
@@ -176,7 +176,22 @@ pub fn encode(cmd: &Command, st: &AmpState) -> Result<Vec<Message>, String> {
             out.push(Message::new("TUN", &param));
             out
         }
-        Command::StepTuning { direction } => vec![Message::new("TUN", dir(*direction))],
+        Command::StepTuning { direction } => {
+            let mut out = vec![Message::new("TUN", dir(*direction))];
+            // On DAB, TUNUP/TUNDOWN only move a cursor in the station list on the
+            // front panel; the on-screen Enter key tunes to the station under it.
+            let on_dab = st.main().input_id.as_deref().is_some_and(|i| {
+                st.caps
+                    .tuner
+                    .as_ref()
+                    .and_then(|t| t.band_of_input(i))
+                    .is_some_and(|b| b.kind == BandKind::Dab)
+            });
+            if on_dab {
+                out.push(Message::new("OSD", "ENTER"));
+            }
+            out
+        }
         Command::SelectPreset { number } => {
             let slots = st.caps.tuner.as_ref().map_or(40, |t| t.preset_slots.max(1));
             if *number == 0 || *number > slots {
@@ -524,5 +539,26 @@ mod tests {
         assert_eq!(msgs, ["!1PRM0C", "!1NRIQSTN"]);
         assert!(encode(&Command::StorePreset { number: 41 }, &st).is_err());
         assert!(encode(&Command::StorePreset { number: 0 }, &st).is_err());
+    }
+
+    #[test]
+    fn dab_steps_through_the_station_list() {
+        let mut st = rz50();
+        let enc = |st: &AmpState| {
+            encode(
+                &Command::StepTuning {
+                    direction: Direction::Up,
+                },
+                st,
+            )
+            .unwrap()
+            .iter()
+            .map(|m| m.to_iscp())
+            .collect::<Vec<_>>()
+        };
+        apply(&m("!1SLI24"), &mut st);
+        assert_eq!(enc(&st), ["!1TUNUP"]);
+        apply(&m("!1SLI33"), &mut st);
+        assert_eq!(enc(&st), ["!1TUNUP", "!1OSDENTER"]);
     }
 }

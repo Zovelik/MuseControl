@@ -32,6 +32,10 @@ pub struct SimState {
     pub preset: u8,
     /// FM presets: number and frequency.
     pub fm_presets: Vec<(u8, u32)>,
+    /// DAB services, the one tuned, and the cursor of the list on the front panel.
+    pub dab_stations: Vec<String>,
+    pub dab_station: usize,
+    pub dab_cursor: usize,
     /// Front bass and treble, -10..=10.
     pub bass: i8,
     pub treble: i8,
@@ -48,6 +52,9 @@ impl Default for SimState {
             freq_khz: 93_300,
             preset: 3,
             fm_presets: vec![(3, 93_300)],
+            dab_stations: vec!["FIP".into(), "HOT".into(), "FUN DAB".into()],
+            dab_station: 0,
+            dab_cursor: 0,
             bass: 5,
             treble: 1,
         }
@@ -221,8 +228,30 @@ fn handle(msg: &Message, s: &mut SimState) -> Vec<Message> {
             }
             vec![Message::new("LMD", &s.listening_mode)]
         }
+        ("TUN", _) if s.input[0] == "33" => {
+            // DAB: the receiver answers no frequency; UP/DOWN move the list cursor.
+            let n = s.dab_stations.len().max(1);
+            match p.as_str() {
+                "UP" => s.dab_cursor = (s.dab_cursor + 1) % n,
+                "DOWN" => s.dab_cursor = (s.dab_cursor + n - 1) % n,
+                _ => {}
+            }
+            vec![Message::new("TUN", "")]
+        }
+        ("OSD", false) if p == "ENTER" && s.input[0] == "33" => {
+            s.dab_station = s.dab_cursor;
+            s.preset = 0;
+            vec![
+                Message::new("DSN", &s.dab_stations[s.dab_station]),
+                Message::new("PRS", "00"),
+            ]
+        }
+        ("DSN", true) => match s.input[0].as_str() {
+            "33" => vec![Message::new("DSN", &s.dab_stations[s.dab_station])],
+            _ => vec![Message::new("DSN", "N/A")],
+        },
         ("TUN", _) => {
-            if s.input[0] != "24" && s.input[0] != "33" {
+            if s.input[0] != "24" {
                 return vec![Message::new("TUN", "")];
             }
             match p.as_str() {

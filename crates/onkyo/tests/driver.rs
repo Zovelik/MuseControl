@@ -214,3 +214,24 @@ async fn store_preset() {
         .expect("stored in slot 7");
     assert!(sim.state().fm_presets.contains(&(7, 101_100)));
 }
+
+#[tokio::test]
+async fn dab_steps_through_the_services() {
+    let (sim, amp) = setup().await;
+    amp.send(Command::SelectInput {
+        zone: Zone::MAIN,
+        input_id: "33".into(),
+    })
+    .unwrap();
+    amp.wait_for(WAIT, |s| s.main().input_id.as_deref() == Some("33"))
+        .await
+        .expect("on DAB");
+    amp.send(Command::StepTuning {
+        direction: Direction::Up,
+    })
+    .unwrap();
+    amp.wait_for(WAIT, |s| s.tuner.station.as_deref() == Some("HOT"))
+        .await
+        .expect("next DAB service");
+    assert_eq!(sim.state().dab_station, 1);
+}

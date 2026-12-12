@@ -181,14 +181,14 @@ export component TunerPage inherits VerticalLayout {
         }
         HiFiButton {
             text: "◀";
-            accessible-name: "Pas vers le bas";
-            enabled: root.fm && root.on-tuner && !root.standby;
+            accessible-name: root.fm ? "Pas vers le bas" : "Station DAB précédente";
+            enabled: root.on-tuner && !root.standby;
             clicked => { Amp.step-tuning(-1); }
         }
         HiFiButton {
             text: "▶";
-            accessible-name: "Pas vers le haut";
-            enabled: root.fm && root.on-tuner && !root.standby;
+            accessible-name: root.fm ? "Pas vers le haut" : "Station DAB suivante";
+            enabled: root.on-tuner && !root.standby;
             clicked => { Amp.step-tuning(1); }
         }
         HiFiButton {
