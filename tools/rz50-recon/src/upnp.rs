@@ -23,14 +23,32 @@ pub struct SsdpReply {
     pub server: String,
 }
 
-pub async fn ssdp_search(targets: &[&str], wait: Duration) -> Result<Vec<SsdpReply>> {
-    let sock = UdpSocket::bind("0.0.0.0:0").await?;
+/// `local` is the interface to search on: Windows sends multicast through one interface
+/// only, which may be a virtual adapter (VirtualBox, Hyper-V, VPN) instead of the LAN.
+/// With `unicast`, the search also goes straight to that host (UPnP 1.1 unicast M-SEARCH).
+pub async fn ssdp_search(
+    local: Option<IpAddr>,
+    unicast: Option<IpAddr>,
+    targets: &[&str],
+    wait: Duration,
+) -> Result<Vec<SsdpReply>> {
+    let bind_ip = local.unwrap_or(IpAddr::V4(Ipv4Addr::UNSPECIFIED));
+    let sock = UdpSocket::bind(SocketAddr::new(bind_ip, 0)).await?;
+    if let Some(IpAddr::V4(v4)) = local {
+        let s = socket2::SockRef::from(&sock);
+        s.set_multicast_if_v4(&v4)?;
+    }
+    sock.set_multicast_ttl_v4(4)?;
     for st in targets {
         let req = format!(
             "M-SEARCH * HTTP/1.1\r\nHOST: 239.255.255.250:1900\r\nMAN: \"ssdp:discover\"\r\nMX: 2\r\nST: {st}\r\nUSER-AGENT: rz50-recon/0 UPnP/1.1\r\n\r\n"
         );
         for _ in 0..2 {
             sock.send_to(req.as_bytes(), SSDP_ADDR).await?;
+        }
+        if let Some(h) = unicast {
+            let req = req.replace("239.255.255.250:1900", &format!("{h}:1900"));
+            let _ = sock.send_to(req.as_bytes(), SocketAddr::new(h, 1900)).await;
         }
     }
     let mut replies: Vec<SsdpReply> = Vec::new();
@@ -224,7 +242,14 @@ pub async fn soap(
 
 /// Finds the MediaRenderer of the receiver at `host` (or the first one when `host` is None).
 pub async fn find_renderer(host: Option<IpAddr>, wait: Duration) -> Result<Device> {
-    let replies = ssdp_search(&["urn:schemas-upnp-org:device:MediaRenderer:1"], wait).await?;
+    let local = host.and_then(|h| crate::http_serve::local_ip_towards(h).ok());
+    let replies = ssdp_search(
+        local,
+        host,
+        &["urn:schemas-upnp-org:device:MediaRenderer:1"],
+        wait,
+    )
+    .await?;
     let mut locations: Vec<&str> = replies
         .iter()
         .filter(|r| host.is_none_or(|h| r.from == h))
@@ -246,7 +271,13 @@ pub async fn find_renderer(host: Option<IpAddr>, wait: Duration) -> Result<Devic
 
 /// Lists everything that answers SSDP; details the devices of the receiver.
 pub async fn survey(out: &Out, host: Option<IpAddr>, wait: Duration) -> Result<String> {
+    let local = host.and_then(|h| crate::http_serve::local_ip_towards(h).ok());
+    if let Some(l) = local {
+        out.line(&format!("SSDP search from {l}"));
+    }
     let replies = ssdp_search(
+        local,
+        host,
         &["ssdp:all", "urn:schemas-upnp-org:device:MediaRenderer:1"],
         wait,
     )

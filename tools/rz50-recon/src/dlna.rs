@@ -142,6 +142,7 @@ pub async fn play_live(
     .await
 }
 
+#[allow(clippy::too_many_arguments)]
 async fn session(
     out: &Out,
     host: IpAddr,

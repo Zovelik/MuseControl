@@ -190,6 +190,11 @@ pub async fn scan(
         tsv += &format!("pushed\t{}\t\t{}\n", m.command, m.param);
     }
     out.write("scan.tsv", &tsv)?;
+    // NRI carries the receiver's own description (inputs, presets, controls, zones).
+    if let Some(nri) = pushed.iter().rev().find(|m| m.command == "NRI") {
+        out.write("nri.xml", &nri.param)?;
+        out.line("Receiver information (NRI) saved to nri.xml");
+    }
 
     let mut md = format!(
         "{} commands queried: {} answer with a value, {} answer N/A, {} stay silent. \
