@@ -161,7 +161,7 @@ export component AppWindow inherits Window {
     preferred-width: 1280px;
     preferred-height: 900px;
     min-width: 1080px;
-    min-height: 760px;
+    min-height: 600px;
     background: Theme.backdrop;
     default-font-family: Theme.ui-font;
     default-font-size: 14px;
@@ -259,16 +259,24 @@ export component AppWindow inherits Window {
                     }
                 }
 
-                VerticalLayout {
-                    padding-left: 24px;
-                    padding-right: 24px;
-                    padding-top: 20px;
-                    padding-bottom: 24px;
-                    spacing: 16px;
+                // Header and status line stay in place; when the window is too short
+                // for the page, the page scrolls (both screens alike).
+                pages := Flickable {
                     horizontal-stretch: 1;
-                    if Amp.link >= 2: LinkBanner { }
-                    if root.page == 0: TunerPage { vertical-stretch: 1; }
-                    if root.page == 1: ModesPage { vertical-stretch: 1; }
+                    content-width: self.width;
+                    content-height: max(self.height, page-box.min-height);
+                    page-box := VerticalLayout {
+                        width: pages.width;
+                        height: pages.content-height;
+                        padding-left: 24px;
+                        padding-right: 24px;
+                        padding-top: 20px;
+                        padding-bottom: 24px;
+                        spacing: 16px;
+                        if Amp.link >= 2: LinkBanner { }
+                        if root.page == 0: TunerPage { vertical-stretch: 1; }
+                        if root.page == 1: ModesPage { vertical-stretch: 1; }
+                    }
                 }
             }
 

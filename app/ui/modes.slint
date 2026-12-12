@@ -177,7 +177,7 @@ component ToneCard inherits Rectangle {
         spacing: 10px;
         HorizontalLayout {
             spacing: 12px;
-            SectionTitle { text: "TONALITÉ"; font-size: 14px; }
+            SectionTitle { text: "TONALITÉ"; font-size: 14px; vertical-alignment: center; }
             Text {
                 text: Amp.power != 1 ? "Ampli en veille"
                     : Amp.tone-available == 0 ? "Sans effet dans ce mode : Direct et Pure Direct contournent les réglages de tonalité"
