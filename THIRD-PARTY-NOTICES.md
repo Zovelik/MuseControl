@@ -1,0 +1,11 @@
+# Third-party notices
+
+TX-RZ50 is distributed under the MIT License or the Apache License 2.0, at
+your option (see `LICENSE-MIT` and `LICENSE-APACHE`). It uses the following
+resources, each under its own license. Rust crates and their licenses are
+listed by `cargo tree` and `Cargo.lock`.
+
+| Component | Use | License |
+|---|---|---|
+| [onkyo-eiscp](https://github.com/miracle2k/onkyo-eiscp) `eiscp-commands.yaml` | eISCP command catalogue (`data/`) | MIT, Copyright (c) 2010 Will Nowak (`data/eiscp-commands.LICENSE`) |
+| [Slint](https://slint.dev) (coming) | user interface | Slint Royalty-free License 2.0, credited in the About window |

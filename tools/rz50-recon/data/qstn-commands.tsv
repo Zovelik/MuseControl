@@ -1,0 +1,170 @@
+main	PWR	system-power	System Power Command
+main	AMT	audio-muting	Audio Muting Command
+main	CMT	audio-muting-by-channel	Audio Muting by Channel Command
+main	SPA	speaker-a	Speaker A Command
+main	SPB	speaker-b	Speaker B Command
+main	SPL	speaker-layout	Speaker Layout Command
+main	MVL	master-volume	Master Volume Command
+main	TFR	tone-front	Tone(Front) Command
+main	TFW	tone-front-wide	Tone(Front Wide) Command
+main	TFH	tone-front-high	Tone(Front High) Command
+main	TCT	tone-center	Tone(Center) Command
+main	TSR	tone-surround	Tone(Surround) Command
+main	TSB	tone-surround-back	Tone(Surround Back) Command
+main	TSW	tone-subwoofer	Tone(Subwoofer) Command
+main	PMB	phase-matching-bass	Phase Matching Bass Command
+main	SLP	sleep-set	Sleep Set Command
+main	SWL	subwoofer-temporary-level	Subwoofer (temporary) Level Command
+main	SW2	subwoofer-2-temporary-level	Subwoofer 2 (temporary) Level Command
+main	CTL	center-temporary-level	Center (temporary) Level Command
+main	TCL	temporary-channel-level	Temporary Channel Level Command
+main	DIF	display-mode	Display Mode Command
+main	DIM	dimmer-level	Dimmer Level Command
+main	IFA	audio-information	Audio Information Command
+main	IFV	video-information	Video Information Command
+main	FLD	fl-display-information	FL Display Information Command
+main	SLI	input-selector	Input Selector Command
+main	SLR	recout-selector	RECOUT Selector Command
+main	SLA	audio-selector	Audio Selector Command
+main	TGA	12v-trigger-a	12V Trigger A Command
+main	TGB	12v-trigger-b	12V Trigger B Command
+main	TGC	12v-trigger-c	12V Trigger C Command
+main	VOS	video-output-selector	Video Output Selector (Japanese Model Only)
+main	HDO	hdmi-output-selector	HDMI Output Selector
+main	HAO	hdmi-audio-out	HDMI Audio Out (Main)
+main	HAS	hdmi-audio-out-sub	HDMI Audio Out (Sub)
+main	CEC	hdmi-cec	HDMI CEC
+main	CCM	hdmi-cec-control-monitor	HDMI CEC Control Monitor
+main	RES	monitor-out-resolution	Monitor Out Resolution
+main	SPR	super-resolution	Super Resolution
+main	HOI	hdmi-out-information	HDMI Out Information
+main	ISF	isf-mode	ISF Mode
+main	VWM	video-wide-mode	Video Wide Mode
+main	VPM	video-picture-mode	Video Picture Mode
+main	LMD	listening-mode	Listening Mode Command
+main	DIR	direct	Direct Command
+main	LTN	late-night	Late Night Command
+main	RAS	cinema-filter	Cinema Filter Command
+main	ADY	audyssey-2eq-multeq-multeq-xt	Audyssey 2EQ/MultEQ/MultEQ XT
+main	ADQ	audyssey-dynamic-eq	Audyssey Dynamic EQ
+main	ADV	audyssey-dynamic-volume	Audyssey Dynamic Volume
+main	DVL	dolby-volume	Dolby Volume
+main	AEQ	accueq	AccuEQ
+main	MCM	mcacc-eq	MCACC EQ
+main	EQS	equalizer-select	Equalizer Select(O/I:Equalizer, P:Manual EQ Select)
+main	STW	eq-for-standing-wave-standing-wave	EQ for Standing Wave / Standing Wave
+main	PCT	phase-control	Phase Control
+main	PCP	phase-control-plus	Phase Control Plus
+main	LFE	lfe-level-lfe-mute-level	LFE Level / LFE Mute Level
+main	ACE	all-channel-eq-for-temporary-value	All Channel EQ for Temporary Value
+main	MCC	mcacc-calibration	MCACC Calibration
+main	MFB	fullband-mcacc-calibration	Fullband MCACC Calibration
+main	MOT	music-optimizer-sound-retriever	Music Optimizer / Sound Retriever
+main	AVS	a-v-sync	A/V Sync
+main	ASC	audio-scalar	Audio Scalar
+main	UPS	upsampling	Upsampling
+main	HBT	hi-bit	Hi-Bit
+main	DGF	digital-filter	Digital Filter
+main	LRA	lock-range-adjust	Lock Range Adjust
+main	PBS	p-bass	P.BASS
+main	SBS	s-bass	S.BASS
+main	SCD	screen-centered-dialog-dialog-enahncement	Screen Centered Dialog / Dialog Enahncement
+main	CTS	center-spread-for-dolby-surround	Center Spread for Dolby Surround
+main	PNR	panorama-for-plii-music	Panorama for PLII Music
+main	DMS	dimension-for-plii-music	Dimension for PLII Music
+main	CTW	center-width-for-plii-music	Center Width for PLII Music
+main	CTI	center-image-for-neo-6-music	Center Image for Neo:6 Music
+main	DLC	dialog-control	Dialog Control
+main	DCE	dialog-control-enabled	Dialog Control Enabled
+main	SPI	speaker-information	Speaker Information
+main	SPD	speaker-distance	Speaker Distance Command
+main	DMN	input-channel-multiplex-dual-mono	Input Channel (Multiplex) / Dual Mono
+main	LDM	loudness-management	Loudness Management
+main	ITV	intellivolume-input-volume-absorber	IntelliVolume / Input Volume Absorber
+main	FXP	pcm-fixed-mode-fixed-pcm-mode	PCM Fixed Mode / Fixed PCM Mode
+main	HST	hdmi-standby-through	HDMI Standby Through
+main	PQL	pqls	PQLS
+main	ARC	audio-return-channel	Audio Return Channel
+main	LPS	lip-sync-auto-delay	Lip Sync / Auto Delay
+main	APD	auto-power-down	Auto Power Down
+main	PAM	pre-amp-mode-amp-mode	Pre Amp Mode / AMP Mode
+main	FWV	firmware-version	Firmware Version
+main	UPD	update	Update
+main	TPD	temperature-data	Temperature Data
+main	TUN	tuning	Tuning Command (Include Tuner Pack Model Only)
+main	PRS	preset	Preset Command (Include Tuner Pack Model Only)
+main	XCN	xm-channel-name-info	XM Channel Name Info (XM Model Only)
+main	XAT	xm-artist-name-info	XM Artist Name Info (XM Model Only)
+main	XTI	xm-title-info	XM Title Info (XM Model Only)
+main	XCH	xm-channel-number	XM Channel Number Command (XM Model Only)
+main	XCT	xm-category	XM Category Command (XM Model Only)
+main	SCN	sirius-channel-name-info	SIRIUS Channel Name Info (SIRIUS Model Only)
+main	SAT	sirius-artist-name-info	SIRIUS Artist Name Info (SIRIUS Model Only)
+main	STI	sirius-title-info	SIRIUS Title Info (SIRIUS Model Only)
+main	SCH	sirius-channel-number	SIRIUS Channel Number Command (SIRIUS Model Only)
+main	SCT	sirius-category	SIRIUS Category Command (SIRIUS Model Only)
+main	HAT	hd-radio-artist-name-info	HD Radio Artist Name Info (HD Radio Model Only)
+main	HCN	hd-radio-channel-name-info	HD Radio Channel Name Info (HD Radio Model Only)
+main	HTI	hd-radio-title-info	HD Radio Title Info (HD Radio Model Only)
+main	HDS	hd-radio-detail-info	HD Radio Detail Info (HD Radio Model Only)
+main	HPR	hd-radio-channel-program	HD Radio Channel Program Command (HD Radio Model Only)
+main	HBL	hd-radio-blend-mode	HD Radio Blend Mode Command (HD Radio Model Only)
+main	HTS	hd-radio-tuner-status	HD Radio Tuner Status (HD Radio Model Only)
+main	BCS	battery-charge-status	Battery Charge Status Command (Battery Model Only)
+main	CST	cd-play-status	CD Play Status
+main	DST	current-disc-status-notice	Current disc status notice
+main	CFS	current-folder-status-no	Current Folder Status（No.）
+main	CTM	cd-time-info	CD Time Info
+main	DSN	dab-station-name	DAB Station Name
+zone2	ZPW	power	Zone2 Power Command
+zone2	ZPA	zone-2-a	Zone 2 A Command
+zone2	ZPB	zone-2-b	Zone 2 B Command
+zone2	ZMT	muting	Zone2 Muting Command
+zone2	ZVL	volume	Zone2 Volume Command
+zone2	ZTN	tone	Zone2 Tone Command
+zone2	ZBL	balance	Zone2 Balance Command
+zone2	SLZ	selector	ZONE2 Selector Command
+zone2	TUN	tuning	Tuning Command
+zone2	TUZ	tuning	Tuning Command
+zone2	PRS	preset	Preset Command
+zone2	PRZ	preset	Preset Command
+zone2	LTZ	late-night	Late Night Command
+zone2	RAZ	re-eq-academy-filter	Re-EQ/Academy Filter Command
+zone3	PW3	power	Zone3 Power Command
+zone3	MT3	muting	Zone3 Muting Command
+zone3	VL3	volume	Zone3 Volume Command
+zone3	TN3	tone	Zone3 Tone Command
+zone3	BL3	balance	Zone3 Balance Command
+zone3	SL3	selector	ZONE3 Selector Command
+zone3	TUN	tuning	Tuning Command
+zone3	TU3	tuning	Tuning Command
+zone3	PRS	preset	Preset Command
+zone3	PR3	preset	Preset Command
+zone4	PW4	power	Zone4 Power Command
+zone4	MT4	muting	Zone4 Muting Command
+zone4	VL4	volume	Zone4 Volume Command
+zone4	SL4	selector	ZONE4 Selector Command
+zone4	TUN	tuning	Tuning Command
+zone4	TU4	tuning	Tuning Command
+zone4	PRS	preset	Preset Command
+zone4	PR4	preset	Preset Command
+dock	NBS	bluetooth-setting	Bluetooth Setting Operation Command
+dock	NAT	net-usb-artist-name-info	NET/USB Artist Name Info
+dock	NAL	net-usb-album-name-info	NET/USB Album Name Info
+dock	NTI	net-usb-title-name	NET/USB Title Name
+dock	NTM	net-usb-time-info	NET/USB Time Info
+dock	NTR	net-usb-track-info	NET/USB Track Info
+dock	NST	net-usb-play-status	NET/USB Play Status
+dock	NMS	net-usb-menu-status	NET/USB Menu Status
+dock	NDS	net-connection-usb-device-status	NET Connection/USB Device Status
+dock	NJA	net-usb-jacket-art	NET/USB Jacket Art (When Jacket Art is available and Output for Network Control Only)
+dock	NLT	net-usb-list-title-info	NET/USB List Title Info(for Network Control Only)
+dock	NMD	ipod-mode-change	iPod Mode Change (with USB Connection Only)
+dock	NSB	network-standby-settings	Network Standby Settings (for Network Control Only and Available in AVR is PowerOn)
+dock	NRI	receiver-information	Receiver Information (for Network Control Only)
+dock	NPB	net-usb-playback-view-button	NET/USB Playback view Button
+dock	AAT	airplay-artist-name-info	Airplay Artist Name Info (Airplay Model Only)
+dock	AAL	airplay-album-name-info	Airplay Album Name Info (Airplay Model Only)
+dock	ATI	airplay-title-name	Airplay Title Name (Airplay Model Only)
+dock	ATM	airplay-time-info	Airplay Time Info (Airplay Model Only)
+dock	AST	airplay-play-status	Airplay Play Status (Airplay Model Only)

@@ -1,0 +1,20 @@
+[package]
+name = "rz50-recon"
+description = "Phase 0: throwaway reconnaissance tool for the TX-RZ50 (eISCP, DLNA, mDNS)"
+version.workspace = true
+edition.workspace = true
+license.workspace = true
+publish = false
+
+[dependencies]
+eiscp = { path = "../../crates/eiscp" }
+anyhow.workspace = true
+tokio.workspace = true
+clap.workspace = true
+chrono.workspace = true
+serde.workspace = true
+serde_json.workspace = true
+reqwest.workspace = true
+roxmltree.workspace = true
+mdns-sd.workspace = true
+socket2.workspace = true
