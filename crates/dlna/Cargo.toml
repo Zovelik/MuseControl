@@ -1,0 +1,15 @@
+[package]
+name = "dlna"
+description = "Plays files from this computer on a DLNA/UPnP renderer: discovery, AVTransport control, HTTP file server"
+version.workspace = true
+edition.workspace = true
+license.workspace = true
+publish = false
+
+[dependencies]
+anyhow.workspace = true
+thiserror.workspace = true
+tokio.workspace = true
+reqwest.workspace = true
+roxmltree.workspace = true
+socket2.workspace = true

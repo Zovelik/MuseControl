@@ -1170,6 +1170,18 @@ dependencies = [
 ]
 
 [[package]]
+name = "dlna"
+version = "0.0.1"
+dependencies = [
+ "anyhow",
+ "reqwest",
+ "roxmltree",
+ "socket2",
+ "thiserror 2.0.21",
+ "tokio",
+]
+
+[[package]]
 name = "document-features"
 version = "0.2.12"
 source = "registry+https://github.com/rust-lang/crates.io-index"
