@@ -10,6 +10,8 @@ publish = false
 amp = { path = "../crates/amp" }
 eiscp = { path = "../crates/eiscp" }
 onkyo = { path = "../crates/onkyo" }
+music = { path = "../crates/music" }
+rfd = "0.18"
 anyhow = { workspace = true }
 tokio = { workspace = true }
 clap = { workspace = true }

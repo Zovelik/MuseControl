@@ -15,6 +15,10 @@ pub struct Config {
     /// Icon in the notification area; closing the window then only hides it.
     pub tray: bool,
     pub hotkeys: Hotkeys,
+    /// Folders scanned for the "Musique du PC" screen.
+    pub music_folders: Vec<PathBuf>,
+    /// Description address of the receiver's DLNA renderer, once found.
+    pub renderer: Option<String>,
 }
 
 /// Keyboard shortcuts that work in every application, written like
@@ -35,6 +39,8 @@ impl Default for Config {
             host: None,
             tray: true,
             hotkeys: Hotkeys::default(),
+            music_folders: Vec::new(),
+            renderer: None,
         }
     }
 }
@@ -76,6 +82,24 @@ impl Config {
         fs::write(path, text)
     }
 
+    /// Changes the saved settings (read again first, so other changes are kept).
+    pub fn update(change: impl FnOnce(&mut Self)) -> Self {
+        let mut cfg = Self::load();
+        let before = cfg.clone();
+        change(&mut cfg);
+        if cfg != before {
+            let _ = cfg.save();
+        }
+        cfg
+    }
+
+    /// The folder for the music index and the album covers.
+    pub fn cache_dir() -> PathBuf {
+        dirs::cache_dir()
+            .unwrap_or_else(std::env::temp_dir)
+            .join("TX-RZ50")
+    }
+
     /// Remembers the receiver's address when it changed.
     pub fn remember_host(ip: IpAddr) {
         let mut cfg = Self::load();
@@ -104,6 +128,8 @@ mod tests {
     fn round_trip() {
         let cfg = Config {
             host: Some("10.0.0.2".parse().unwrap()),
+            music_folders: vec!["D:\\Musique".into()],
+            renderer: Some("http://10.0.0.2:8888/upnp_descriptor_0".into()),
             ..Config::default()
         };
         let text = toml::to_string_pretty(&cfg).unwrap();

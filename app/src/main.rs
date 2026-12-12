@@ -8,6 +8,7 @@
 
 mod config;
 mod intent;
+mod music_ui;
 #[cfg(windows)]
 mod tray;
 mod view;
@@ -69,6 +70,7 @@ fn main() -> Result<()> {
     let shared: SharedRef = Arc::default();
 
     connect_callbacks(&ui, &shared);
+    music_ui::setup(&ui, &cfg);
 
     let runtime = tokio::runtime::Runtime::new()?;
     runtime.spawn(run_receiver(args, shared.clone(), ui.as_weak()));
@@ -81,8 +83,11 @@ fn main() -> Result<()> {
         move || {
             // The lock must be released before `refresh` takes it again.
             let active = shared.lock().unwrap().intents.active();
-            if active && let Some(ui) = ui.upgrade() {
-                refresh(&ui, &shared);
+            if let Some(ui) = ui.upgrade() {
+                if active {
+                    refresh(&ui, &shared);
+                }
+                music_ui::tick(&ui);
             }
         }
     });
@@ -123,6 +128,7 @@ async fn run_receiver(args: Args, shared: SharedRef, ui: slint::Weak<AppWindow>)
     };
 
     config::Config::remember_host(addr.ip());
+    music_ui::start_player(addr.ip(), ui.clone());
     let amp = onkyo::spawn(onkyo::Config::new(addr));
     let mut rx = amp.state();
     let (volume_tx, volume_rx) = watch::channel(None);

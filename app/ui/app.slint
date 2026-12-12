@@ -6,8 +6,10 @@ import { Amp } from "bridge.slint";
 import { HiFiButton, Led, Knob, NavItem, Icons } from "widgets.slint";
 import { TunerPage } from "tuner.slint";
 import { ModesPage } from "modes.slint";
+import { MusicPage } from "music.slint";
+import { Music } from "bridge.slint";
 
-export { Amp }
+export { Amp, Music }
 
 component Header inherits Rectangle {
     background: Theme.header;
@@ -229,6 +231,12 @@ export component AppWindow inherits Window {
                             clicked => { root.page = 0; }
                         }
                         NavItem {
+                            text: "MUSIQUE DU PC";
+                            icon: Icons.music;
+                            current: root.page == 2;
+                            clicked => { root.page = 2; }
+                        }
+                        NavItem {
                             text: "MODES D'ÉCOUTE";
                             icon: Icons.modes;
                             current: root.page == 1;
@@ -248,7 +256,6 @@ export component AppWindow inherits Window {
                           }
                         }
                         NavItem { text: "SOURCES"; enabled: false; }
-                        NavItem { text: "MUSIQUE DU PC"; enabled: false; }
                         NavItem { text: "RÉGLAGES"; enabled: false; }
                         Rectangle { vertical-stretch: 1; }
                         NavItem {
@@ -276,6 +283,7 @@ export component AppWindow inherits Window {
                         if Amp.link >= 2: LinkBanner { }
                         if root.page == 0: TunerPage { vertical-stretch: 1; }
                         if root.page == 1: ModesPage { vertical-stretch: 1; }
+                        if root.page == 2: MusicPage { vertical-stretch: 1; }
                     }
                 }
             }

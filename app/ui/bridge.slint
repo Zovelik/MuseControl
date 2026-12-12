@@ -103,3 +103,75 @@ export global Amp {
     callback cycle-mode(string);
     callback reconnect();
 }
+
+// Music from this computer, played on the receiver over DLNA.
+export struct AlbumItem {
+    title: string,
+    artist: string,
+    year: string,
+    cover: image,
+    has-cover: bool,
+}
+
+export struct TrackItem {
+    number: string,
+    title: string,
+    artist: string,
+    duration: string,
+}
+
+export struct QueueItem {
+    title: string,
+    artist: string,
+    duration: string,
+    current: bool,
+}
+
+export global Music {
+    // No music folder chosen yet
+    in property <bool> no-folder: true;
+    in property <string> folders-text;
+    in property <bool> scanning;
+    in property <string> scan-text;
+    // Albums matching the search (the index in this list is what the callbacks take)
+    in property <[AlbumItem]> albums;
+    in-out property <string> query;
+    // The album shown in detail, -1 for the grid
+    in property <int> open-album: -1;
+    in property <AlbumItem> album;
+    in property <[TrackItem]> album-tracks;
+    in property <string> album-info;
+
+    in property <[QueueItem]> queue;
+    // 0 idle, 1 loading, 2 playing, 3 paused, 4 stopped
+    in property <int> status;
+    in property <string> title;
+    in property <string> artist;
+    in property <string> album-line;
+    in property <image> cover;
+    in property <bool> has-cover;
+    // Seconds
+    in property <float> position;
+    in property <float> duration;
+    in property <string> position-text: "0:00";
+    in property <string> duration-text: "0:00";
+    in property <string> error;
+
+    callback choose-folder();
+    callback forget-folders();
+    callback rescan();
+    callback search(string);
+    callback open(int);
+    callback close-album();
+    // Album (in the open album: its index), start track
+    callback play-album(int, int);
+    callback add-album(int);
+    callback add-track(int, int);
+    callback toggle-pause();
+    callback next();
+    callback previous();
+    callback seek(float);
+    callback jump(int);
+    callback remove(int);
+    callback clear-queue();
+}

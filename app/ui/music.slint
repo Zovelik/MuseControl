@@ -1,0 +1,487 @@
+// "Musique du PC": the library (albums, tracks, search), the queue and the transport bar.
+
+import { Theme } from "theme.slint";
+import { Music, AlbumItem, TrackItem, QueueItem } from "bridge.slint";
+import { HiFiButton, SectionTitle } from "widgets.slint";
+
+component Cover inherits Rectangle {
+    in property <image> source;
+    in property <bool> has;
+    border-radius: 6px;
+    clip: true;
+    background: @linear-gradient(135deg, #2a2d32 0%, #17191c 100%);
+    border-width: 1px;
+    border-color: #2c3035;
+    if root.has: Image {
+        width: parent.width;
+        height: parent.height;
+        source: root.source;
+        image-fit: cover;
+    }
+    if !root.has: Text {
+        text: "♪";
+        font-size: root.height * 0.4;
+        color: #3a3e44;
+        horizontal-alignment: center;
+        vertical-alignment: center;
+    }
+}
+
+component SearchField inherits Rectangle {
+    in-out property <string> text;
+    callback edited(string);
+    height: Theme.touch;
+    border-radius: Theme.radius;
+    background: #0f1012;
+    border-width: 1px;
+    border-color: input.has-focus ? Theme.amber-edge : Theme.button-edge;
+    HorizontalLayout {
+        padding-left: 12px;
+        padding-right: 12px;
+        spacing: 8px;
+        Text {
+            text: "⌕";
+            font-size: 18px;
+            color: Theme.text-dim;
+            vertical-alignment: center;
+        }
+        Rectangle {
+            input := TextInput {
+                width: 100%;
+                height: 100%;
+                text <=> root.text;
+                font-size: 14px;
+                color: Theme.text-strong;
+                vertical-alignment: center;
+                single-line: true;
+                edited => { root.edited(self.text); }
+                accessible-label: "Rechercher un album, un artiste ou un titre";
+            }
+            if root.text == "": Text {
+                text: "Rechercher un album, un artiste, un titre…";
+                font-size: 14px;
+                color: Theme.text-off;
+                vertical-alignment: center;
+                x: 0;
+            }
+        }
+    }
+}
+
+component AlbumCard inherits Rectangle {
+    in property <AlbumItem> item;
+    callback clicked();
+    callback play();
+    border-radius: 8px;
+    background: ta.has-hover ? #1f2226 : transparent;
+    accessible-role: button;
+    accessible-label: root.item.title + ", " + root.item.artist;
+    accessible-action-default => { root.clicked(); }
+    ta := TouchArea {
+        mouse-cursor: pointer;
+        clicked => { root.clicked(); }
+    }
+    VerticalLayout {
+        padding: 6px;
+        spacing: 4px;
+        Rectangle {
+            height: self.width;
+            Cover { source: root.item.cover; has: root.item.has-cover; }
+            // Play the whole album straight from the grid
+            if ta.has-hover: Rectangle {
+                x: parent.width - self.width - 8px;
+                y: parent.height - self.height - 8px;
+                width: 38px;
+                height: 38px;
+                border-radius: 19px;
+                background: play-ta.pressed ? #c98a2e : Theme.amber;
+                drop-shadow-blur: 6px;
+                drop-shadow-color: #000000a0;
+                Text { text: "▶"; color: #1a1205; font-size: 15px; horizontal-alignment: center; vertical-alignment: center; }
+                play-ta := TouchArea {
+                    clicked => { root.play(); }
+                }
+            }
+        }
+        Text {
+            text: root.item.title;
+            font-size: 13px;
+            font-weight: 600;
+            color: Theme.text-strong;
+            overflow: elide;
+        }
+        Text {
+            text: root.item.artist + (root.item.year != "" ? " · " + root.item.year : "");
+            font-size: 12px;
+            color: Theme.text-dim;
+            overflow: elide;
+        }
+    }
+}
+
+component TrackRow inherits Rectangle {
+    in property <TrackItem> item;
+    in property <bool> odd;
+    callback play();
+    callback add();
+    height: 40px;
+    border-radius: 4px;
+    background: ta.has-hover ? #24272b : root.odd ? #ffffff05 : transparent;
+    accessible-role: button;
+    accessible-label: "Lire " + root.item.title;
+    accessible-action-default => { root.play(); }
+    ta := TouchArea {
+        mouse-cursor: pointer;
+        double-clicked => { root.play(); }
+        clicked => { root.play(); }
+    }
+    HorizontalLayout {
+        padding-left: 10px;
+        padding-right: 6px;
+        spacing: 12px;
+        Text { text: root.item.number; min-width: 28px; font-family: Theme.vfd-font; font-size: 13px; color: Theme.text-dim; vertical-alignment: center; }
+        Text { text: root.item.title; font-size: 14px; color: Theme.text-strong; vertical-alignment: center; overflow: elide; horizontal-stretch: 1; }
+        Text { text: root.item.artist; font-size: 13px; color: Theme.text-dim; vertical-alignment: center; overflow: elide; max-width: 220px; }
+        Text { text: root.item.duration; font-family: Theme.vfd-font; font-size: 13px; color: Theme.text-dim; vertical-alignment: center; horizontal-alignment: right; min-width: 48px; }
+        Rectangle {
+            width: 30px;
+            Text { text: "+"; font-size: 18px; color: add-ta.has-hover ? Theme.amber-text : Theme.text-dim; horizontal-alignment: center; vertical-alignment: center; }
+            add-ta := TouchArea {
+                mouse-cursor: pointer;
+                clicked => { root.add(); }
+            }
+            accessible-role: button;
+            accessible-label: "Ajouter " + root.item.title + " à la file";
+            accessible-action-default => { root.add(); }
+        }
+    }
+}
+
+component AlbumGrid inherits Flickable {
+    property <length> gap: 12px;
+    property <int> columns: max(1, Math.floor((self.width + self.gap) / (170px + self.gap)));
+    property <length> cell-w: (self.width - (self.columns - 1) * self.gap) / self.columns;
+    property <length> cell-h: self.cell-w + 46px;
+    content-height: Math.ceil(Music.albums.length / self.columns) * (self.cell-h + self.gap);
+    for a[i] in Music.albums: AlbumCard {
+        x: Math.mod(i, root.columns) * (root.cell-w + root.gap);
+        y: Math.floor(i / root.columns) * (root.cell-h + root.gap);
+        width: root.cell-w;
+        height: root.cell-h;
+        item: a;
+        clicked => { Music.open(i); }
+        play => { Music.play-album(i, 0); }
+    }
+}
+
+component AlbumDetail inherits VerticalLayout {
+    spacing: 14px;
+    HorizontalLayout {
+        spacing: 18px;
+        Cover {
+            width: 150px;
+            height: 150px;
+            source: Music.album.cover;
+            has: Music.album.has-cover;
+        }
+        VerticalLayout {
+            spacing: 6px;
+            alignment: start;
+            HiFiButton {
+                text: "← ALBUMS";
+                clicked => { Music.close-album(); }
+            }
+            Text { text: Music.album.title; font-family: Theme.label-font; font-size: 24px; font-weight: 600; color: Theme.text-strong; overflow: elide; }
+            Text { text: Music.album.artist; font-size: 15px; color: Theme.text; overflow: elide; }
+            Text { text: Music.album-info; font-size: 13px; color: Theme.text-dim; }
+            HorizontalLayout {
+                spacing: 8px;
+                alignment: start;
+                HiFiButton {
+                    text: "▶ LIRE L'ALBUM";
+                    active: true;
+                    clicked => { Music.play-album(Music.open-album, 0); }
+                }
+                HiFiButton {
+                    text: "+ AJOUTER À LA FILE";
+                    clicked => { Music.add-album(Music.open-album); }
+                }
+            }
+        }
+    }
+    Flickable {
+        vertical-stretch: 1;
+        content-height: list.preferred-height;
+        list := VerticalLayout {
+            width: parent.width;
+            for t[i] in Music.album-tracks: TrackRow {
+                item: t;
+                odd: Math.mod(i, 2) == 1;
+                play => { Music.play-album(Music.open-album, i); }
+                add => { Music.add-track(Music.open-album, i); }
+            }
+        }
+    }
+}
+
+component QueuePanel inherits Rectangle {
+    width: 300px;
+    border-radius: 10px;
+    border-width: 1px;
+    border-color: #26292d;
+    background: @linear-gradient(180deg, #1a1c1f 0%, #15171a 100%);
+    VerticalLayout {
+        padding: 12px;
+        spacing: 8px;
+        HorizontalLayout {
+            spacing: 8px;
+            SectionTitle { text: "FILE D'ATTENTE"; vertical-alignment: center; horizontal-stretch: 1; }
+            HiFiButton {
+                text: "VIDER";
+                enabled: Music.queue.length > 0;
+                clicked => { Music.clear-queue(); }
+            }
+        }
+        if Music.queue.length == 0: Text {
+            text: "Vide. Cliquez sur un album ou un titre pour l'écouter, ou sur + pour l'ajouter ici.";
+            wrap: word-wrap;
+            font-size: 13px;
+            color: Theme.text-dim;
+        }
+        Flickable {
+            vertical-stretch: 1;
+            content-height: qlist.preferred-height;
+            qlist := VerticalLayout {
+                width: parent.width;
+                for q[i] in Music.queue: Rectangle {
+                    height: 44px;
+                    border-radius: 4px;
+                    background: q.current ? #2a2418 : qta.has-hover ? #24272b : transparent;
+                    qta := TouchArea {
+                        mouse-cursor: pointer;
+                        clicked => { Music.jump(i); }
+                    }
+                    accessible-role: button;
+                    accessible-label: "Lire " + q.title;
+                    accessible-action-default => { Music.jump(i); }
+                    HorizontalLayout {
+                        padding-left: 8px;
+                        padding-right: 4px;
+                        spacing: 8px;
+                        VerticalLayout {
+                            alignment: center;
+                            horizontal-stretch: 1;
+                            Text { text: q.title; font-size: 13px; color: q.current ? Theme.amber-text : Theme.text-strong; overflow: elide; }
+                            Text { text: q.artist; font-size: 11px; color: Theme.text-dim; overflow: elide; }
+                        }
+                        Text { text: q.duration; font-family: Theme.vfd-font; font-size: 12px; color: Theme.text-dim; vertical-alignment: center; }
+                        Rectangle {
+                            width: 24px;
+                            Text { text: "×"; font-size: 16px; color: rta.has-hover ? Theme.amber-text : Theme.text-off; horizontal-alignment: center; vertical-alignment: center; }
+                            rta := TouchArea { clicked => { Music.remove(i); } }
+                            accessible-role: button;
+                            accessible-label: "Retirer " + q.title + " de la file";
+                            accessible-action-default => { Music.remove(i); }
+                        }
+                    }
+                }
+            }
+        }
+    }
+}
+
+// Seek bar: shows where the finger is while dragging, seeks on release.
+component SeekBar inherits Rectangle {
+    property <bool> dragging: ta.pressed;
+    property <float> drag-pos;
+    property <float> shown: self.dragging ? self.drag-pos : Music.duration > 0 ? Math.clamp(Music.position / Music.duration, 0, 1) : 0;
+    property <bool> usable: Music.duration > 0 && (Music.status == 2 || Music.status == 3);
+    height: 24px;
+    accessible-role: slider;
+    accessible-label: "Position dans le morceau";
+    accessible-value: Music.position-text;
+    Rectangle {
+        y: (parent.height - self.height) / 2;
+        height: 6px;
+        border-radius: 3px;
+        background: #0e0f11;
+        border-width: 1px;
+        border-color: Theme.groove;
+    }
+    Rectangle {
+        x: 0;
+        y: (parent.height - self.height) / 2;
+        width: parent.width * root.shown;
+        height: 4px;
+        border-radius: 2px;
+        background: root.usable ? Theme.amber : Theme.text-off;
+    }
+    Rectangle {
+        visible: root.usable;
+        x: parent.width * root.shown - self.width / 2;
+        y: (parent.height - self.height) / 2;
+        width: 14px;
+        height: 14px;
+        border-radius: 7px;
+        background: @radial-gradient(circle, #5a5e64 0%, #2a2d31 100%);
+        border-width: 1px;
+        border-color: Theme.amber-edge;
+    }
+    ta := TouchArea {
+        enabled: root.usable;
+        mouse-cursor: pointer;
+        pointer-event(e) => {
+            if e.kind == PointerEventKind.down {
+                root.drag-pos = Math.clamp(self.mouse-x / root.width, 0, 1);
+            }
+            if e.kind == PointerEventKind.up {
+                Music.seek(root.drag-pos * Music.duration);
+            }
+        }
+        moved => {
+            if self.pressed {
+                root.drag-pos = Math.clamp(self.mouse-x / root.width, 0, 1);
+            }
+        }
+    }
+}
+
+component TransportBar inherits Rectangle {
+    height: 84px;
+    border-radius: 10px;
+    border-width: 1px;
+    border-color: #26292d;
+    background: @linear-gradient(180deg, #1d2024 0%, #16181b 100%);
+    property <bool> has-track: Music.title != "";
+    HorizontalLayout {
+        padding: 12px;
+        spacing: 14px;
+        Cover {
+            width: 60px;
+            height: 60px;
+            source: Music.cover;
+            has: Music.has-cover;
+        }
+        VerticalLayout {
+            alignment: center;
+            width: 240px;
+            spacing: 2px;
+            Text { text: root.has-track ? Music.title : "Rien en lecture"; font-size: 15px; font-weight: 600; color: root.has-track ? Theme.text-strong : Theme.text-dim; overflow: elide; }
+            Text { text: Music.artist; font-size: 13px; color: Theme.text; overflow: elide; }
+            Text { text: Music.album-line; font-size: 12px; color: Theme.text-dim; overflow: elide; }
+        }
+        HorizontalLayout {
+            spacing: 6px;
+            alignment: center;
+            HiFiButton {
+                text: "⏮";
+                font-size: 16px;
+                accessible-name: "Morceau précédent";
+                enabled: root.has-track;
+                clicked => { Music.previous(); }
+            }
+            HiFiButton {
+                text: Music.status == 2 ? "❚❚" : "▶";
+                font-size: 16px;
+                active: Music.status == 2;
+                accessible-name: Music.status == 2 ? "Pause" : "Lecture";
+                enabled: root.has-track;
+                clicked => { Music.toggle-pause(); }
+            }
+            HiFiButton {
+                text: "⏭";
+                font-size: 16px;
+                accessible-name: "Morceau suivant";
+                enabled: root.has-track;
+                clicked => { Music.next(); }
+            }
+        }
+        HorizontalLayout {
+            spacing: 10px;
+            horizontal-stretch: 1;
+            Text { text: Music.position-text; font-family: Theme.vfd-font; font-size: 13px; color: Theme.text-dim; vertical-alignment: center; min-width: 44px; horizontal-alignment: right; }
+            SeekBar { y: (parent.height - self.height) / 2; horizontal-stretch: 1; }
+            Text { text: Music.duration-text; font-family: Theme.vfd-font; font-size: 13px; color: Theme.text-dim; vertical-alignment: center; min-width: 44px; }
+        }
+        if Music.status == 1: Text {
+            text: "Chargement…";
+            font-size: 12px;
+            color: Theme.amber-text;
+            vertical-alignment: center;
+        }
+    }
+}
+
+component FirstRun inherits VerticalLayout {
+    alignment: center;
+    spacing: 16px;
+    Text {
+        text: "Écoutez sur l'ampli la musique de ce PC";
+        font-family: Theme.label-font;
+        font-size: 24px;
+        font-weight: 600;
+        color: Theme.text-strong;
+        horizontal-alignment: center;
+    }
+    Text {
+        text: "Choisissez le dossier où sont vos MP3, FLAC et WAV. Il est lu sans rien y modifier ; les albums apparaissent ici avec leurs pochettes.";
+        font-size: 14px;
+        color: Theme.text-dim;
+        horizontal-alignment: center;
+        wrap: word-wrap;
+    }
+    HorizontalLayout {
+        alignment: center;
+        HiFiButton {
+            text: "CHOISIR UN DOSSIER DE MUSIQUE";
+            active: true;
+            clicked => { Music.choose-folder(); }
+        }
+    }
+}
+
+export component MusicPage inherits VerticalLayout {
+    spacing: 14px;
+    if Music.no-folder: FirstRun { vertical-stretch: 1; }
+    if !Music.no-folder: HorizontalLayout {
+        spacing: 12px;
+        SearchField {
+            horizontal-stretch: 1;
+            text <=> Music.query;
+            edited(t) => { Music.search(t); }
+        }
+        Text {
+            text: Music.scanning ? Music.scan-text : Music.folders-text;
+            font-size: 12px;
+            color: Music.scanning ? Theme.amber-text : Theme.text-dim;
+            vertical-alignment: center;
+            max-width: 320px;
+            overflow: elide;
+        }
+        HiFiButton {
+            text: "+ DOSSIER";
+            accessible-name: "Ajouter un dossier de musique";
+            clicked => { Music.choose-folder(); }
+        }
+        HiFiButton {
+            text: "RELIRE";
+            accessible-name: "Relire les dossiers de musique";
+            enabled: !Music.scanning;
+            clicked => { Music.rescan(); }
+        }
+    }
+    if !Music.no-folder: HorizontalLayout {
+        spacing: 16px;
+        vertical-stretch: 1;
+        if Music.open-album < 0: AlbumGrid { horizontal-stretch: 1; }
+        if Music.open-album >= 0: AlbumDetail { horizontal-stretch: 1; }
+        QueuePanel { }
+    }
+    if Music.error != "": Text {
+        text: Music.error;
+        font-size: 13px;
+        color: Theme.led-error;
+        wrap: word-wrap;
+    }
+    if !Music.no-folder: TransportBar { }
+}
