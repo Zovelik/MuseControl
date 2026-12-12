@@ -8,19 +8,41 @@ Rust, with a [Slint](https://slint.dev) user interface (coming).
 
 ## Status
 
-Phase 0: reconnaissance of the real receiver. `rz50-recon` is a throwaway
-command-line tool that answers the open questions before the core and the
-interface are written: which eISCP commands the TX-RZ50 answers, whether its
-DLNA renderer plays FLAC, MP3 and WAV from the PC, whether it accepts a live
-stream, and with what latency.
+Phase 1: the core and the TX-RZ50 module, driven from the command line.
+Phase 0 (reconnaissance of the real receiver with `rz50-recon`) is done.
 
 ## Layout
 
 | Path | Content |
 |---|---|
+| `crates/amp` | receiver-independent interface: capabilities, commands, state |
 | `crates/eiscp` | eISCP transport: frames, UDP discovery, TCP connection |
+| `crates/onkyo` | Onkyo module: profile from the receiver's own description (NRI), command encoding, connection kept alive and taken back, simulated TX-RZ50 |
+| `tools/rz50` | command-line remote |
+| `tools/fake-rz50` | simulated TX-RZ50 on the network |
 | `tools/rz50-recon` | phase 0 reconnaissance tool |
 | `data/eiscp-commands.yaml` | command catalogue from the 2014 Onkyo documents |
+
+## Command line
+
+```sh
+rz50                      # state of the receiver (found on the network, or --host / RZ50_HOST)
+rz50 watch [--raw]        # follow the changes (and the protocol messages)
+rz50 on | off             # --zone 2 or 3 for the other rooms
+rz50 vol 40 | +3 | -3 | up | down
+rz50 mute [on|off]
+rz50 input [NET|PC|FM...] # lists the inputs when left out
+rz50 mode [music|movie|game|thx|"pure direct"...]
+rz50 tune 93.3 | up | down
+rz50 preset [4|up|down]
+rz50 raw MVLQSTN
+```
+
+Without the receiver: `fake-rz50` then `rz50 --host 127.0.0.1`.
+
+The TX-RZ50 serves one eISCP client at a time: when another application (the
+Onkyo app, Home Assistant) connects, the earlier connection goes silent. The
+core notices it and takes the connection back only on the next command.
 
 ## Reconnaissance
 

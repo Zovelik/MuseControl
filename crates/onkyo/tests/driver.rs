@@ -1,0 +1,165 @@
+//! The driver against the simulated receiver.
+
+use std::time::Duration;
+
+use amp::{AmpHandle, BandKind, Command, Direction, Link, Zone};
+use onkyo::Config;
+use onkyo::sim::SimReceiver;
+
+const WAIT: Duration = Duration::from_secs(3);
+
+async fn setup() -> (SimReceiver, AmpHandle) {
+    let sim = SimReceiver::start("127.0.0.1:0".parse().unwrap())
+        .await
+        .unwrap();
+    let mut cfg = Config::new(sim.addr());
+    cfg.keepalive = Duration::from_millis(300);
+    cfg.reply_timeout = Duration::from_millis(300);
+    let amp = onkyo::spawn(cfg);
+    amp.wait_for(WAIT, |s| {
+        s.link == Link::Connected
+            && s.caps.inputs.len() == 14
+            && s.main().volume.is_some()
+            && s.listening_mode.is_some()
+    })
+    .await
+    .expect("connected with the receiver's description");
+    (sim, amp)
+}
+
+#[tokio::test]
+async fn reads_capabilities_and_state() {
+    let (_sim, amp) = setup().await;
+    let s = amp.snapshot();
+    assert_eq!(s.caps.model, "TX-RZ50");
+    assert_eq!(s.main().volume, Some(40));
+    assert_eq!(s.input_name(Zone::MAIN).as_deref(), Some("NET"));
+    assert_eq!(s.listening_mode_name().as_deref(), Some("Stereo"));
+    let tuner = s.caps.tuner.unwrap();
+    assert!(
+        tuner
+            .presets
+            .iter()
+            .any(|p| p.name == "RADIO D" && p.band == BandKind::Dab)
+    );
+}
+
+#[tokio::test]
+async fn volume_mute_input_and_modes() {
+    let (sim, amp) = setup().await;
+    amp.send(Command::SetVolume {
+        zone: Zone::MAIN,
+        level: 30,
+    })
+    .unwrap();
+    amp.send(Command::StepVolume {
+        zone: Zone::MAIN,
+        direction: Direction::Up,
+    })
+    .unwrap();
+    amp.send(Command::Mute {
+        zone: Zone::MAIN,
+        on: None,
+    })
+    .unwrap();
+    amp.send(Command::SelectInput {
+        zone: Zone::MAIN,
+        input_id: "05".into(),
+    })
+    .unwrap();
+    amp.send(Command::CycleListeningMode {
+        group_id: "MUSIC".into(),
+    })
+    .unwrap();
+    let s = amp
+        .wait_for(WAIT, |s| {
+            s.main().volume == Some(31)
+                && s.main().muted == Some(true)
+                && s.main().input_id.as_deref() == Some("05")
+                && s.listening_mode.as_deref() == Some("0C")
+        })
+        .await
+        .expect("state follows the commands");
+    assert_eq!(s.input_name(Zone::MAIN).as_deref(), Some("PC"));
+    assert_eq!(sim.state().volume[0], 31);
+}
+
+#[tokio::test]
+async fn tuner_and_presets() {
+    let (sim, amp) = setup().await;
+    amp.send(Command::Tune { freq_khz: 105_100 }).unwrap();
+    amp.wait_for(WAIT, |s| {
+        s.main().input_id.as_deref() == Some("24") && s.tuner.freq_khz == Some(105_100)
+    })
+    .await
+    .expect("switched to FM and tuned");
+    amp.send(Command::StepTuning {
+        direction: Direction::Up,
+    })
+    .unwrap();
+    amp.wait_for(WAIT, |s| s.tuner.freq_khz == Some(105_150))
+        .await
+        .expect("stepped up 50 kHz");
+    amp.send(Command::SelectPreset { number: 3 }).unwrap();
+    let s = amp
+        .wait_for(WAIT, |s| {
+            s.tuner.preset == Some(3) && s.tuner.freq_khz == Some(93_300)
+        })
+        .await
+        .expect("preset recalled");
+    assert_eq!(sim.state().freq_khz, 93_300);
+    assert_eq!(s.tuner.preset, Some(3));
+}
+
+#[tokio::test]
+async fn evicted_then_taken_back_on_command() {
+    let (sim, amp) = setup().await;
+    // Another application connects: the receiver stops answering the driver.
+    let mut other = eiscp::Connection::connect(sim.addr(), WAIT).await.unwrap();
+    amp.wait_for(WAIT, |s| s.link == Link::Evicted)
+        .await
+        .expect("eviction noticed");
+
+    // The other application changes the volume; the driver does not see it.
+    other.send(&eiscp::Message::new("MVL", "14")).await.unwrap();
+    tokio::time::sleep(Duration::from_millis(200)).await;
+    assert_eq!(amp.snapshot().main().volume, Some(40));
+
+    // A command takes the connection back, refreshes the state, then runs.
+    amp.send(Command::StepVolume {
+        zone: Zone::MAIN,
+        direction: Direction::Down,
+    })
+    .unwrap();
+    amp.wait_for(WAIT, |s| {
+        s.link == Link::Connected && s.main().volume == Some(19)
+    })
+    .await
+    .expect("reconnected, refreshed and executed");
+}
+
+#[tokio::test]
+async fn reconnects_after_the_receiver_restarts() {
+    // Nothing listens yet: the driver keeps retrying.
+    let probe = std::net::TcpListener::bind("127.0.0.1:0").unwrap();
+    let addr = probe.local_addr().unwrap();
+    drop(probe);
+    let mut cfg = Config::new(addr);
+    cfg.max_backoff = Duration::from_millis(200);
+    let amp = onkyo::spawn(cfg);
+    amp.wait_for(WAIT, |s| matches!(s.link, Link::Lost(_)))
+        .await
+        .expect("connection refused");
+    amp.send(Command::SetVolume {
+        zone: Zone::MAIN,
+        level: 20,
+    })
+    .unwrap();
+
+    let _sim = SimReceiver::start(addr).await.unwrap();
+    amp.wait_for(Duration::from_secs(5), |s| {
+        s.link == Link::Connected && s.main().volume == Some(20)
+    })
+    .await
+    .expect("connected and ran the queued command");
+}

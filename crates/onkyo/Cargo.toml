@@ -1,0 +1,12 @@
+[package]
+name = "onkyo"
+description = "Onkyo receiver module (eISCP), profiled for the TX-RZ50; includes a simulated receiver"
+version.workspace = true
+edition.workspace = true
+license.workspace = true
+
+[dependencies]
+amp = { path = "../amp" }
+eiscp = { path = "../eiscp" }
+tokio = { workspace = true }
+roxmltree = { workspace = true }

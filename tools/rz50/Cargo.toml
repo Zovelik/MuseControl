@@ -1,0 +1,15 @@
+[package]
+name = "rz50"
+description = "Command-line remote for the Onkyo TX-RZ50"
+version.workspace = true
+edition.workspace = true
+license.workspace = true
+publish = false
+
+[dependencies]
+amp = { path = "../../crates/amp" }
+eiscp = { path = "../../crates/eiscp" }
+onkyo = { path = "../../crates/onkyo" }
+anyhow = { workspace = true }
+tokio = { workspace = true }
+clap = { workspace = true }

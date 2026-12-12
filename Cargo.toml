@@ -1,18 +1,24 @@
 [workspace]
 resolver = "3"
-members = ["crates/eiscp", "tools/rz50-recon"]
+members = [
+    "crates/amp",
+    "crates/eiscp",
+    "crates/onkyo",
+    "tools/fake-rz50",
+    "tools/rz50",
+    "tools/rz50-recon",
+]
 
 [workspace.package]
 version = "0.0.1"
 edition = "2024"
 license = "MIT OR Apache-2.0"
-rust-version = "1.85"
 
 [workspace.dependencies]
 anyhow = "1"
 thiserror = "2"
 tokio = { version = "1", features = ["full"] }
-clap = { version = "4", features = ["derive"] }
+clap = { version = "4", features = ["derive", "env"] }
 chrono = "0.4"
 reqwest = { version = "0.13", default-features = false }
 roxmltree = "0.21"

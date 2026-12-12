@@ -3,6 +3,13 @@
 version = 4
 
 [[package]]
+name = "amp"
+version = "0.0.1"
+dependencies = [
+ "tokio",
+]
+
+[[package]]
 name = "android_system_properties"
 version = "0.1.7"
 source = "registry+https://github.com/rust-lang/crates.io-index"
@@ -212,6 +219,15 @@ checksum = "e35d6e78f4cebb90e51d543db8fe41528851d6deeef6ef21ebd4bfdc1e784776"
 dependencies = [
  "libc",
  "windows-sys 0.61.2",
+]
+
+[[package]]
+name = "fake-rz50"
+version = "0.0.1"
+dependencies = [
+ "clap",
+ "onkyo",
+ "tokio",
 ]
 
 [[package]]
@@ -617,6 +633,16 @@ source = "registry+https://github.com/rust-lang/crates.io-index"
 checksum = "384b8ab6d37215f3c5301a95a4accb5d64aa607f1fcb26a11b5303878451b4fe"
 
 [[package]]
+name = "onkyo"
+version = "0.0.1"
+dependencies = [
+ "amp",
+ "eiscp",
+ "roxmltree",
+ "tokio",
+]
+
+[[package]]
 name = "parking_lot"
 version = "0.12.5"
 source = "registry+https://github.com/rust-lang/crates.io-index"
@@ -730,6 +756,18 @@ name = "rustversion"
 version = "1.0.23"
 source = "registry+https://github.com/rust-lang/crates.io-index"
 checksum = "cf54715a573b99ac80df0bc206da022bcd442c974952c7b9720069370852e21f"
+
+[[package]]
+name = "rz50"
+version = "0.0.1"
+dependencies = [
+ "amp",
+ "anyhow",
+ "clap",
+ "eiscp",
+ "onkyo",
+ "tokio",
+]
 
 [[package]]
 name = "rz50-recon"

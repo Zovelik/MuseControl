@@ -1,0 +1,12 @@
+[package]
+name = "fake-rz50"
+description = "Simulated TX-RZ50 on the network, to work without the receiver"
+version.workspace = true
+edition.workspace = true
+license.workspace = true
+publish = false
+
+[dependencies]
+onkyo = { path = "../../crates/onkyo" }
+tokio = { workspace = true }
+clap = { workspace = true }

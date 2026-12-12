@@ -1,0 +1,9 @@
+[package]
+name = "amp"
+description = "Receiver-independent interface: capabilities, commands, state and events"
+version.workspace = true
+edition.workspace = true
+license.workspace = true
+
+[dependencies]
+tokio = { workspace = true }
