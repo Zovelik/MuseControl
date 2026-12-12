@@ -39,11 +39,15 @@ component SearchField inherits Rectangle {
         padding-left: 12px;
         padding-right: 12px;
         spacing: 8px;
-        Text {
-            text: "⌕";
-            font-size: 18px;
-            color: Theme.text-dim;
-            vertical-alignment: center;
+        Path {
+            width: 16px;
+            height: 16px;
+            y: (parent.height - self.height) / 2;
+            viewbox-width: 24;
+            viewbox-height: 24;
+            commands: "M 10 3 A 7 7 0 1 0 10 17 A 7 7 0 1 0 10 3 M 15 15 L 21 21";
+            stroke: Theme.text-dim;
+            stroke-width: 2px;
         }
         Rectangle {
             input := TextInput {
@@ -58,11 +62,14 @@ component SearchField inherits Rectangle {
                 accessible-label: "Rechercher un album, un artiste ou un titre";
             }
             if root.text == "": Text {
+                x: 0;
+                width: parent.width;
+                height: parent.height;
                 text: "Rechercher un album, un artiste, un titre…";
                 font-size: 14px;
                 color: Theme.text-off;
                 vertical-alignment: center;
-                x: 0;
+                horizontal-alignment: left;
             }
         }
     }
@@ -159,7 +166,7 @@ component TrackRow inherits Rectangle {
 
 component AlbumGrid inherits Flickable {
     property <length> gap: 12px;
-    property <int> columns: max(1, Math.floor((self.width + self.gap) / (170px + self.gap)));
+    property <int> columns: max(1, Math.floor((self.width + self.gap) / (150px + self.gap)));
     property <length> cell-w: (self.width - (self.columns - 1) * self.gap) / self.columns;
     property <length> cell-h: self.cell-w + 46px;
     content-height: Math.ceil(Music.albums.length / self.columns) * (self.cell-h + self.gap);
@@ -374,7 +381,7 @@ component TransportBar inherits Rectangle {
             spacing: 6px;
             alignment: center;
             HiFiButton {
-                text: "⏮";
+                text: "◀◀";
                 font-size: 16px;
                 accessible-name: "Morceau précédent";
                 enabled: root.has-track;
@@ -389,7 +396,7 @@ component TransportBar inherits Rectangle {
                 clicked => { Music.toggle-pause(); }
             }
             HiFiButton {
-                text: "⏭";
+                text: "▶▶";
                 font-size: 16px;
                 accessible-name: "Morceau suivant";
                 enabled: root.has-track;

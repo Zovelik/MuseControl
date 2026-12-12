@@ -14,7 +14,7 @@ use lofty::prelude::*;
 use serde::{Deserialize, Serialize};
 
 pub const EXTENSIONS: [&str; 3] = ["mp3", "flac", "wav"];
-const INDEX_VERSION: u32 = 1;
+const INDEX_VERSION: u32 = 2;
 
 #[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
 pub struct Track {
@@ -199,6 +199,68 @@ fn read_track(path: &Path, size: u64, modified: u64, covers: &Path) -> Track {
     t
 }
 
+/// A folder holding one disc of an album: `1`, `CD 2`, `Disc 3`, `Disque 1`.
+fn disc_folder(name: &str) -> Option<u32> {
+    let lower = name.trim().to_lowercase();
+    let rest = ["cd", "disc", "disque", "disk"]
+        .iter()
+        .find_map(|p| lower.strip_prefix(p))
+        .unwrap_or(&lower);
+    rest.trim_start_matches([' ', '_', '-']).parse().ok()
+}
+
+/// Untagged files (CD rips in WAV, mostly): album, artist, disc and track number from
+/// the folders (`Artist/Album/[Disc]/NN Title.wav`) and the file name.
+fn fill_from_folders(t: &mut Track, root: &Path) {
+    let name = |p: &Path| {
+        p.file_name()
+            .map(|n| n.to_string_lossy().into_owned())
+            .unwrap_or_default()
+    };
+    let below_root = |p: &Path| p != root && p.starts_with(root);
+    if t.number.is_none() {
+        let stem = t.path.file_stem().map(|s| s.to_string_lossy().into_owned());
+        if let Some(stem) = stem {
+            let digits: String = stem.chars().take_while(char::is_ascii_digit).collect();
+            if let (Ok(n), true) = (digits.parse::<u32>(), digits.len() <= 3) {
+                t.number = Some(n);
+                if t.title == stem {
+                    let rest = stem[digits.len()..].trim_start_matches([' ', '-', '_', '.']);
+                    if !rest.is_empty() {
+                        t.title = rest.to_owned();
+                    }
+                }
+            }
+        }
+    }
+    if t.album.is_some() {
+        return;
+    }
+    let Some(mut dir) = t.path.parent().filter(|d| below_root(d)) else {
+        return;
+    };
+    let mut album = name(dir);
+    if let Some(n) = disc_folder(&album)
+        && let Some(up) = dir.parent().filter(|d| below_root(d))
+    {
+        if up.parent().is_some_and(below_root) {
+            // Artist/Album/1: a disc of the album.
+            t.disc = t.disc.or(Some(n));
+            dir = up;
+            album = name(dir);
+        } else {
+            // Artist/1: the artist's first album.
+            album = format!("{} {album}", name(up));
+        }
+    }
+    t.album = Some(album);
+    if t.artist.is_none()
+        && let Some(up) = dir.parent().filter(|d| below_root(d))
+    {
+        t.artist = Some(name(up));
+    }
+}
+
 fn index_path(cache: &Path) -> PathBuf {
     cache.join("library.json")
 }
@@ -225,13 +287,15 @@ impl Library {
             .map(|t| (t.path.clone(), t))
             .collect();
         let mut files = Vec::new();
+        let mut roots = Vec::new();
         for f in folders {
+            let before = files.len();
             walk(f, &mut files);
+            roots.extend(std::iter::repeat_n(f.as_path(), files.len() - before));
         }
-        files.dedup();
         let total = files.len();
         let mut tracks = Vec::with_capacity(total);
-        for (i, path) in files.into_iter().enumerate() {
+        for (i, (path, root)) in files.into_iter().zip(roots).enumerate() {
             let Ok(meta) = fs::metadata(&path) else {
                 continue;
             };
@@ -246,7 +310,11 @@ impl Library {
                 .filter(|t| t.cover.as_ref().is_none_or(|c| c.exists()));
             tracks.push(match known {
                 Some(t) => t.clone(),
-                None => read_track(&path, meta.len(), modified, &covers),
+                None => {
+                    let mut t = read_track(&path, meta.len(), modified, &covers);
+                    fill_from_folders(&mut t, root);
+                    t
+                }
             });
             if i % 25 == 0 || i + 1 == total {
                 progress(i + 1, total);
@@ -394,6 +462,45 @@ mod tests {
     }
 
     #[test]
+    fn untagged_files_take_their_folders() {
+        let root = Path::new("M");
+        let mut t = track(
+            "M/Daft Punk/RAM/2/03 Track03.wav",
+            "03 Track03",
+            None,
+            "x",
+            0,
+        );
+        t.artist = None;
+        t.number = None;
+        fill_from_folders(&mut t, root);
+        assert_eq!(t.album.as_deref(), Some("RAM"));
+        assert_eq!(t.artist.as_deref(), Some("Daft Punk"));
+        assert_eq!((t.disc, t.number), (Some(2), Some(3)));
+        assert_eq!(t.title, "Track03");
+
+        let mut t = track(
+            "M/Led Zeppelin/1/01 Good Times.wav",
+            "01 Good Times",
+            None,
+            "x",
+            0,
+        );
+        t.artist = None;
+        t.number = None;
+        fill_from_folders(&mut t, root);
+        assert_eq!(t.album.as_deref(), Some("Led Zeppelin 1"));
+        assert_eq!(t.artist.as_deref(), Some("Led Zeppelin"));
+
+        let mut t = track("M/song.wav", "song", None, "x", 0);
+        t.artist = None;
+        fill_from_folders(&mut t, root);
+        assert_eq!(t.album, None);
+        assert_eq!(disc_folder("CD 2"), Some(2));
+        assert_eq!(disc_folder("Act 1"), None);
+    }
+
+    #[test]
     fn scans_a_folder_and_keeps_an_index() {
         let root = std::env::temp_dir().join(format!("music-test-{}", std::process::id()));
         let music = root.join("music").join("Album");
@@ -405,7 +512,8 @@ mod tests {
         fs::write(music.join("notes.txt"), b"x").unwrap();
         let lib = Library::scan(&[root.join("music")], &cache, |_, _| {});
         assert_eq!(lib.tracks.len(), 1);
-        assert_eq!(lib.tracks[0].title, "01 Song");
+        assert_eq!(lib.tracks[0].title, "Song");
+        assert_eq!(lib.tracks[0].number, Some(1));
         assert_eq!(lib.albums[0].title, "Album");
         assert_eq!(lib.albums[0].cover, Some(music.join("cover.jpg")));
         assert_eq!(Library::load(&cache).tracks, lib.tracks);
