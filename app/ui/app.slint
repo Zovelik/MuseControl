@@ -1,0 +1,318 @@
+// Main window: header (link, zones, volume, power), side menu, current screen, status line.
+
+import { AboutSlint } from "std-widgets.slint";
+import { Theme } from "theme.slint";
+import { Amp } from "bridge.slint";
+import { HiFiButton, Led, Knob, NavItem, Icons } from "widgets.slint";
+import { TunerPage } from "tuner.slint";
+import { ModesPage } from "modes.slint";
+
+export { Amp }
+
+component Header inherits Rectangle {
+    background: Theme.header;
+    property <bool> on: Amp.power == 1;
+
+    Rectangle { y: parent.height - 1px; height: 1px; background: Theme.groove; }
+
+    HorizontalLayout {
+        padding-left: 20px;
+        padding-right: 20px;
+        padding-top: 14px;
+        padding-bottom: 14px;
+        spacing: 20px;
+
+        HorizontalLayout {
+            spacing: 10px;
+            Text {
+                text: Amp.model != "" ? Amp.model : "TX-RZ50";
+                font-family: Theme.label-font;
+                font-size: 22px;
+                font-weight: 600;
+                letter-spacing: 2.5px;
+                color: Theme.text-strong;
+                vertical-alignment: center;
+            }
+            Text {
+                text: "ONKYO · CONTRÔLE";
+                font-family: Theme.label-font;
+                font-size: 12px;
+                font-weight: 500;
+                letter-spacing: 2px;
+                color: Theme.text-dim;
+                vertical-alignment: center;
+            }
+        }
+
+        HorizontalLayout {
+            spacing: 8px;
+            Led {
+                y: (parent.height - self.height) / 2;
+                lit: Amp.link == 1 ? Theme.led-ok : Amp.link == 0 ? Theme.led-wait : Theme.led-error;
+            }
+            Text {
+                text: Amp.link-text;
+                font-size: 13px;
+                color: #a7acb2;
+                vertical-alignment: center;
+            }
+        }
+
+        Rectangle { horizontal-stretch: 1; }
+
+        HorizontalLayout {
+            spacing: 6px;
+            for z in Amp.zones: HiFiButton {
+                text: z.name;
+                active: Amp.zone == z.number;
+                accessible-name: "Zone " + z.name;
+                clicked => { Amp.select-zone(z.number); }
+            }
+        }
+
+        HorizontalLayout {
+            spacing: 10px;
+            HiFiButton {
+                text: "−";
+                font-size: 18px;
+                accessible-name: "Baisser le volume";
+                enabled: on && Amp.volume >= 0;
+                clicked => { Amp.step-volume(-1); }
+            }
+            Knob {
+                y: (parent.height - self.height) / 2;
+                value: max(Amp.volume, 0);
+                maximum: Amp.volume-max;
+                enabled: on && Amp.volume >= 0;
+                set(v) => { Amp.set-volume(v); }
+                step(d) => { Amp.step-volume(d); }
+            }
+            VerticalLayout {
+                alignment: center;
+                spacing: 2px;
+                min-width: 70px;
+                Text {
+                    text: Amp.volume < 0 ? "--" : Amp.muted ? "MUET" : Amp.volume;
+                    font-family: Theme.vfd-font;
+                    font-size: 22px;
+                    color: Amp.muted ? Theme.led-error : Theme.amber-text;
+                }
+                Text {
+                    text: "VOLUME / " + Amp.volume-max;
+                    font-size: 11px;
+                    letter-spacing: 1px;
+                    color: Theme.text-dim;
+                }
+            }
+            HiFiButton {
+                text: "+";
+                font-size: 18px;
+                accessible-name: "Monter le volume";
+                enabled: on && Amp.volume >= 0;
+                clicked => { Amp.step-volume(1); }
+            }
+            HiFiButton {
+                text: "MUET";
+                active: Amp.muted;
+                enabled: on;
+                clicked => { Amp.toggle-mute(); }
+            }
+        }
+
+        HiFiButton {
+            width: Theme.touch;
+            accessible-name: on ? "Mettre en veille" : "Allumer";
+            active: on;
+            enabled: Amp.power >= 0;
+            clicked => { Amp.toggle-power(); }
+            Path {
+                width: 18px;
+                height: 18px;
+                viewbox-width: 24;
+                viewbox-height: 24;
+                commands: Icons.power;
+                stroke: on ? Theme.amber-text : Theme.text;
+                stroke-width: 2px;
+                fill: transparent;
+            }
+        }
+    }
+}
+
+// Shown when the link is not up: why, and how to get it back.
+component LinkBanner inherits Rectangle {
+    background: #2a1f14;
+    border-radius: Theme.radius;
+    border-width: 1px;
+    border-color: Theme.amber-edge;
+    HorizontalLayout {
+        padding: 10px;
+        padding-left: 16px;
+        spacing: 16px;
+        Text {
+            text: Amp.link == 3
+                ? "Une autre application a pris la main sur l'ampli (il n'accepte qu'un client à la fois)."
+                : Amp.link == 4
+                ? "Ampli introuvable sur le réseau. Lancez l'appli avec --host <adresse IP> ou la variable RZ50_HOST."
+                : "Connexion perdue. Nouvelle tentative automatique…";
+            color: Theme.amber-text;
+            font-size: 14px;
+            wrap: word-wrap;
+            vertical-alignment: center;
+            horizontal-stretch: 1;
+        }
+        if Amp.link == 3 || Amp.link == 2: HiFiButton {
+            text: "REPRENDRE LA MAIN";
+            clicked => { Amp.reconnect(); }
+        }
+    }
+}
+
+export component AppWindow inherits Window {
+    title: "TX-RZ50";
+    icon: @image-url("icon.png");
+    preferred-width: 1280px;
+    preferred-height: 900px;
+    min-width: 1080px;
+    min-height: 760px;
+    background: Theme.backdrop;
+    default-font-family: Theme.ui-font;
+    default-font-size: 14px;
+
+    in-out property <int> page: 0;
+
+    about := PopupWindow {
+        x: (root.width - 420px) / 2;
+        y: (root.height - 380px) / 2;
+        width: 420px;
+        height: 380px;
+        close-policy: close-on-click-outside;
+        Rectangle {
+            background: #1b1d20;
+            border-radius: 10px;
+            border-width: 1px;
+            border-color: Theme.edge;
+            drop-shadow-color: #000000c0;
+            drop-shadow-blur: 30px;
+            VerticalLayout {
+                padding: 24px;
+                spacing: 12px;
+                Text {
+                    text: "TX-RZ50 · Zovelik";
+                    font-family: Theme.label-font;
+                    font-size: 20px;
+                    font-weight: 600;
+                    letter-spacing: 1.5px;
+                    color: Theme.text-strong;
+                }
+                Text {
+                    text: "Télécommande de bureau pour l'Onkyo TX-RZ50.\nLicence MIT ou Apache-2.0." + (Amp.firmware != "" ? "\nFirmware de l'ampli : " + Amp.firmware : "");
+                    color: Theme.text;
+                    wrap: word-wrap;
+                }
+                Rectangle {
+                    background: #f4f4f4;
+                    border-radius: 8px;
+                    AboutSlint { }
+                }
+            }
+        }
+    }
+
+    Rectangle {
+        background: Theme.panel;
+
+        VerticalLayout {
+            Header { }
+
+            HorizontalLayout {
+                vertical-stretch: 1;
+
+                Rectangle {
+                    width: 220px;
+                    Rectangle { x: parent.width - 1px; width: 1px; background: Theme.groove; }
+                    VerticalLayout {
+                        padding: 12px;
+                        padding-top: 16px;
+                        spacing: 4px;
+                        NavItem {
+                            text: "TUNER";
+                            icon: Icons.tuner;
+                            current: root.page == 0;
+                            clicked => { root.page = 0; }
+                        }
+                        NavItem {
+                            text: "MODES D'ÉCOUTE";
+                            icon: Icons.modes;
+                            current: root.page == 1;
+                            clicked => { root.page = 1; }
+                        }
+                        HorizontalLayout {
+                          padding-left: 14px;
+                          Text {
+                            text: "PLUS TARD";
+                            font-family: Theme.label-font;
+                            font-size: 11px;
+                            font-weight: 500;
+                            letter-spacing: 2px;
+                            color: Theme.text-dim;
+                            height: 34px;
+                            vertical-alignment: bottom;
+                          }
+                        }
+                        NavItem { text: "SOURCES"; enabled: false; }
+                        NavItem { text: "MUSIQUE DU PC"; enabled: false; }
+                        NavItem { text: "RÉGLAGES"; enabled: false; }
+                        Rectangle { vertical-stretch: 1; }
+                        NavItem {
+                            text: "À PROPOS";
+                            icon: Icons.info;
+                            clicked => { about.show(); }
+                        }
+                    }
+                }
+
+                VerticalLayout {
+                    padding-left: 24px;
+                    padding-right: 24px;
+                    padding-top: 20px;
+                    padding-bottom: 24px;
+                    spacing: 16px;
+                    horizontal-stretch: 1;
+                    if Amp.link >= 2: LinkBanner { }
+                    if root.page == 0: TunerPage { vertical-stretch: 1; }
+                    if root.page == 1: ModesPage { vertical-stretch: 1; }
+                }
+            }
+
+            Rectangle {
+                height: 38px;
+                Rectangle { height: 1px; y: 0; background: Theme.groove; }
+                HorizontalLayout {
+                    padding-left: 20px;
+                    padding-right: 20px;
+                    spacing: 24px;
+                    Text {
+                        text: "Entrée : " + (Amp.input-name != "" ? Amp.input-name : "--");
+                        font-size: 13px;
+                        color: Theme.text-dim;
+                        vertical-alignment: center;
+                    }
+                    Text {
+                        text: "Mode : " + (Amp.mode-name != "" ? Amp.mode-name : "--");
+                        font-size: 13px;
+                        color: Theme.text-dim;
+                        vertical-alignment: center;
+                    }
+                    Rectangle { horizontal-stretch: 1; }
+                    Text {
+                        text: Amp.firmware != "" ? "Firmware " + Amp.firmware : "";
+                        font-size: 13px;
+                        color: Theme.text-dim;
+                        vertical-alignment: center;
+                    }
+                }
+            }
+        }
+    }
+}

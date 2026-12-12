@@ -1,0 +1,216 @@
+// The Tuner screen: display, band and tuning keys, preset grid.
+
+import { Theme } from "theme.slint";
+import { Amp, PresetItem } from "bridge.slint";
+import { HiFiButton, Vfd, VfdText, SectionTitle } from "widgets.slint";
+
+component PresetSlot inherits Rectangle {
+    in property <PresetItem> item;
+    in property <bool> current;
+    callback clicked();
+
+    border-radius: Theme.radius;
+    border-width: 1px;
+    border-color: root.current ? Theme.amber-edge : ta.has-hover && root.item.used ? Theme.button-edge-hover : #2c3035;
+    background: @linear-gradient(180deg, #202327 0%, #191b1e 100%);
+    accessible-role: button;
+    accessible-label: root.item.used ? "Présélection " + root.item.number + ", " + root.item.name : "Présélection " + root.item.number + ", libre";
+    accessible-enabled: root.item.used;
+    accessible-checked: root.current;
+    accessible-action-default => { if root.item.used { root.clicked(); } }
+
+    VerticalLayout {
+        padding: 8px;
+        padding-left: 10px;
+        spacing: 3px;
+        alignment: center;
+        Text {
+            text: root.item.number < 10 ? "0" + root.item.number : root.item.number;
+            font-family: Theme.vfd-font;
+            font-size: 12px;
+            color: root.current ? Theme.amber-text : Theme.text-dim;
+        }
+        Text {
+            text: root.item.used ? root.item.name : "—";
+            font-family: Theme.label-font;
+            font-size: 14px;
+            font-weight: 600;
+            letter-spacing: 0.5px;
+            overflow: elide;
+            color: !root.item.used ? #5c6167 : root.current ? Theme.amber-text : #e6e8ea;
+        }
+        Text {
+            text: root.item.used ? root.item.detail : "Libre";
+            font-size: 11px;
+            overflow: elide;
+            color: Theme.text-dim;
+        }
+    }
+
+    ta := TouchArea {
+        enabled: root.item.used;
+        mouse-cursor: root.item.used ? pointer : default;
+        clicked => { root.clicked(); }
+    }
+}
+
+export component TunerPage inherits VerticalLayout {
+    property <bool> on-tuner: Amp.band != "";
+    property <bool> fm: Amp.band == "FM";
+    property <bool> standby: Amp.power == 0;
+    spacing: 20px;
+
+    Vfd {
+        height: 170px;
+        VerticalLayout {
+            padding-left: 26px;
+            padding-right: 26px;
+            padding-top: 20px;
+            padding-bottom: 16px;
+            spacing: 14px;
+            HorizontalLayout {
+                spacing: 28px;
+                VerticalLayout {
+                    alignment: end;
+                    spacing: 8px;
+                    VfdText {
+                        text: root.standby ? "VEILLE" : !root.on-tuner ? "SOURCE " + Amp.input-name : Amp.band + (Amp.preset > 0 ? "  ·  PRESET " + (Amp.preset < 10 ? "0" : "") + Amp.preset : "");
+                        font-size: 15px;
+                        letter-spacing: 3px;
+                        color: Theme.vfd-dim;
+                    }
+                    VfdText {
+                        text: root.standby || !root.on-tuner ? "- - -" : root.fm ? Amp.frequency + " MHz" : Amp.station != "" ? Amp.station : "DAB";
+                        font-size: 64px;
+                    }
+                }
+                VerticalLayout {
+                    alignment: end;
+                    padding-bottom: 8px;
+                    VfdText {
+                        text: root.fm && root.on-tuner && !root.standby ? Amp.station : "";
+                        font-size: 30px;
+                        letter-spacing: 2px;
+                    }
+                }
+                Rectangle { }
+                VerticalLayout {
+                    alignment: end;
+                    padding-bottom: 10px;
+                    HorizontalLayout {
+                        spacing: 14px;
+                        VfdText { text: "FM"; font-size: 13px; letter-spacing: 2px; lit: root.on-tuner && root.fm && !root.standby; }
+                        VfdText { text: "DAB"; font-size: 13px; letter-spacing: 2px; lit: root.on-tuner && Amp.band == "DAB" && !root.standby; }
+                        VfdText { text: "RDS"; font-size: 13px; letter-spacing: 2px; lit: root.fm && root.on-tuner && Amp.rds && !root.standby; }
+                    }
+                }
+            }
+            // FM scale
+            Rectangle {
+                height: 34px;
+                visible: root.fm && root.on-tuner;
+                for i in 41: Rectangle {
+                    x: (parent.width - 1px) * i / 40;
+                    y: 0;
+                    width: 1px;
+                    height: Math.mod(i, 8) == 0 ? 14px : Math.mod(i, 2) == 0 ? 9px : 5px;
+                    background: Theme.vfd-scale;
+                }
+                for label[i] in ["87.5", "92", "96", "100", "104", "108"]: Text {
+                    property <float> mhz: i == 0 ? 87.5 : 88 + 4 * i;
+                    x: Math.clamp((parent.width) * (mhz - 87.5) / 20.5 - self.width / 2, 0, parent.width - self.width);
+                    y: parent.height - self.height;
+                    text: label;
+                    font-family: Theme.vfd-font;
+                    font-size: 12px;
+                    color: #3fa39e;
+                }
+                if Amp.needle >= 0: Rectangle {
+                    x: parent.width * Amp.needle - 1px;
+                    y: -4px;
+                    width: 2px;
+                    height: 22px;
+                    background: Theme.amber;
+                    drop-shadow-color: Theme.amber;
+                    drop-shadow-blur: 8px;
+                }
+            }
+        }
+        TouchArea {
+            scroll-event(e) => {
+                if !root.fm || !root.on-tuner { return reject; }
+                if e.delta-y > 0 { Amp.step-tuning(1); } else if e.delta-y < 0 { Amp.step-tuning(-1); }
+                accept
+            }
+        }
+    }
+
+    HorizontalLayout {
+        spacing: 10px;
+        alignment: start;
+        for b in Amp.bands: HiFiButton {
+            text: b.id;
+            active: Amp.band == b.id;
+            enabled: !root.standby;
+            accessible-name: "Bande " + b.id;
+            clicked => { Amp.select-band(b.id); }
+        }
+        Rectangle { width: 12px; Rectangle { width: 1px; height: 30px; background: Theme.edge; } }
+        HiFiButton {
+            text: "◀◀";
+            accessible-name: "Reculer de 0,5 MHz";
+            enabled: root.fm && root.on-tuner && !root.standby;
+            clicked => { Amp.jump-tuning(-1); }
+        }
+        HiFiButton {
+            text: "◀";
+            accessible-name: "Pas vers le bas";
+            enabled: root.fm && root.on-tuner && !root.standby;
+            clicked => { Amp.step-tuning(-1); }
+        }
+        HiFiButton {
+            text: "▶";
+            accessible-name: "Pas vers le haut";
+            enabled: root.fm && root.on-tuner && !root.standby;
+            clicked => { Amp.step-tuning(1); }
+        }
+        HiFiButton {
+            text: "▶▶";
+            accessible-name: "Avancer de 0,5 MHz";
+            enabled: root.fm && root.on-tuner && !root.standby;
+            clicked => { Amp.jump-tuning(1); }
+        }
+    }
+
+    VerticalLayout {
+        spacing: 12px;
+        HorizontalLayout {
+            spacing: 12px;
+            alignment: start;
+            SectionTitle { text: "PRÉSÉLECTIONS"; vertical-alignment: bottom; }
+            Text {
+                text: Amp.presets-used + " sur " + Amp.presets.length + " utilisées";
+                font-size: 13px;
+                color: Theme.text-dim;
+                vertical-alignment: bottom;
+            }
+        }
+        grid := Rectangle {
+            property <int> columns: 8;
+            property <length> gap: 8px;
+            property <length> cell-w: (self.width - (self.columns - 1) * self.gap) / self.columns;
+            property <length> cell-h: 58px;
+            min-height: Math.ceil(Amp.presets.length / self.columns) * (self.cell-h + self.gap) - self.gap;
+            for p[i] in Amp.presets: PresetSlot {
+                x: Math.mod(i, grid.columns) * (grid.cell-w + grid.gap);
+                y: Math.floor(i / grid.columns) * (grid.cell-h + grid.gap);
+                width: grid.cell-w;
+                height: grid.cell-h;
+                item: p;
+                current: root.on-tuner && Amp.preset == p.number;
+                clicked => { Amp.select-preset(p.number); }
+            }
+        }
+    }
+    Rectangle { }
+}

@@ -1,6 +1,7 @@
 [workspace]
 resolver = "3"
 members = [
+    "app",
     "crates/amp",
     "crates/eiscp",
     "crates/onkyo",
@@ -24,3 +25,5 @@ reqwest = { version = "0.13", default-features = false }
 roxmltree = "0.21"
 mdns-sd = "0.22"
 socket2 = "0.6"
+slint = "1.19"
+slint-build = "1.19"

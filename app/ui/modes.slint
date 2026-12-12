@@ -1,0 +1,157 @@
+// The Listening modes screen: the active mode, the remote's family keys, every mode by family.
+
+import { Theme } from "theme.slint";
+import { Amp, ModeItem, ModeGroupItem } from "bridge.slint";
+import { HiFiButton, Led, Vfd, VfdText, SectionTitle } from "widgets.slint";
+
+component ModeButton inherits Rectangle {
+    in property <ModeItem> item;
+    in property <bool> current;
+    callback clicked();
+
+    min-height: Theme.touch;
+    border-radius: Theme.radius;
+    border-width: 1px;
+    border-color: root.current ? Theme.amber-edge : ta.has-hover ? Theme.button-edge-hover : #2c3035;
+    background: ta.pressed ? Theme.button-down : @linear-gradient(180deg, #24272b 0%, #1b1d20 100%);
+    drop-shadow-color: #00000080;
+    drop-shadow-offset-y: 1px;
+    drop-shadow-blur: 2px;
+    accessible-role: button;
+    accessible-label: root.item.name;
+    accessible-checked: root.current;
+    accessible-action-default => { root.clicked(); }
+
+    HorizontalLayout {
+        padding-left: 12px;
+        padding-right: 10px;
+        spacing: 10px;
+        Led { lit: Theme.amber; on: root.current; y: (parent.height - self.height) / 2; }
+        Text {
+            text: root.item.name;
+            font-size: 14px;
+            font-weight: 500;
+            wrap: word-wrap;
+            vertical-alignment: center;
+            color: root.current ? Theme.amber-text : #e6e8ea;
+        }
+    }
+
+    ta := TouchArea {
+        mouse-cursor: pointer;
+        clicked => { root.clicked(); }
+    }
+}
+
+component ModeColumn inherits VerticalLayout {
+    in property <[ModeGroupItem]> groups;
+    spacing: 16px;
+    alignment: start;
+    horizontal-stretch: 1;
+    for g in root.groups: Rectangle {
+        border-radius: 10px;
+        border-width: 1px;
+        border-color: #26292d;
+        background: @linear-gradient(180deg, #1a1c1f 0%, #15171a 100%);
+        VerticalLayout {
+            padding: 14px;
+            spacing: 10px;
+            SectionTitle { text: g.title; font-size: 14px; }
+            box := Rectangle {
+                property <int> columns: 2;
+                property <length> gap: 6px;
+                property <length> cell-w: (self.width - (self.columns - 1) * self.gap) / self.columns;
+                property <length> cell-h: 44px;
+                min-height: Math.ceil(g.modes.length / self.columns) * (self.cell-h + self.gap) - self.gap;
+                for m[i] in g.modes: ModeButton {
+                    x: Math.mod(i, box.columns) * (box.cell-w + box.gap);
+                    y: Math.floor(i / box.columns) * (box.cell-h + box.gap);
+                    width: box.cell-w;
+                    height: box.cell-h;
+                    item: m;
+                    current: Amp.mode-id == m.id;
+                    clicked => { Amp.select-mode(m.id); }
+                }
+            }
+        }
+    }
+}
+
+export component ModesPage inherits VerticalLayout {
+    property <bool> standby: Amp.power == 0;
+    spacing: 20px;
+
+    Vfd {
+        height: 110px;
+        HorizontalLayout {
+            padding-left: 26px;
+            padding-right: 26px;
+            padding-top: 18px;
+            padding-bottom: 18px;
+            spacing: 28px;
+            VerticalLayout {
+                alignment: end;
+                spacing: 8px;
+                VfdText {
+                    text: root.standby ? "VEILLE" : "MODE D'ÉCOUTE  ·  " + Amp.mode-family;
+                    font-size: 15px;
+                    letter-spacing: 3px;
+                    color: Theme.vfd-dim;
+                }
+                VfdText {
+                    text: root.standby || Amp.mode-name == "" ? "- - -" : Amp.mode-name;
+                    font-size: 48px;
+                }
+            }
+            Rectangle { }
+            VerticalLayout {
+                alignment: end;
+                padding-bottom: 4px;
+                VfdText {
+                    text: Amp.input-name != "" ? "ENTRÉE " + Amp.input-name : "";
+                    font-size: 14px;
+                    color: Theme.vfd-dim;
+                    horizontal-alignment: right;
+                }
+            }
+        }
+    }
+
+    HorizontalLayout {
+        spacing: 10px;
+        alignment: start;
+        Text {
+            text: "TOUCHES RAPIDES";
+            font-family: Theme.label-font;
+            font-size: 13px;
+            font-weight: 600;
+            letter-spacing: 1.5px;
+            color: Theme.text-dim;
+            vertical-alignment: center;
+        }
+        for q in Amp.quick-modes: HiFiButton {
+            text: q.name;
+            enabled: !root.standby;
+            accessible-name: "Mode suivant de la famille " + q.name;
+            clicked => { Amp.cycle-mode(q.id); }
+        }
+        Text {
+            text: "Chaque appui passe au mode suivant de la famille, comme sur la télécommande.";
+            font-size: 13px;
+            color: Theme.text-dim;
+            vertical-alignment: center;
+            wrap: word-wrap;
+        }
+    }
+
+    Flickable {
+        vertical-stretch: 1;
+        content-height: columns.preferred-height;
+        columns := HorizontalLayout {
+            spacing: 16px;
+            alignment: stretch;
+            ModeColumn { groups: Amp.mode-groups-left; }
+            ModeColumn { groups: Amp.mode-groups-right; }
+        }
+    }
+}

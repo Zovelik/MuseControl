@@ -1,0 +1,85 @@
+// What the Rust side shows (in properties) and what the interface asks of it (callbacks).
+
+export struct ZoneItem {
+    number: int,
+    name: string,
+}
+
+export struct BandItem {
+    // "FM", "DAB" or "AM"
+    id: string,
+}
+
+export struct PresetItem {
+    number: int,
+    used: bool,
+    name: string,
+    detail: string,
+}
+
+export struct ModeItem {
+    id: string,
+    name: string,
+}
+
+export struct ModeGroupItem {
+    title: string,
+    modes: [ModeItem],
+}
+
+export struct QuickModeItem {
+    id: string,
+    name: string,
+}
+
+export global Amp {
+    // Link: 0 connecting, 1 connected, 2 lost, 3 taken by another application, 4 not found
+    in property <int> link;
+    in property <string> link-text: "Recherche de l'ampli…";
+    in property <string> model: "TX-RZ50";
+    in property <string> firmware;
+
+    in property <[ZoneItem]> zones;
+    in-out property <int> zone: 1;
+    // -1 unknown, 0 standby, 1 on
+    in property <int> power: -1;
+    // -1 unknown
+    in property <int> volume: -1;
+    in property <int> volume-max: 82;
+    in property <bool> muted;
+    in property <string> input-name;
+
+    // Tuner
+    in property <[BandItem]> bands;
+    // Band of the selected input, or "" when it is not a tuner input
+    in property <string> band;
+    in property <string> frequency;
+    // 0..1 along the FM scale, -1 when unknown
+    in property <float> needle: -1;
+    in property <string> station;
+    in property <bool> rds;
+    in property <int> preset;
+    in property <[PresetItem]> presets;
+    in property <int> presets-used;
+
+    // Listening modes
+    in property <string> mode-id;
+    in property <string> mode-name;
+    in property <string> mode-family;
+    in property <[ModeGroupItem]> mode-groups-left;
+    in property <[ModeGroupItem]> mode-groups-right;
+    in property <[QuickModeItem]> quick-modes;
+
+    callback select-zone(int);
+    callback toggle-power();
+    callback set-volume(int);
+    callback step-volume(int);
+    callback toggle-mute();
+    callback select-band(string);
+    callback step-tuning(int);
+    callback jump-tuning(int);
+    callback select-preset(int);
+    callback select-mode(string);
+    callback cycle-mode(string);
+    callback reconnect();
+}

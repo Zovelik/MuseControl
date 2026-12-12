@@ -1,0 +1,19 @@
+[package]
+name = "tx-rz50"
+description = "Desktop remote for the Onkyo TX-RZ50"
+version.workspace = true
+edition.workspace = true
+license.workspace = true
+publish = false
+
+[dependencies]
+amp = { path = "../crates/amp" }
+eiscp = { path = "../crates/eiscp" }
+onkyo = { path = "../crates/onkyo" }
+anyhow = { workspace = true }
+tokio = { workspace = true }
+clap = { workspace = true }
+slint = { workspace = true }
+
+[build-dependencies]
+slint-build = { workspace = true }

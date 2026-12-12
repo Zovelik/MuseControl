@@ -4,17 +4,19 @@ A native remote control for the Onkyo TX-RZ50 receiver, for Windows and Linux:
 every function of the receiver over the network (eISCP), and your own music
 (MP3, WAV, FLAC) played on it from the PC.
 
-Rust, with a [Slint](https://slint.dev) user interface (coming).
+Rust, with a [Slint](https://slint.dev) user interface.
 
 ## Status
 
-Phase 1: the core and the TX-RZ50 module, driven from the command line.
-Phase 0 (reconnaissance of the real receiver with `rz50-recon`) is done.
+Phase 2: the desktop application, with its first two screens (Tuner and
+Listening modes). Phase 0 (reconnaissance of the real receiver) and phase 1
+(the core, the TX-RZ50 module and the command line) are done.
 
 ## Layout
 
 | Path | Content |
 |---|---|
+| `app` | desktop application (Slint): window, screens, hi-fi theme |
 | `crates/amp` | receiver-independent interface: capabilities, commands, state |
 | `crates/eiscp` | eISCP transport: frames, UDP discovery, TCP connection |
 | `crates/onkyo` | Onkyo module: profile from the receiver's own description (NRI), command encoding, connection kept alive and taken back, simulated TX-RZ50 |
@@ -22,6 +24,22 @@ Phase 0 (reconnaissance of the real receiver with `rz50-recon`) is done.
 | `tools/fake-rz50` | simulated TX-RZ50 on the network |
 | `tools/rz50-recon` | phase 0 reconnaissance tool |
 | `data/eiscp-commands.yaml` | command catalogue from the 2014 Onkyo documents |
+
+## Application
+
+```sh
+cargo run --release -p tx-rz50                       # finds the receiver on the network
+cargo run --release -p tx-rz50 -- --host 192.168.1.20
+```
+
+- Header: link state, zone (main, 2, 3), volume (knob: drag or mouse wheel),
+  mute, power.
+- Tuner: FM and DAB, tuning steps (or mouse wheel on the display), the 40
+  preset slots.
+- Listening modes: every mode by family, and the remote's MOVIE/TV, MUSIC,
+  GAME and THX keys.
+
+Without the receiver: `fake-rz50` then `tx-rz50 --host 127.0.0.1`.
 
 ## Command line
 

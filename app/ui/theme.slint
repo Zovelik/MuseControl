@@ -1,0 +1,56 @@
+// Colours, fonts and sizes of the hi-fi look: a dark brushed front panel,
+// a teal VFD display and amber indicators.
+
+import "fonts/Barlow-Regular.ttf";
+import "fonts/Barlow-Medium.ttf";
+import "fonts/Barlow-SemiBold.ttf";
+import "fonts/BarlowCondensed-Medium.ttf";
+import "fonts/BarlowCondensed-SemiBold.ttf";
+import "fonts/ShareTechMono-Regular.ttf";
+
+export global Theme {
+    // Panel
+    out property <color> backdrop: #0d0e10;
+    out property <brush> panel: @linear-gradient(180deg, #1d1f23 0%, #16181b 100%);
+    out property <brush> header: @linear-gradient(180deg, #24272b 0%, #1b1d20 100%);
+    out property <color> groove: #0b0c0d;
+    out property <color> edge: #2a2d31;
+    out property <color> highlight: #ffffff12;
+
+    // Text
+    out property <color> text: #d7d9dc;
+    out property <color> text-strong: #eef0f2;
+    out property <color> text-dim: #8b9096;
+    out property <color> text-off: #6c7177;
+
+    // Buttons
+    out property <brush> button: @linear-gradient(180deg, #2c2f34 0%, #1f2125 100%);
+    out property <brush> button-down: @linear-gradient(180deg, #1c1e21 0%, #26292d 100%);
+    out property <color> button-edge: #33373c;
+    out property <color> button-edge-hover: #4a4f55;
+
+    // Amber: what is active
+    out property <color> amber: #ffb347;
+    out property <color> amber-text: #ffc66b;
+    out property <color> amber-edge: #7a5a1e;
+
+    // VFD display
+    out property <brush> vfd-bezel: @linear-gradient(180deg, #0a0b0c 0%, #2b2e33 100%);
+    out property <brush> vfd-glass: @linear-gradient(180deg, #0f1d1e 0%, #091011 55%, #070b0c 100%);
+    out property <color> vfd: #8ff3ee;
+    out property <color> vfd-dim: #4fbfba;
+    out property <color> vfd-off: #24504e;
+    out property <color> vfd-scale: #2f7a76;
+
+    // Link indicator
+    out property <color> led-ok: #5fd38a;
+    out property <color> led-wait: #e8b04a;
+    out property <color> led-error: #e5604f;
+
+    out property <string> ui-font: "Barlow";
+    out property <string> label-font: "Barlow Condensed";
+    out property <string> vfd-font: "Share Tech Mono";
+
+    out property <length> radius: 6px;
+    out property <length> touch: 44px;
+}
