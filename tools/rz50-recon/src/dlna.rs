@@ -208,7 +208,7 @@ async fn session(
     ));
     let t_play = Instant::now();
     upnp::soap(&av, "Play", &[("InstanceID", "0"), ("Speed", "1")]).await?;
-    out.line(&format!("{} Play sent. Press Enter when you hear sound (live: at each beep); type q + Enter to stop.", Out::now()));
+    out.line(&format!("{} Play sent. Press Enter when you hear sound (live: at each beep); type q + Enter (or Ctrl+C) to stop.", Out::now()));
 
     let mut stdin = BufReader::new(tokio::io::stdin()).lines();
     let mut poll = tokio::time::interval(Duration::from_millis(250));
@@ -218,9 +218,16 @@ async fn session(
     let mut beeps: Vec<Instant> = Vec::new();
     let mut latencies: Vec<Duration> = Vec::new();
     let mut was_playing = false;
+    // Ctrl+C (or closing the console on Windows) ends the session like q: the report is still written.
+    let interrupt = interrupted();
+    tokio::pin!(interrupt);
 
     loop {
         tokio::select! {
+            _ = &mut interrupt => {
+                out.line("Interrupted: stopping playback and writing the report.");
+                break;
+            }
             _ = poll.tick() => {
                 if let Ok(info) = upnp::soap(&av, "GetTransportInfo", &[("InstanceID", "0")]).await {
                     let state = format!("{} / {}", info.get("CurrentTransportState").cloned().unwrap_or_default(),
@@ -303,4 +310,20 @@ async fn session(
     let name = format!("{}.md", label.replace([' ', '/', ';', '='], "-"));
     out.append(&name, &format!("{md}\n"))?;
     Ok(())
+}
+
+/// Resolves on Ctrl+C, and on Windows also when the console window is closed
+/// (Windows then leaves a few seconds to finish).
+async fn interrupted() {
+    #[cfg(windows)]
+    if let Ok(mut close) = tokio::signal::windows::ctrl_close() {
+        tokio::select! {
+            _ = tokio::signal::ctrl_c() => {}
+            _ = close.recv() => {}
+        }
+        return;
+    }
+    if tokio::signal::ctrl_c().await.is_err() {
+        std::future::pending::<()>().await;
+    }
 }
