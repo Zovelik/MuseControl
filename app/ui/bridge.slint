@@ -34,6 +34,8 @@ export struct QuickModeItem {
 
 export global Amp {
     // Link: 0 connecting, 1 connected, 2 lost, 3 taken by another application, 4 not found
+    // 0 connecting, 1 connected, 2 lost, 3 taken by another application,
+    // 4 not found, 5 connected but silent
     in property <int> link;
     in property <string> link-text: "Recherche de l'ampli…";
     in property <string> model: "TX-RZ50";

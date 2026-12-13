@@ -171,6 +171,8 @@ component LinkBanner inherits Rectangle {
         Text {
             text: Amp.link == 3
                 ? "Une autre application a pris la main sur l'ampli (il n'accepte qu'un client à la fois)."
+                : Amp.link == 5
+                ? "L'ampli accepte la connexion mais ne répond pas : son module réseau semble bloqué. Nouvelle tentative automatique… S'il reste muet, éteignez-le et rallumez-le."
                 : Amp.link == 4
                 ? "Ampli introuvable sur le réseau. Lancez l'appli avec --host <adresse IP> ou la variable RZ50_HOST."
                 : "Connexion perdue. Nouvelle tentative automatique…";
@@ -180,8 +182,8 @@ component LinkBanner inherits Rectangle {
             vertical-alignment: center;
             horizontal-stretch: 1;
         }
-        if Amp.link == 3 || Amp.link == 2: HiFiButton {
-            text: "REPRENDRE LA MAIN";
+        if Amp.link == 3 || Amp.link == 2 || Amp.link == 5: HiFiButton {
+            text: Amp.link == 3 ? "REPRENDRE LA MAIN" : "RÉESSAYER";
             clicked => { Amp.reconnect(); }
         }
     }

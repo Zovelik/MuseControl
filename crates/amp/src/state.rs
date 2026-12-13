@@ -9,6 +9,9 @@ pub enum Link {
     Connected,
     /// The connection dropped; the module retries on its own.
     Lost(String),
+    /// The receiver accepts the connection but has never answered on it (its network
+    /// module is stuck or asleep); the module retries on its own.
+    NoAnswer,
     /// Another application took the connection (the receiver serves one at a time).
     /// The module waits for a command or `Reconnect` before taking it back.
     Evicted,

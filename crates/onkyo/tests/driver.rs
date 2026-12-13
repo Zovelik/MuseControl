@@ -139,6 +139,38 @@ async fn evicted_then_taken_back_on_command() {
 }
 
 #[tokio::test]
+async fn a_receiver_that_never_answers_is_not_an_eviction() {
+    // Accepts connections and reads them, but never answers (a stuck network module).
+    let listener = tokio::net::TcpListener::bind("127.0.0.1:0").await.unwrap();
+    let addr = listener.local_addr().unwrap();
+    tokio::spawn(async move {
+        let mut held = Vec::new();
+        while let Ok((sock, _)) = listener.accept().await {
+            held.push(sock);
+        }
+    });
+    let mut cfg = Config::new(addr);
+    cfg.keepalive = Duration::from_millis(200);
+    cfg.reply_timeout = Duration::from_millis(200);
+    cfg.max_backoff = Duration::from_millis(200);
+    let amp = onkyo::spawn(cfg);
+    amp.wait_for(WAIT, |s| s.link == Link::NoAnswer)
+        .await
+        .expect("silence noticed");
+    // It keeps trying on its own (no command needed), and never calls it an eviction.
+    let mut seen = std::collections::HashSet::new();
+    for _ in 0..40 {
+        seen.insert(format!("{:?}", amp.snapshot().link));
+        tokio::time::sleep(Duration::from_millis(25)).await;
+    }
+    assert!(
+        seen.contains("Connecting") || seen.contains("Connected"),
+        "{seen:?}"
+    );
+    assert!(!seen.contains("Evicted"), "{seen:?}");
+}
+
+#[tokio::test]
 async fn reconnects_after_the_receiver_restarts() {
     // Nothing listens yet: the driver keeps retrying.
     let probe = std::net::TcpListener::bind("127.0.0.1:0").unwrap();

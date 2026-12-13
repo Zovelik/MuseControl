@@ -48,6 +48,8 @@ enum End {
     /// The application dropped every handle.
     Exit,
     Lost(String),
+    /// Connected, but nothing ever came back.
+    NoAnswer,
     Evicted,
     Reconnect,
 }
@@ -110,8 +112,13 @@ impl Driver {
             match end {
                 End::Exit => return,
                 End::Reconnect => continue,
-                End::Lost(reason) => {
-                    self.set_link(Link::Lost(reason));
+                end @ (End::Lost(_) | End::NoAnswer) => {
+                    if let End::Lost(reason) = end {
+                        self.set_link(Link::Lost(reason));
+                    } else {
+                        self.set_link(Link::NoAnswer);
+                        self.warn("the receiver accepts the connection but does not answer".into());
+                    }
                     // Wait before retrying, keeping the commands that arrive meanwhile.
                     let deadline = Instant::now() + backoff;
                     backoff = (backoff * 2).min(self.cfg.max_backoff);
@@ -172,6 +179,9 @@ impl Driver {
         }
 
         let mut last_rx = Instant::now();
+        // An unanswered query means eviction only if the receiver answered here before:
+        // a receiver that never answers is stuck, not taken by another application.
+        let mut answered = false;
         let mut ping_sent: Option<Instant> = None;
         let tick_every =
             (self.cfg.reply_timeout.min(self.cfg.keepalive) / 4).max(Duration::from_millis(20));
@@ -182,6 +192,7 @@ impl Driver {
                 incoming = conn.recv() => match incoming {
                     Some(Incoming::Message(m)) => {
                         last_rx = Instant::now();
+                        answered = true;
                         ping_sent = None;
                         let _ = self.be.events.send(Event::Received(m.to_iscp()));
                         if codec::apply(&m, &mut self.st) {
@@ -211,7 +222,9 @@ impl Driver {
                 },
                 _ = tick.tick() => {
                     match ping_sent {
-                        Some(t) if t.elapsed() >= self.cfg.reply_timeout => return End::Evicted,
+                        Some(t) if t.elapsed() >= self.cfg.reply_timeout => {
+                            return if answered { End::Evicted } else { End::NoAnswer };
+                        }
                         None if last_rx.elapsed() >= self.cfg.keepalive => {
                             ping_sent = Some(Instant::now());
                             if let Err(end) = self.send(&mut conn, &Message::new("PWR", "QSTN")).await {

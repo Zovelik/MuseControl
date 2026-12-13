@@ -172,6 +172,7 @@ pub fn view(st: &AmpState, zone: Zone, host: &str) -> View {
         Link::Connected => (1, format!("Connecté · {host}")),
         Link::Lost(why) => (2, format!("Connexion perdue ({why})")),
         Link::Evicted => (3, "Une autre application a la main".to_owned()),
+        Link::NoAnswer => (5, format!("{host} ne répond pas")),
     };
     let z = st.zone(zone).cloned().unwrap_or_default();
     let input_id = z.input_id.clone().unwrap_or_default();
