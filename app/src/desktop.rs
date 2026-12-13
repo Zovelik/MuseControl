@@ -3,6 +3,9 @@
 //!
 //! Elsewhere every instance runs on its own and there is no preview toolbar.
 
+// The symbols and the transport state serve the Windows toolbar only (and the tests).
+#![cfg_attr(not(windows), allow(dead_code))]
+
 use crate::{AppWindow, Music};
 use slint::ComponentHandle;
 

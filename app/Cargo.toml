@@ -44,3 +44,5 @@ dlna = { path = "../crates/dlna" }
 
 [build-dependencies]
 slint-build = { workspace = true }
+# The icon and version details in the .exe (Windows).
+embed-resource = "3"

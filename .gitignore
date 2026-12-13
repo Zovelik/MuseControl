@@ -1,3 +1,4 @@
 /target
 /recon-out
 *.log
+/dist

@@ -1,11 +1,14 @@
-name: build
+name: ci
 
 on:
   push:
   pull_request:
 
+permissions:
+  contents: read
+
 jobs:
-  build:
+  check:
     strategy:
       fail-fast: false
       matrix:
@@ -13,6 +16,13 @@ jobs:
     runs-on: ${{ matrix.os }}
     steps:
       - uses: actions/checkout@v4
+      - name: Linux build packages
+        if: runner.os == 'Linux'
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y libxkbcommon-dev libfontconfig1-dev libfreetype-dev \
+            libxdo-dev libasound2-dev libudev-dev libwayland-dev libx11-xcb-dev \
+            libxcursor-dev libxrandr-dev libxi-dev libgl1-mesa-dev
       - uses: dtolnay/rust-toolchain@stable
         with:
           components: clippy, rustfmt

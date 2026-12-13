@@ -1,0 +1,88 @@
+<!--
+  TX-RZ50 installer (WiX Toolset v5): packaging/windows/build.ps1 builds it.
+  Installs for all users in Program Files by default (or for the current user only,
+  with MSIINSTALLPERUSER=1), a Start menu shortcut, an optional desktop shortcut, and an
+  entry in Apps & features. The upgrade code never changes: a newer version replaces
+  the installed one, closing the running program first.
+-->
+<Wix xmlns="http://wixtoolset.org/schemas/v4/wxs"
+     xmlns:ui="http://wixtoolset.org/schemas/v4/wxs/ui"
+     xmlns:util="http://wixtoolset.org/schemas/v4/wxs/util">
+  <Package Name="TX-RZ50"
+           Manufacturer="Zovelik"
+           Version="$(var.Version)"
+           UpgradeCode="7D3C2B5E-4A61-4F1B-9E2D-52A0C6B18F34"
+           Scope="perUserOrMachine"
+           Compressed="yes">
+    <SummaryInformation Description="TX-RZ50 remote for the Onkyo TX-RZ50" Manufacturer="Zovelik" />
+    <MajorUpgrade AllowSameVersionUpgrades="yes"
+                  DowngradeErrorMessage="Une version plus récente de TX-RZ50 est déjà installée." />
+    <MediaTemplate EmbedCab="yes" />
+
+    <Icon Id="AppIcon" SourceFile="$(var.Assets)\icon\tx-rz50.ico" />
+    <Property Id="ARPPRODUCTICON" Value="AppIcon" />
+    <Property Id="ARPCOMMENTS" Value="Télécommande pour l'ampli Onkyo TX-RZ50" />
+
+    <!-- The program must not be running while its files are replaced or removed. It is
+         found by its name, so only an upgrade or a removal closes it (a first install
+         leaves alone a copy that runs from elsewhere). -->
+    <util:CloseApplication Id="CloseApp" Target="tx-rz50.exe" CloseMessage="yes"
+                           TerminateProcess="1" Timeout="3" RebootPrompt="no"
+                           Condition="WIX_UPGRADE_DETECTED OR (REMOVE~=&quot;ALL&quot;)" />
+
+    <StandardDirectory Id="ProgramFiles64Folder">
+      <Directory Id="INSTALLFOLDER" Name="TX-RZ50">
+        <Directory Id="LicensesFolder" Name="licenses" />
+      </Directory>
+    </StandardDirectory>
+    <StandardDirectory Id="ProgramMenuFolder" />
+    <StandardDirectory Id="DesktopFolder" />
+
+    <ComponentGroup Id="Program" Directory="INSTALLFOLDER">
+      <Component Id="MainExe" Guid="5F0B1F6E-9C1E-4E0C-8F0B-0D4C3E7A9A11">
+        <File Id="TxRz50Exe" Source="$(var.Bin)\tx-rz50.exe" KeyPath="yes">
+          <Shortcut Id="StartMenuShortcut" Directory="ProgramMenuFolder" Name="TX-RZ50"
+                    Description="Télécommande pour l'ampli Onkyo TX-RZ50"
+                    WorkingDirectory="INSTALLFOLDER" Icon="AppIcon" Advertise="yes" />
+        </File>
+      </Component>
+      <Component Id="CliExe" Guid="0A6E5C61-2B7D-4C1F-A2B3-6F1D2E3C4B52">
+        <File Source="$(var.Bin)\rz50.exe" KeyPath="yes" />
+      </Component>
+      <Component Id="Readme" Guid="E1B6F2C3-7D8A-4E5F-9A0B-1C2D3E4F5A63">
+        <File Source="$(var.Root)\README.md" KeyPath="yes" />
+      </Component>
+    </ComponentGroup>
+
+    <ComponentGroup Id="Licenses" Directory="LicensesFolder">
+      <Component Id="LicenseFiles" Guid="9C8B7A6D-5E4F-4A3B-8C2D-1E0F9A8B7C74">
+        <File Source="$(var.Root)\LICENSE-MIT" KeyPath="yes" />
+        <File Source="$(var.Root)\LICENSE-APACHE" />
+        <File Source="$(var.Root)\THIRD-PARTY-NOTICES.md" />
+        <File Source="$(var.Root)\app\ui\fonts\OFL-Barlow.txt" />
+        <File Source="$(var.Root)\app\ui\fonts\OFL-ShareTechMono.txt" />
+        <File Source="$(var.Root)\data\eiscp-commands.LICENSE" />
+      </Component>
+    </ComponentGroup>
+
+    <Component Id="DesktopShortcut" Directory="DesktopFolder" Guid="3D4E5F6A-7B8C-4D9E-A0F1-B2C3D4E5F685">
+      <Shortcut Id="DesktopShortcutLink" Name="TX-RZ50" Target="[INSTALLFOLDER]tx-rz50.exe"
+                WorkingDirectory="INSTALLFOLDER" Icon="AppIcon" />
+      <RegistryValue Root="HKCU" Key="Software\Zovelik\TX-RZ50" Name="DesktopShortcut"
+                     Type="integer" Value="1" KeyPath="yes" />
+    </Component>
+
+    <Feature Id="Main" Title="TX-RZ50" Description="Le programme et sa ligne de commande (rz50)."
+             AllowAbsent="no" ConfigurableDirectory="INSTALLFOLDER">
+      <ComponentGroupRef Id="Program" />
+      <ComponentGroupRef Id="Licenses" />
+    </Feature>
+    <Feature Id="Desktop" Title="Raccourci sur le Bureau" Level="2"
+             Description="Une icône TX-RZ50 sur le Bureau.">
+      <ComponentRef Id="DesktopShortcut" />
+    </Feature>
+
+    <WixVariable Id="WixUILicenseRtf" Value="$(var.Root)\packaging\windows\License.rtf" />
+    <ui:WixUI Id="WixUI_FeatureTree" />
+  </Package>
+</Wix>

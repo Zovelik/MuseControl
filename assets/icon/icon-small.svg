@@ -1,0 +1,12 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="16" height="16" viewBox="0 0 16 16">
+  <!-- The icon below 32 px: the panel, the lit scale as one arc, the knob and its
+       pointer; the pointer's edges sit on the 16 px grid. -->
+  <rect x="0" y="0" width="16" height="16" rx="3.5" fill="#26292d"/>
+  <rect x="0.5" y="0.5" width="15" height="15" rx="3" fill="none" stroke="#ffffff" stroke-opacity="0.12"/>
+  <!-- Scale: lit from the lower left round to the pointer, dark after it. -->
+  <path d="M 3.4 12.6 A 6.5 6.5 0 1 1 12.6 3.4" fill="none" stroke="#6ee6e1" stroke-width="1.2"/>
+  <path d="M 12.6 3.4 A 6.5 6.5 0 0 1 12.6 12.6" fill="none" stroke="#2f5452" stroke-width="1.2"/>
+  <circle cx="8" cy="8" r="4.8" fill="#43474e"/>
+  <circle cx="8" cy="8" r="4" fill="#1d1f22"/>
+  <rect x="9" y="5" width="2" height="2" fill="#ffb347"/>
+</svg>

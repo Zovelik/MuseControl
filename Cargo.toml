@@ -9,6 +9,7 @@ members = [
     "crates/pcsound",
     "crates/onkyo",
     "tools/fake-rz50",
+    "tools/icon",
     "tools/rz50",
     "tools/rz50-recon",
 ]

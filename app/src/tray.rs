@@ -206,8 +206,20 @@ fn register(ui: &AppWindow, hotkeys: &Hotkeys) -> Option<GlobalHotKeyManager> {
     Some(manager)
 }
 
-/// A small amber knob on a dark disc, drawn here so no image file is needed.
+/// The program's own icon (its resource 1, from assets/icon/tx-rz50.ico), at the size
+/// of the notification area; the knob drawn plainly if it cannot be read.
 fn icon() -> Icon {
+    // SAFETY: a plain system metric query.
+    let side = unsafe {
+        windows::Win32::UI::WindowsAndMessaging::GetSystemMetrics(
+            windows::Win32::UI::WindowsAndMessaging::SM_CXSMICON,
+        )
+    }
+    .max(16) as u32;
+    Icon::from_resource(1, Some((side, side))).unwrap_or_else(|_| drawn())
+}
+
+fn drawn() -> Icon {
     const N: u32 = 32;
     let mut rgba = Vec::with_capacity((N * N * 4) as usize);
     let c = (N as f32 - 1.0) / 2.0;
@@ -215,7 +227,6 @@ fn icon() -> Icon {
         for x in 0..N {
             let (dx, dy) = (x as f32 - c, y as f32 - c);
             let r = (dx * dx + dy * dy).sqrt();
-            // Pointer of the knob, towards the upper right.
             let (px, py) = (c + 6.0, c - 6.0);
             let dot = ((x as f32 - px).powi(2) + (y as f32 - py).powi(2)).sqrt();
             let px = if dot < 2.6 {
@@ -223,7 +234,7 @@ fn icon() -> Icon {
             } else if r < 13.0 {
                 [0x2c, 0x2f, 0x34, 0xff]
             } else if r < 15.5 {
-                [0xff, 0xb3, 0x47, 0xff]
+                [0x6e, 0xe6, 0xe1, 0xff]
             } else {
                 [0, 0, 0, 0]
             };

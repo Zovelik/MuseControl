@@ -1,0 +1,39 @@
+# Maintainer: Zovelik <zovelik@proton.me>
+# Builds TX-RZ50 from the source archive attached to each GitHub release
+# (TX-RZ50-<version>-src.tar.gz). Set `url` to the repository once it is published.
+pkgname=tx-rz50
+pkgver=0.0.1
+pkgrel=1
+pkgdesc="Remote for the Onkyo TX-RZ50 receiver (volume, inputs, tuner, listening modes, music of the PC over DLNA)"
+arch=('x86_64')
+url="https://github.com/OWNER/TX-RZ50"
+license=('MIT' 'Apache-2.0')
+# Linked: fontconfig, freetype2; loaded at run time: libxkbcommon, and Wayland or X11.
+depends=('fontconfig' 'freetype2' 'libxkbcommon')
+optdepends=('wayland: Wayland sessions' 'libxcursor: X11 sessions' 'libxi: X11 sessions' 'libxrandr: X11 sessions')
+makedepends=('cargo')
+source=("TX-RZ50-$pkgver-src.tar.gz::$url/releases/download/v$pkgver/TX-RZ50-$pkgver-src.tar.gz")
+sha256sums=('SKIP')
+
+prepare() {
+    cd "TX-RZ50-$pkgver"
+    export RUSTUP_TOOLCHAIN=stable
+    cargo fetch --locked --target "$(rustc -vV | sed -n 's/host: //p')"
+}
+
+build() {
+    cd "TX-RZ50-$pkgver"
+    export RUSTUP_TOOLCHAIN=stable CARGO_TARGET_DIR=target
+    cargo build --frozen --release -p tx-rz50 -p rz50
+}
+
+check() {
+    cd "TX-RZ50-$pkgver"
+    export RUSTUP_TOOLCHAIN=stable CARGO_TARGET_DIR=target
+    cargo test --frozen --all
+}
+
+package() {
+    cd "TX-RZ50-$pkgver"
+    sh packaging/linux/install-tree.sh "$pkgdir/usr"
+}

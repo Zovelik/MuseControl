@@ -1,0 +1,101 @@
+# Builds the installers when a GitHub release is published, and attaches them to it:
+# Windows .msi and portable .zip, Linux AppImage and .tar.gz, the source archive (for
+# packaging/arch/PKGBUILD) and SHA256SUMS.txt. The tag (v1.2.3) must match the version
+# in Cargo.toml. Run it again by hand for an existing release with "Run workflow".
+name: release
+
+on:
+  release:
+    types: [published]
+  workflow_dispatch:
+    inputs:
+      tag:
+        description: Tag of the existing release (v1.2.3)
+        required: true
+
+permissions:
+  contents: write
+
+env:
+  TAG: ${{ github.event.release.tag_name || inputs.tag }}
+  GH_TOKEN: ${{ github.token }}
+
+jobs:
+  version:
+    runs-on: ubuntu-latest
+    outputs:
+      version: ${{ steps.v.outputs.version }}
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: ${{ env.TAG }}
+      - id: v
+        name: Tag and Cargo version agree
+        run: |
+          version=$(cargo metadata --format-version 1 --no-deps \
+            | jq -r '.packages[] | select(.name == "tx-rz50") | .version')
+          if [ "v$version" != "$TAG" ]; then
+            echo "::error::tag $TAG does not match the Cargo version $version"
+            exit 1
+          fi
+          echo "version=$version" >> "$GITHUB_OUTPUT"
+
+  windows:
+    needs: version
+    runs-on: windows-latest
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: ${{ env.TAG }}
+      - uses: dtolnay/rust-toolchain@stable
+      - uses: Swatinem/rust-cache@v2
+      - uses: actions/setup-dotnet@v4
+        with:
+          dotnet-version: 8.0.x
+      - name: WiX Toolset
+        run: |
+          dotnet tool install --global wix --version 5.0.2
+          wix extension add -g WixToolset.UI.wixext/5.0.2 WixToolset.Util.wixext/5.0.2
+      - name: Build the .msi and the portable .zip
+        run: ./packaging/windows/build.ps1
+      # Code signing goes here once there is a certificate (the programs before the .msi
+      # is built, then the .msi); until then Windows SmartScreen warns on first run.
+      - name: Attach to the release
+        shell: bash
+        run: gh release upload "$TAG" dist/*.msi dist/*.zip --clobber
+
+  linux:
+    needs: version
+    runs-on: ubuntu-22.04
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: ${{ env.TAG }}
+      - name: Build packages
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y libxkbcommon-dev libfontconfig1-dev libfreetype-dev \
+            libxdo-dev libasound2-dev libudev-dev libwayland-dev libx11-xcb-dev \
+            libxcursor-dev libxrandr-dev libxi-dev libgl1-mesa-dev file
+      - uses: dtolnay/rust-toolchain@stable
+      - uses: Swatinem/rust-cache@v2
+      - name: Build the AppImage and the .tar.gz
+        run: sh packaging/linux/build.sh
+      - name: Source archive
+        run: |
+          name="TX-RZ50-${{ needs.version.outputs.version }}"
+          git archive --format=tar.gz --prefix="$name/" -o "dist/$name-src.tar.gz" HEAD
+      - name: Attach to the release
+        run: gh release upload "$TAG" dist/*.AppImage dist/*.tar.gz --clobber
+
+  checksums:
+    needs: [windows, linux]
+    runs-on: ubuntu-latest
+    steps:
+      - name: SHA-256 of every file attached
+        run: |
+          mkdir assets && cd assets
+          gh release download "$TAG" --repo "$GITHUB_REPOSITORY" --pattern 'TX-RZ50-*'
+          sha256sum TX-RZ50-* > SHA256SUMS.txt
+          cat SHA256SUMS.txt
+          gh release upload "$TAG" SHA256SUMS.txt --repo "$GITHUB_REPOSITORY" --clobber

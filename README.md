@@ -12,6 +12,48 @@ Phase 2: the desktop application, with its first two screens (Tuner and
 Listening modes). Phase 0 (reconnaissance of the real receiver) and phase 1
 (the core, the TX-RZ50 module and the command line) are done.
 
+## Install
+
+From the assets of a [release](../../releases):
+
+- **Windows, installer**: `TX-RZ50-<version>-x64.msi`. It installs for all users in
+  Program Files (or for you only: `msiexec /i TX-RZ50-<version>-x64.msi
+  MSIINSTALLPERUSER=1`), adds TX-RZ50 to the Start menu and, if chosen, to the
+  desktop; Apps & features removes it. A newer installer replaces the older version
+  (closing the program first). The programs are not signed yet: Windows SmartScreen
+  warns on first run ("More info", then "Run anyway").
+- **Windows, portable**: `TX-RZ50-<version>-x64-portable.zip`, unzip anywhere and run
+  `tx-rz50.exe`. Settings live in `%APPDATA%\TX-RZ50` either way; "Lancer avec
+  Windows" is in the application's Réglages.
+- **Linux, AppImage**: `TX-RZ50-<version>-x86_64.AppImage`, make it executable and run.
+- **Linux, archive**: `TX-RZ50-<version>-x86_64-linux.tar.gz`, a `bin` and `share`
+  tree to copy under `/usr/local` or `~/.local`.
+- **Arch Linux**: `packaging/arch/PKGBUILD` builds the release's source archive
+  (`makepkg -si` in a folder holding it).
+
+`SHA256SUMS.txt` lists the checksums of every file.
+
+### Building the packages
+
+- Windows: `packaging\windows\build.ps1` (WiX Toolset 5 and its UI and Util
+  extensions, see the script) writes the .msi and the .zip in `dist\`.
+- Linux: `sh packaging/linux/build.sh` writes the AppImage and the archive in `dist/`
+  (packages: `libxkbcommon-dev libfontconfig1-dev libfreetype-dev libxdo-dev
+  libasound2-dev libudev-dev libwayland-dev libx11-xcb-dev libxcursor-dev
+  libxrandr-dev libxi-dev libgl1-mesa-dev`).
+- The icon: edit `assets/icon/icon.svg` (`icon-small.svg` below 32 px), then
+  `cargo run -p icon`.
+
+### Cutting a release
+
+1. Set the new version in `Cargo.toml` (`[workspace.package] version`), commit.
+2. Tag it `v<version>` and push the tag.
+3. Publish a GitHub release for that tag. The `release` workflow checks that the tag
+   matches the version, builds on Windows and Linux, and attaches the installers,
+   the archives, the source archive and `SHA256SUMS.txt` to the release (run it again
+   from the Actions tab with the tag if needed). In `packaging/arch/PKGBUILD`, set
+   `pkgver` (and `url`, once the repository is public).
+
 ## Layout
 
 | Path | Content |
@@ -26,6 +68,10 @@ Listening modes). Phase 0 (reconnaissance of the real receiver) and phase 1
 | `tools/rz50` | command-line remote |
 | `tools/fake-rz50` | simulated TX-RZ50 on the network |
 | `tools/rz50-recon` | phase 0 reconnaissance tool |
+| `tools/icon` | renders the icon (`assets/icon/*.svg`) to PNG and .ico |
+| `assets/icon` | the icon: SVG sources and their renderings |
+| `packaging` | Windows installer (WiX), Linux AppImage and archive, Arch PKGBUILD |
+| `.github/workflows` | checks on every push; the release builds |
 | `data/eiscp-commands.yaml` | command catalogue from the 2014 Onkyo documents |
 
 ## Application
