@@ -100,8 +100,12 @@ impl Config {
             .join("TX-RZ50")
     }
 
-    /// Remembers the receiver's address when it changed.
+    /// Remembers the receiver's address when it changed. A simulated receiver on this
+    /// computer is never remembered: the next normal start would look for it there.
     pub fn remember_host(ip: IpAddr) {
+        if ip.is_loopback() {
+            return;
+        }
         let mut cfg = Self::load();
         if cfg.host != Some(ip) {
             cfg.host = Some(ip);
