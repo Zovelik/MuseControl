@@ -15,6 +15,8 @@ pub struct TrackMeta {
     pub mime: String,
     pub size: Option<u64>,
     pub cover_url: Option<String>,
+    /// An endless stream (no seeking, no length).
+    pub live: bool,
 }
 
 /// `H:MM:SS.000`, the form of a DIDL `duration` attribute.
@@ -62,11 +64,19 @@ pub fn didl(t: &TrackMeta) -> String {
     if let Some(c) = &t.cover_url {
         item += &format!("<upnp:albumArtURI>{}</upnp:albumArtURI>", escape(c));
     }
-    item += "<upnp:class>object.item.audioItem.musicTrack</upnp:class>";
-    let mut res = format!(
-        "<res protocolInfo=\"http-get:*:{}:{}\"",
-        escape(&t.mime),
+    item += if t.live {
+        "<upnp:class>object.item.audioItem.audioBroadcast</upnp:class>"
+    } else {
+        "<upnp:class>object.item.audioItem.musicTrack</upnp:class>"
+    };
+    let fourth = if t.live {
+        crate::live::LIVE_FEATURES.to_owned()
+    } else {
         features(&t.mime)
+    };
+    let mut res = format!(
+        "<res protocolInfo=\"http-get:*:{}:{fourth}\"",
+        escape(&t.mime),
     );
     if let Some(d) = t.duration_s {
         res += &format!(" duration=\"{}\"", didl_duration(d));
@@ -98,6 +108,7 @@ mod tests {
             mime: "audio/mpeg".into(),
             size: Some(1234),
             cover_url: Some("http://192.168.1.10:5000/c/2.jpg".into()),
+            live: false,
         };
         let d = didl(&t);
         assert!(d.contains("<dc:title>Song &amp; Dance</dc:title>"));

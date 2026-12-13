@@ -3,12 +3,15 @@
 //! The next track is announced to the renderer in advance (SetNextAVTransportURI) so it
 //! follows without a gap; when the renderer ignores it, the end of a track (STOPPED
 //! after PLAYING) starts the next one.
+//!
+//! The computer's sound can be played instead of the queue ([`PlayerCommand::Live`]):
+//! an endless stream, which a queue command replaces and Stop ends.
 
 use std::net::IpAddr;
 use std::sync::Arc;
 use std::time::Duration;
 
-use dlna::{FileServer, Renderer, TrackMeta, TransportState};
+use dlna::{FileServer, PcmSource, Renderer, TrackMeta, TransportState};
 use tokio::sync::{mpsc, watch};
 
 use crate::library::Track;
@@ -157,6 +160,18 @@ pub struct PlayerState {
     /// The renderer's description address, once found (worth remembering).
     pub renderer: Option<String>,
     pub error: Option<String>,
+    /// The computer's sound is what plays (or starts), not the queue.
+    pub live: bool,
+}
+
+/// The computer's sound, for [`PlayerCommand::Live`].
+#[derive(Clone)]
+pub struct LiveSource(pub Arc<dyn PcmSource>);
+
+impl std::fmt::Debug for LiveSource {
+    fn fmt(&self, f: &mut std::fmt::Formatter<'_>) -> std::fmt::Result {
+        write!(f, "LiveSource({} Hz)", self.0.rate())
+    }
 }
 
 #[derive(Debug, Clone)]
@@ -185,6 +200,8 @@ pub enum PlayerCommand {
     Next,
     Previous,
     Seek(f64),
+    /// Plays the computer's sound instead of the queue (kept as it is).
+    Live(LiveSource),
 }
 
 #[derive(Clone)]
@@ -214,14 +231,17 @@ pub struct PlayerConfig {
 /// Starts the player task (on the current Tokio runtime).
 pub fn spawn(cfg: PlayerConfig) -> PlayerHandle {
     let (tx, rx) = mpsc::unbounded_channel();
-    let (state_tx, state) = watch::channel(PlayerState {
+    // The remembered renderer is tried first (it was ignored before: found again each
+    // start by a search).
+    let st = PlayerState {
         renderer: cfg.renderer.clone(),
         ..PlayerState::default()
-    });
+    };
+    let (state_tx, state) = watch::channel(st.clone());
     tokio::spawn(
         Player {
             cfg,
-            st: PlayerState::default(),
+            st,
             out: state_tx,
             renderer: None,
             server: None,
@@ -322,6 +342,7 @@ impl Player {
             mime: t.mime().to_owned(),
             size: Some(t.size),
             cover_url: t.cover.as_deref().and_then(|c| server.serve(c)),
+            live: false,
         })
     }
 
@@ -341,6 +362,7 @@ impl Player {
             ));
             return;
         };
+        self.end_live(&server);
         self.st.error = None;
         self.st.status = Status::Loading;
         self.st.position_s = 0.0;
@@ -380,10 +402,56 @@ impl Player {
         }
     }
 
+    /// The computer's sound no longer plays: its stream ends.
+    fn end_live(&mut self, server: &FileServer) {
+        if self.st.live {
+            server.stop_live();
+            self.st.live = false;
+        }
+    }
+
+    async fn start_live(&mut self, source: Arc<dyn PcmSource>) {
+        self.st.live = true;
+        self.st.error = None;
+        self.st.status = Status::Loading;
+        self.st.position_s = 0.0;
+        self.st.duration_s = 0.0;
+        self.out.send_replace(self.st.clone());
+        let Some((r, server)) = self.connect().await else {
+            self.st.live = false;
+            return;
+        };
+        let rate = source.rate();
+        let meta = TrackMeta {
+            title: "Son du PC".into(),
+            artist: Some("Ce que joue l'ordinateur".into()),
+            url: server.serve_live(source),
+            mime: dlna::live::mime(rate),
+            live: true,
+            ..TrackMeta::default()
+        };
+        self.seen_playing = false;
+        self.user_stopped = false;
+        self.next_url = None;
+        let _ = r.stop().await;
+        let res = match r.set_track(&meta).await {
+            Ok(()) => r.play().await,
+            Err(e) => Err(e),
+        };
+        if let Err(e) = res {
+            self.end_live(&server);
+            self.st.status = Status::Stopped;
+            self.fail(e);
+        }
+    }
+
     async fn stop(&mut self) {
         self.user_stopped = true;
         if let Some(r) = &self.renderer {
             let _ = r.stop().await;
+        }
+        if let Some(server) = self.server.clone() {
+            self.end_live(&server);
         }
         self.st.status = if self.st.queue.tracks.is_empty() {
             Status::Idle
@@ -395,6 +463,10 @@ impl Player {
 
     async fn command(&mut self, c: PlayerCommand) {
         match c {
+            PlayerCommand::Live(LiveSource(source)) => self.start_live(source).await,
+            // The stream has no pause: the button stops it.
+            PlayerCommand::TogglePause if self.st.live => self.stop().await,
+            PlayerCommand::Seek(_) if self.st.live => {}
             PlayerCommand::Play { tracks, start } => {
                 self.st.queue.play(tracks, start);
                 self.start_current().await;
@@ -465,6 +537,7 @@ impl Player {
                 }
             }
             PlayerCommand::Stop => self.stop().await,
+            PlayerCommand::Next | PlayerCommand::Previous if self.st.live => {}
             PlayerCommand::Next => {
                 if self.st.queue.advance() {
                     self.start_current().await;
@@ -501,6 +574,23 @@ impl Player {
         let Ok(state) = r.transport_state().await else {
             return;
         };
+        if self.st.live {
+            match state {
+                TransportState::Playing => {
+                    self.seen_playing = true;
+                    self.st.status = Status::Playing;
+                }
+                // Stopped from elsewhere (the receiver's remote, another source).
+                TransportState::Stopped | TransportState::NoMedia if self.seen_playing => {
+                    if let Some(server) = self.server.clone() {
+                        self.end_live(&server);
+                    }
+                    self.st.status = Status::Stopped;
+                }
+                _ => {}
+            }
+            return;
+        }
         let pos = r.position().await.ok();
         if let Some(p) = &pos {
             // The renderer moved on to the track announced as next.

@@ -626,17 +626,18 @@ component TransportBar inherits Rectangle {
                 font-size: 14px;
                 width: 52px;
                 accessible-name: "Morceau précédent";
-                enabled: root.has-track;
+                enabled: root.has-track && !Music.live;
                 clicked => { Music.previous(); }
             }
             HiFiButton {
                 width: 60px;
-                icon: Music.pending ? "" : root.playing ? Icons.pause : Icons.play;
+                // The live stream has no pause: its button stops it.
+                icon: Music.pending ? "" : root.playing ? (Music.live ? Icons.stop : Icons.pause) : Icons.play;
                 icon-filled: true;
                 icon-size: 22px;
                 font-size: 16px;
                 active: root.playing || Music.pending;
-                accessible-name: Music.pending ? "Chargement sur l'ampli" : root.playing ? "Pause" : "Lecture";
+                accessible-name: Music.pending ? "Chargement sur l'ampli" : root.playing ? (Music.live ? "Arrêter" : "Pause") : "Lecture";
                 enabled: root.has-track;
                 clicked => { Music.toggle-pause(); }
                 if Music.pending: Spinner { }
@@ -648,13 +649,34 @@ component TransportBar inherits Rectangle {
                 font-size: 14px;
                 width: 52px;
                 accessible-name: "Morceau suivant";
-                enabled: root.has-track;
+                enabled: root.has-track && !Music.live;
                 clicked => { Music.next(); }
             }
         }
-        Text { text: Music.position-text; width: 52px; font-family: Theme.vfd-font; font-size: 13px; color: Theme.text-dim; horizontal-alignment: right; vertical-alignment: center; }
-        SeekBar { horizontal-stretch: 1; }
-        Text { text: Music.duration-text; width: 52px; font-family: Theme.vfd-font; font-size: 13px; color: Theme.text-dim; vertical-alignment: center; }
+        if !Music.live: Text { text: Music.position-text; width: 52px; font-family: Theme.vfd-font; font-size: 13px; color: Theme.text-dim; horizontal-alignment: right; vertical-alignment: center; }
+        if !Music.live: SeekBar { horizontal-stretch: 1; }
+        if !Music.live: Text { text: Music.duration-text; width: 52px; font-family: Theme.vfd-font; font-size: 13px; color: Theme.text-dim; vertical-alignment: center; }
+        // A stream has no position: what it is instead.
+        if Music.live: Text {
+            horizontal-stretch: 1;
+            text: Music.pending
+                ? "Connexion à l'ampli…"
+                : "Tout le son de l'ordinateur, réglé au volume de l'ampli";
+            font-size: 13px;
+            color: Music.pending ? Theme.amber-text : Theme.text-dim;
+            vertical-alignment: center;
+            overflow: elide;
+        }
+        // The computer's sound instead of the queue (and back).
+        HiFiButton {
+            icon: Icons.computer;
+            icon-size: 17px;
+            text: "SON DU PC";
+            active: Music.live;
+            pending: Music.live && Music.pending;
+            accessible-name: Music.live ? "Arrêter le son du PC sur l'ampli" : "Écouter le son du PC sur l'ampli";
+            clicked => { Music.toggle-live(); }
+        }
     }
 }
 

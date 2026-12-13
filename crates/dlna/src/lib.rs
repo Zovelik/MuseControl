@@ -6,6 +6,7 @@
 //! - [`soap`] and [`Renderer`]: AVTransport actions (set the track, play, pause, seek…).
 //! - [`didl`]: the track description the renderer shows (title, artist, cover).
 //! - [`server`]: a small HTTP server that hands the files to the renderer.
+//! - [`live`]: the computer's sound as an endless PCM stream from that server.
 //!
 //! What the TX-RZ50 needs (found in phase 0): it asks with HEAD then GET without a
 //! Range; the server must answer from the address on the receiver's network (not a
@@ -13,6 +14,7 @@
 
 pub mod device;
 pub mod didl;
+pub mod live;
 pub mod server;
 pub mod soap;
 pub mod ssdp;
@@ -21,6 +23,7 @@ mod renderer;
 
 pub use device::{Device, Service};
 pub use didl::TrackMeta;
+pub use live::PcmSource;
 pub use renderer::{PositionInfo, Renderer, TransportState};
 pub use server::{FileServer, mime_for};
 

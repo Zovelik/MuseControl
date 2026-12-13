@@ -1,6 +1,7 @@
 //! A small HTTP server that hands local files (tracks, covers) to the renderer.
 //!
-//! Only files given to [`FileServer::serve`] can be read, each under an opaque number.
+//! Only files given to [`FileServer::serve`] can be read, each under an opaque number,
+//! and the live stream given to [`FileServer::serve_live`] while it runs.
 
 use std::collections::HashMap;
 use std::net::{IpAddr, SocketAddr};
@@ -11,6 +12,7 @@ use tokio::io::{AsyncReadExt, AsyncSeekExt, AsyncWriteExt};
 use tokio::net::{TcpListener, TcpStream};
 
 use crate::didl::features;
+use crate::live::{self, PcmSource};
 
 /// MIME type of a track or picture from its extension.
 pub fn mime_for(path: &Path) -> Option<&'static str> {
@@ -30,6 +32,9 @@ pub fn mime_for(path: &Path) -> Option<&'static str> {
 struct Files {
     by_id: HashMap<u64, PathBuf>,
     by_path: HashMap<PathBuf, u64>,
+    /// The live stream and its number (a new stream gets a new address).
+    live: Option<(u64, Arc<dyn PcmSource>)>,
+    live_count: u64,
 }
 
 #[derive(Clone)]
@@ -76,6 +81,28 @@ impl FileServer {
         };
         Some(format!("http://{}/f/{id}.{ext}", self.addr))
     }
+
+    /// Serves `source` as an endless stream; the address it can be fetched at. A
+    /// listener of an earlier stream is cut off.
+    pub fn serve_live(&self, source: Arc<dyn PcmSource>) -> String {
+        let mut f = self.files.lock().unwrap();
+        f.live_count += 1;
+        let n = f.live_count;
+        f.live = Some((n, source));
+        format!("http://{}/live/{n}.pcm", self.addr)
+    }
+
+    /// Ends the live stream: its listeners are cut off.
+    pub fn stop_live(&self) {
+        self.files.lock().unwrap().live = None;
+    }
+}
+
+fn live_lookup(files: &Mutex<Files>, url_path: &str) -> Option<(u64, Arc<dyn PcmSource>)> {
+    let name = url_path.strip_prefix("/live/")?;
+    let n: u64 = name.split('.').next()?.parse().ok()?;
+    let f = files.lock().unwrap();
+    f.live.as_ref().filter(|(k, _)| *k == n).cloned()
 }
 
 fn lookup(files: &Mutex<Files>, url_path: &str) -> Option<PathBuf> {
@@ -124,6 +151,22 @@ async fn handle(mut stream: TcpStream, files: &Mutex<Files>) -> std::io::Result<
     let method = parts.next().unwrap_or_default();
     let url_path = parts.next().unwrap_or_default();
 
+    if let Some((n, source)) = live_lookup(files, url_path) {
+        if method != "GET" && method != "HEAD" {
+            return stream
+                .write_all(b"HTTP/1.1 405 Method Not Allowed\r\nContent-Length: 0\r\nConnection: close\r\n\r\n")
+                .await;
+        }
+        let alive = || {
+            files
+                .lock()
+                .unwrap()
+                .live
+                .as_ref()
+                .is_some_and(|(k, _)| *k == n)
+        };
+        return live::serve(&mut stream, source, method == "HEAD", alive).await;
+    }
     let found = lookup(files, url_path);
     let (Some(path), true) = (found, method == "GET" || method == "HEAD") else {
         return stream

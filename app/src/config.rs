@@ -58,7 +58,7 @@ impl Default for Hotkeys {
 
 impl Config {
     pub fn path() -> Option<PathBuf> {
-        Some(dirs::config_dir()?.join("TX-RZ50").join("config.toml"))
+        Some(dirs::config_dir()?.join(folder()).join("config.toml"))
     }
 
     /// The saved settings; the defaults when there is no file or it cannot be read.
@@ -97,7 +97,7 @@ impl Config {
     pub fn cache_dir() -> PathBuf {
         dirs::cache_dir()
             .unwrap_or_else(std::env::temp_dir)
-            .join("TX-RZ50")
+            .join(folder())
     }
 
     /// Remembers the receiver's address when it changed. A simulated receiver on this
@@ -111,6 +111,15 @@ impl Config {
             cfg.host = Some(ip);
             let _ = cfg.save();
         }
+    }
+}
+
+/// `TX-RZ50`, or `TX-RZ50-<name>` for a test copy started with `TX_RZ50_INSTANCE`
+/// (its settings and cache stay apart from the everyday ones).
+fn folder() -> String {
+    match std::env::var("TX_RZ50_INSTANCE") {
+        Ok(name) if !name.is_empty() => format!("TX-RZ50-{name}"),
+        _ => "TX-RZ50".to_owned(),
     }
 }
 

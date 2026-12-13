@@ -19,6 +19,9 @@ Listening modes). Phase 0 (reconnaissance of the real receiver) and phase 1
 | `app` | desktop application (Slint): window, screens, hi-fi theme |
 | `crates/amp` | receiver-independent interface: capabilities, commands, state |
 | `crates/eiscp` | eISCP transport: frames, UDP discovery, TCP connection |
+| `crates/music` | music library (tags, covers) and the player: queue, DLNA control, the PC's sound |
+| `crates/dlna` | DLNA: finding the receiver's renderer, its control, the built-in HTTP server (files and the live stream) |
+| `crates/pcsound` | the PC's sound: capture of what Windows plays (WASAPI loopback), 16-bit stereo |
 | `crates/onkyo` | Onkyo module: profile from the receiver's own description (NRI), command encoding, connection kept alive and taken back, simulated TX-RZ50 |
 | `tools/rz50` | command-line remote |
 | `tools/fake-rz50` | simulated TX-RZ50 on the network |
@@ -41,7 +44,10 @@ cargo run --release -p tx-rz50 -- --host 192.168.1.20
 - Music of the PC: albums of the chosen folders played on the receiver (DLNA),
   play or add from an album's cover, drag albums and tracks into the queue,
   reorder the queue by dragging (or with its ↑ ↓ buttons).
-- Windows: an icon in the notification area (show/hide, mute, quit);
+- Son du PC: everything the PC plays (Qobuz, a browser…) sent live to the
+  receiver, about 2 s late; from the music page's transport bar or the
+  notification icon's menu. The receiver's volume sets the level.
+- Windows: an icon in the notification area (show/hide, mute, the PC's sound, quit);
   closing the window hides it. Shortcuts that work in every application:
   Ctrl+Alt+↑ / ↓ for the volume, Ctrl+Alt+M for mute.
 
@@ -58,7 +64,9 @@ volume_down = "ctrl+alt+ArrowDown"
 mute = "ctrl+alt+KeyM"
 ```
 
-Without the receiver: `fake-rz50` then `tx-rz50 --host 127.0.0.1`.
+Without the receiver: `fake-rz50` then `tx-rz50 --host 127.0.0.1`. A test copy
+started with `TX_RZ50_INSTANCE=test` runs beside the everyday one, with its own
+settings (`TX-RZ50-test`).
 
 Every change to the window follows [docs/UI-GUIDELINES.md](docs/UI-GUIDELINES.md):
 immediate feedback, one alignment axis per row, the window size is the user's,

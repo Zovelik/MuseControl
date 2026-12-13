@@ -19,6 +19,9 @@ use crate::{AlbumItem, AppWindow, Music, QueueItem, TrackItem};
 
 /// How long the seek bar shows the asked position while the receiver catches up.
 const SEEK_HOLD: Duration = Duration::from_secs(2);
+/// The delay between the computer and the receiver for its sound: the receiver's own
+/// buffer, measured in phase 0 (about 1.8 s), plus the stream's 0.2 s head start.
+const LIVE_DELAY: &str = "2 s";
 /// How long a command may wait for the renderer before the window gives up on it.
 const PENDING_HOLD: Duration = Duration::from_secs(15);
 
@@ -29,6 +32,8 @@ pub struct Pending {
     pub queue: Queue,
     /// The state the renderer should reach (`None`: only the queue changed).
     pub target: Option<Status>,
+    /// Whether the computer's sound plays then.
+    pub live: bool,
     pub at: Instant,
 }
 
@@ -93,9 +98,42 @@ pub fn predict(
             _ => None,
         },
         PlayerCommand::Stop => Some(Status::Stopped),
+        PlayerCommand::Live(_) => Some(Status::Playing),
         PlayerCommand::Jump(_) | PlayerCommand::Seek(_) => None,
     };
     (q, target)
+}
+
+/// [`predict`], also saying whether the computer's sound plays after the command
+/// (`live`: it plays now).
+pub fn predict_live(
+    shown: &Queue,
+    status: Status,
+    live: bool,
+    position: f64,
+    c: &PlayerCommand,
+) -> (Queue, Option<Status>, bool) {
+    let rest = if shown.tracks.is_empty() {
+        Status::Idle
+    } else {
+        Status::Stopped
+    };
+    match c {
+        PlayerCommand::Live(_) => (shown.clone(), Some(Status::Playing), true),
+        // The stream has no pause: the button stops it.
+        PlayerCommand::TogglePause | PlayerCommand::Stop if live => {
+            (shown.clone(), Some(rest), false)
+        }
+        PlayerCommand::Next | PlayerCommand::Previous | PlayerCommand::Seek(_) if live => {
+            (shown.clone(), None, true)
+        }
+        _ => {
+            let (q, t) = predict(shown, status, position, c);
+            // Anything that starts the queue, or stops, ends the stream.
+            let ends = t.is_some() || matches!(c, PlayerCommand::Clear | PlayerCommand::Stop);
+            (q, t, live && !ends)
+        }
+    }
 }
 
 /// What is being dragged, as the screen names it: "album:3", "track:3:5", "queue:2".
@@ -133,6 +171,7 @@ pub fn settled(p: &Pending, st: &PlayerState) -> bool {
             .zip(&p.queue.tracks)
             .all(|(a, b)| a.path == b.path);
     same_queue
+        && st.live == p.live
         && match p.target {
             None => true,
             // Stopped for an empty queue reads as idle.
@@ -153,6 +192,8 @@ struct Ctx {
     thumbs: HashMap<PathBuf, slint::Image>,
     /// The album closed last, for the mouse's forward button.
     closed: Option<usize>,
+    /// The capture of the computer's sound, while it plays on the receiver.
+    capture: Option<pcsound::Capture>,
     player: Option<PlayerHandle>,
     last: PlayerState,
     seek: Option<(f64, Instant)>,
@@ -457,18 +498,26 @@ fn show_player(ui: &AppWindow) {
         Status::Paused => 3,
         Status::Stopped => 4,
     });
-    let current = st.queue.current_track().cloned();
+    let live = pending.as_ref().map_or(st.live, |p| p.live);
+    music.set_live(live);
+    let current = (!live).then(|| st.queue.current_track().cloned()).flatten();
     let t = current.as_ref();
-    music.set_title(t.map(|t| t.title.clone()).unwrap_or_default().into());
-    music.set_artist(t.and_then(|t| t.artist.clone()).unwrap_or_default().into());
-    music.set_album_line(
-        t.map(|t| match t.year {
-            Some(y) => format!("{} · {y}", t.album_title()),
-            None => t.album_title(),
-        })
-        .unwrap_or_default()
-        .into(),
-    );
+    if live {
+        music.set_title("Son du PC".into());
+        music.set_artist("Ce que joue l'ordinateur".into());
+        music.set_album_line(format!("En direct · décalage ≈ {LIVE_DELAY}").into());
+    } else {
+        music.set_title(t.map(|t| t.title.clone()).unwrap_or_default().into());
+        music.set_artist(t.and_then(|t| t.artist.clone()).unwrap_or_default().into());
+        music.set_album_line(
+            t.map(|t| match t.year {
+                Some(y) => format!("{} · {y}", t.album_title()),
+                None => t.album_title(),
+            })
+            .unwrap_or_default()
+            .into(),
+        );
+    }
     let img = with(|ctx| cover(ctx, t.and_then(|t| t.cover.as_deref())));
     music.set_has_cover(img.is_some());
     music.set_cover(img.unwrap_or_default());
@@ -544,11 +593,15 @@ fn send(c: PlayerCommand) {
         let Some(p) = ctx.player.clone() else {
             return;
         };
-        let (shown, status) = match &ctx.pending {
-            Some(pe) => (pe.queue.clone(), pe.target.unwrap_or(ctx.last.status)),
-            None => (ctx.last.queue.clone(), ctx.last.status),
+        let (shown, status, live) = match &ctx.pending {
+            Some(pe) => (
+                pe.queue.clone(),
+                pe.target.unwrap_or(ctx.last.status),
+                pe.live,
+            ),
+            None => (ctx.last.queue.clone(), ctx.last.status, ctx.last.live),
         };
-        let (queue, target) = predict(&shown, status, ctx.last.position_s, &c);
+        let (queue, target, live) = predict_live(&shown, status, live, ctx.last.position_s, &c);
         let moved =
             queue.current_track().map(|t| &t.path) != shown.current_track().map(|t| &t.path);
         if moved {
@@ -558,6 +611,7 @@ fn send(c: PlayerCommand) {
         ctx.pending = Some(Pending {
             queue,
             target,
+            live,
             at: Instant::now(),
         });
         p.send(c);
@@ -678,6 +732,14 @@ pub fn setup(ui: &AppWindow, cfg: &Config) {
         }
     });
     music.on_toggle_pause(|| send(PlayerCommand::TogglePause));
+    music.on_toggle_live({
+        let weak = ui.as_weak();
+        move || {
+            if let Some(ui) = weak.upgrade() {
+                toggle_live(&ui);
+            }
+        }
+    });
     music.on_next(|| send(PlayerCommand::Next));
     music.on_previous(|| send(PlayerCommand::Previous));
     music.on_jump(|i| send(PlayerCommand::Jump(i.max(0) as usize)));
@@ -752,8 +814,39 @@ pub fn start_player(host: IpAddr, ui: slint::Weak<AppWindow>) {
     });
 }
 
+/// Starts the computer's sound on the receiver, or stops it.
+fn toggle_live(ui: &AppWindow) {
+    let live = with(|ctx| ctx.pending.as_ref().map_or(ctx.last.live, |p| p.live));
+    if live {
+        send(PlayerCommand::Stop);
+        return;
+    }
+    if with(|ctx| ctx.player.is_none()) {
+        ui.global::<Music>()
+            .set_error("L'ampli n'est pas encore trouvé.".into());
+        return;
+    }
+    match pcsound::Capture::start() {
+        Ok(c) => {
+            let feed = c.feed();
+            with(|ctx| ctx.capture = Some(c));
+            send(PlayerCommand::Live(music::LiveSource(feed)));
+        }
+        Err(e) => ui
+            .global::<Music>()
+            .set_error(format!("Capture du son impossible : {e}").into()),
+    }
+}
+
 /// Keeps the screen's own state (the seek target) moving between player updates.
 pub fn tick(ui: &AppWindow) {
+    // The capture runs only while the sound plays (or starts) on the receiver.
+    with(|ctx| {
+        let live = ctx.pending.as_ref().map_or(ctx.last.live, |p| p.live);
+        if !live && ctx.capture.is_some() {
+            ctx.capture = None;
+        }
+    });
     if with(|ctx| ctx.seek.is_some() || ctx.pending.is_some()) {
         show_player(ui);
     }
@@ -833,6 +926,38 @@ mod tests {
     }
 
     #[test]
+    fn the_computer_sound_replaces_the_queue_and_back() {
+        struct Quiet;
+        impl dlna::PcmSource for Quiet {
+            fn rate(&self) -> u32 {
+                48_000
+            }
+            fn take(&self, _: usize, _: &mut Vec<i16>) {}
+            fn reset(&self) {}
+        }
+        let mut q = Queue::default();
+        q.play(vec![track("a")], 0);
+        let on = PlayerCommand::Live(music::LiveSource(std::sync::Arc::new(Quiet)));
+        let (q1, t1, l1) = predict_live(&q, Status::Playing, false, 0.0, &on);
+        assert_eq!((t1, l1), (Some(Status::Playing), true));
+        assert_eq!(q1, q, "the queue is kept for later");
+        // While it plays: pause stops it, next does nothing.
+        let (_, t2, l2) = predict_live(&q, Status::Playing, true, 0.0, &PlayerCommand::TogglePause);
+        assert_eq!((t2, l2), (Some(Status::Stopped), false));
+        let (_, t3, l3) = predict_live(&q, Status::Playing, true, 0.0, &PlayerCommand::Next);
+        assert_eq!((t3, l3), (None, true));
+        // Playing a track ends it; moving tracks in the queue does not.
+        let jump = PlayerCommand::Jump(0);
+        assert!(!predict_live(&q, Status::Playing, true, 0.0, &jump).2);
+        let mv = PlayerCommand::Move { from: 0, to: 0 };
+        assert!(predict_live(&q, Status::Playing, true, 0.0, &mv).2);
+        // With nothing queued, stopping it leaves the player idle.
+        let empty = Queue::default();
+        let (_, t4, _) = predict_live(&empty, Status::Playing, true, 0.0, &PlayerCommand::Stop);
+        assert_eq!(t4, Some(Status::Idle));
+    }
+
+    #[test]
     fn commands_show_at_once_until_the_player_agrees() {
         let idle = Queue::default();
         let c = PlayerCommand::Play {
@@ -845,6 +970,7 @@ mod tests {
         let p = Pending {
             queue: q.clone(),
             target,
+            live: false,
             at: Instant::now(),
         };
         let mut st = PlayerState::default();

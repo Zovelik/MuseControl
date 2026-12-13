@@ -23,6 +23,7 @@ enum Action {
     ShowHide,
     Show,
     Mute,
+    PcSound,
     VolumeUp,
     VolumeDown,
     Quit,
@@ -39,6 +40,7 @@ fn run(ui: &AppWindow, action: Action) {
             ui.window().set_minimized(false);
         }
         Action::Mute => amp.invoke_toggle_mute(),
+        Action::PcSound => ui.global::<crate::Music>().invoke_toggle_live(),
         Action::VolumeUp => amp.invoke_step_volume(1),
         Action::VolumeDown => amp.invoke_step_volume(-1),
         Action::Quit => {
@@ -56,13 +58,15 @@ fn dispatch(ui: &slint::Weak<AppWindow>, action: Action) {
 pub fn install(ui: &AppWindow, hotkeys: &Hotkeys) -> Option<Tray> {
     let show = MenuItem::new("Afficher / masquer", true, None);
     let mute = MenuItem::new("Muet", true, None);
+    let pc = MenuItem::new("Son du PC sur l'ampli : marche / arrêt", true, None);
     let quit = MenuItem::new("Quitter", true, None);
     let menu = Menu::new();
-    menu.append_items(&[&show, &mute, &PredefinedMenuItem::separator(), &quit])
+    menu.append_items(&[&show, &mute, &pc, &PredefinedMenuItem::separator(), &quit])
         .ok()?;
     let items = [
         (show.id().clone(), Action::ShowHide),
         (mute.id().clone(), Action::Mute),
+        (pc.id().clone(), Action::PcSound),
         (quit.id().clone(), Action::Quit),
     ];
 

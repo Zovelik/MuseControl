@@ -11,6 +11,7 @@ amp = { path = "../crates/amp" }
 eiscp = { path = "../crates/eiscp" }
 onkyo = { path = "../crates/onkyo" }
 music = { path = "../crates/music" }
+pcsound = { path = "../crates/pcsound" }
 rfd = "0.18"
 anyhow = { workspace = true }
 tokio = { workspace = true }
@@ -38,6 +39,7 @@ windows = { version = "0.62", features = [
 [dev-dependencies]
 # Drives the real window in tests: pointer moves, hover, drag and drop.
 i-slint-backend-testing = "=1.19.1"
+dlna = { path = "../crates/dlna" }
 
 [build-dependencies]
 slint-build = { workspace = true }

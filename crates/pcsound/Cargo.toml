@@ -1,0 +1,21 @@
+[package]
+name = "pcsound"
+description = "The computer's sound (what Windows plays) captured as stereo 16-bit PCM for a live stream"
+version.workspace = true
+edition.workspace = true
+license.workspace = true
+publish = false
+
+[dependencies]
+dlna = { path = "../dlna" }
+anyhow.workspace = true
+
+# WASAPI loopback capture (Linux: a PipeWire sink later).
+[target.'cfg(windows)'.dependencies]
+windows = { version = "0.62", features = [
+    "Win32_Foundation",
+    "Win32_Media_Audio",
+    "Win32_System_Com",
+    "Win32_System_Com_StructuredStorage",
+    "Win32_System_Variant",
+] }

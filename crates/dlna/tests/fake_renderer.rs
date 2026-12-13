@@ -166,3 +166,86 @@ async fn controls_a_renderer() {
     assert!(seen[0].1.contains("&lt;dc:title&gt;Titre&lt;/dc:title&gt;"));
     assert!(seen[3].1.contains("<Target>0:01:01</Target>"));
 }
+
+/// A source that counts up, once per frame (both channels the same).
+struct Ramp {
+    next: Mutex<i16>,
+    available: Mutex<usize>,
+}
+
+impl dlna::PcmSource for Ramp {
+    fn rate(&self) -> u32 {
+        48_000
+    }
+    fn take(&self, frames: usize, out: &mut Vec<i16>) {
+        let mut left = self.available.lock().unwrap();
+        let n = frames.min(*left);
+        *left -= n;
+        let mut v = self.next.lock().unwrap();
+        for _ in 0..n {
+            out.extend_from_slice(&[*v, *v]);
+            *v = v.wrapping_add(1);
+        }
+    }
+    fn reset(&self) {}
+}
+
+#[tokio::test]
+async fn streams_live_pcm_paced_and_padded() {
+    let server = FileServer::start("127.0.0.1".parse().unwrap())
+        .await
+        .unwrap();
+    // Only 100 frames of sound: the rest must be silence, never a stall.
+    let source = Arc::new(Ramp {
+        next: Mutex::new(1),
+        available: Mutex::new(100),
+    });
+    let url = server.serve_live(source);
+
+    let client = reqwest::Client::new();
+    let head = client.head(&url).send().await.unwrap();
+    assert_eq!(
+        head.headers()["content-type"],
+        "audio/L16;rate=48000;channels=2"
+    );
+    assert!(!head.headers().contains_key("content-length"));
+    assert!(
+        head.headers()["contentfeatures.dlna.org"]
+            .to_str()
+            .unwrap()
+            .starts_with("DLNA.ORG_OP=00")
+    );
+
+    let mut resp = client.get(&url).send().await.unwrap();
+    let started = std::time::Instant::now();
+    let mut body = Vec::new();
+    while started.elapsed() < std::time::Duration::from_millis(500) {
+        match tokio::time::timeout(std::time::Duration::from_millis(200), resp.chunk()).await {
+            Ok(Ok(Some(c))) => body.extend_from_slice(&c),
+            _ => break,
+        }
+    }
+    let frames = body.len() / 4;
+    // About real time plus the prebuffer (0.2 s): 0.7 s at 48 kHz, give or take.
+    assert!((20_000..50_000).contains(&frames), "{frames} frames");
+    let sample = |i: usize| i16::from_be_bytes([body[i * 2], body[i * 2 + 1]]);
+    // The prebuffer is silence, then the ramp (left = right), then silence again.
+    let first = (0..frames * 2)
+        .find(|&i| sample(i) != 0)
+        .expect("some sound");
+    assert_eq!(
+        (sample(first), sample(first + 1), sample(first + 2)),
+        (1, 1, 2)
+    );
+    assert_eq!(sample(first + 199), 100);
+    assert!((first + 200..frames * 2).all(|i| sample(i) == 0));
+
+    // Stopping the stream ends it for the listener, and the address goes away.
+    server.stop_live();
+    let rest = tokio::time::timeout(std::time::Duration::from_secs(2), async {
+        while let Ok(Some(_)) = resp.chunk().await {}
+    })
+    .await;
+    assert!(rest.is_ok(), "the stream ended");
+    assert_eq!(client.get(&url).send().await.unwrap().status(), 404);
+}

@@ -6,4 +6,6 @@ pub mod library;
 pub mod player;
 
 pub use library::{Album, Library, Track};
-pub use player::{PlayerCommand, PlayerConfig, PlayerHandle, PlayerState, Queue, Status};
+pub use player::{
+    LiveSource, PlayerCommand, PlayerConfig, PlayerHandle, PlayerState, Queue, Status,
+};

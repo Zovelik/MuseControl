@@ -168,6 +168,8 @@ export global Music {
     in property <string> position-text: "0:00";
     in property <string> duration-text: "0:00";
     in property <string> error;
+    // The computer's sound plays (or starts) on the receiver instead of the queue
+    in property <bool> live;
 
     callback choose-folder();
     callback forget-folders();
@@ -180,6 +182,8 @@ export global Music {
     callback add-album(int);
     callback add-track(int, int);
     callback toggle-pause();
+    // Starts or stops the computer's sound on the receiver
+    callback toggle-live();
     callback next();
     callback previous();
     callback seek(float);
