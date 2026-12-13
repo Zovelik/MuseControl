@@ -628,6 +628,26 @@ fn connect_callbacks(ui: &AppWindow, shared: &SharedRef) {
             send(&|_, zone| Some(Command::Mute { zone, on: None }))
         }
     });
+    // The receiver does not switch to NET by itself when DLNA starts playing.
+    amp.on_use_network_input({
+        let send = send.clone();
+        move || {
+            send(&|st, _| {
+                let net = st
+                    .caps
+                    .inputs
+                    .iter()
+                    .find(|i| i.name.eq_ignore_ascii_case("NET"))?;
+                let now = st.zone(Zone::MAIN)?.input_id.as_deref();
+                (now.map(str::to_ascii_lowercase) != Some(net.id.to_ascii_lowercase())).then(|| {
+                    Command::SelectInput {
+                        zone: Zone::MAIN,
+                        input_id: net.id.clone(),
+                    }
+                })
+            })
+        }
+    });
     amp.on_select_band({
         let send = send.clone();
         let shared = shared.clone();

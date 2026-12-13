@@ -589,9 +589,9 @@ fn rescan(ui: &AppWindow) {
 
 /// Sends a command and shows its outcome at once, marked as pending.
 fn send(c: PlayerCommand) {
-    with(|ctx| {
+    let starts = with(|ctx| {
         let Some(p) = ctx.player.clone() else {
-            return;
+            return false;
         };
         let (shown, status, live) = match &ctx.pending {
             Some(pe) => (
@@ -608,6 +608,7 @@ fn send(c: PlayerCommand) {
             ctx.seek = Some((0.0, Instant::now()));
         }
         ctx.error_before = ctx.last.error.clone();
+        let starts = target == Some(Status::Playing);
         ctx.pending = Some(Pending {
             queue,
             target,
@@ -615,8 +616,12 @@ fn send(c: PlayerCommand) {
             at: Instant::now(),
         });
         p.send(c);
+        starts
     });
     if let Some(ui) = UI.with(|u| u.borrow().upgrade()) {
+        if starts {
+            ui.global::<crate::Amp>().invoke_use_network_input();
+        }
         show_player(&ui);
     }
 }

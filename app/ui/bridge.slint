@@ -102,6 +102,8 @@ export global Amp {
     callback set-volume(int);
     callback step-volume(int);
     callback toggle-mute();
+    // The main zone listens to the network input (what DLNA plays), unless it already does
+    callback use-network-input();
     callback select-band(string);
     callback step-tuning(int);
     callback jump-tuning(int);

@@ -45,7 +45,7 @@ cargo run --release -p tx-rz50 -- --host 192.168.1.20
   play or add from an album's cover, drag albums and tracks into the queue,
   reorder the queue by dragging (or with its ↑ ↓ buttons).
 - Son du PC: everything the PC plays (Qobuz, a browser…) sent live to the
-  receiver, about 2 s late; from the music page's transport bar or the
+  receiver, about 2 s late, switching it to NET; from the music page's transport bar or the
   notification icon's menu. The receiver's volume sets the level.
 - Windows: an icon in the notification area (show/hide, mute, the PC's sound, quit);
   closing the window hides it. Shortcuts that work in every application:
