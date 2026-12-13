@@ -7,6 +7,7 @@
 #![cfg_attr(not(debug_assertions), windows_subsystem = "windows")]
 
 mod config;
+mod desktop;
 mod intent;
 mod music_ui;
 #[cfg(windows)]
@@ -70,6 +71,11 @@ fn main() -> Result<()> {
     let cfg = config::Config::load();
     args.host = args.host.or(cfg.host);
     let ui = AppWindow::new()?;
+    // Started again (the icon clicked while it runs, even minimized or in the
+    // notification area): the running window comes to the front instead.
+    if !desktop::single_instance(&ui) {
+        return Ok(());
+    }
     let shared: SharedRef = Arc::default();
 
     connect_callbacks(&ui, &shared);
@@ -93,6 +99,9 @@ fn main() -> Result<()> {
                     refresh(&ui, &shared);
                 }
                 music_ui::tick(&ui);
+                // The window exists once shown: then the taskbar preview gets its buttons.
+                desktop::install(&ui);
+                desktop::tick(&ui);
                 // The content's limits must stay put (docs/UI-GUIDELINES.md, rule 3):
                 // a change is logged so it can be traced to what was shown.
                 let limits = (ui.get_content_min_width(), ui.get_content_min_height());

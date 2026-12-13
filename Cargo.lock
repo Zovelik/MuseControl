@@ -5543,6 +5543,7 @@ dependencies = [
  "tokio",
  "toml",
  "tray-icon",
+ "windows",
 ]
 
 [[package]]
