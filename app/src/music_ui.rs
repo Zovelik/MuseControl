@@ -606,7 +606,22 @@ fn show_titles(ui: &AppWindow) {
         (rows, ctx.titles.len(), ctx.sort, ctx.descending, sel)
     });
     music.set_title_count(count as i32);
-    music.set_title_rows(ModelRc::new(VecModel::from(rows)));
+    // The rows change in place when the same rows stay shown: recreating them (a new
+    // model) would lose the press in progress, and a double click with it.
+    let old = music.get_title_rows();
+    match old.as_any().downcast_ref::<VecModel<TitleRow>>() {
+        Some(model)
+            if model.row_count() == rows.len()
+                && rows.first().map(|r| r.row) == model.row_data(0).map(|r| r.row) =>
+        {
+            for (i, r) in rows.into_iter().enumerate() {
+                if model.row_data(i).as_ref() != Some(&r) {
+                    model.set_row_data(i, r);
+                }
+            }
+        }
+        _ => music.set_title_rows(ModelRc::new(VecModel::from(rows))),
+    }
     music.set_sort_column(sort.index());
     music.set_sort_descending(desc);
     music.set_selection_text(sel.into());

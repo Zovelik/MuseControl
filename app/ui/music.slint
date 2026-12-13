@@ -244,7 +244,9 @@ component TrackRow inherits Rectangle {
         drag-finished(a) => { Music.drag = ""; }
         ta := TouchArea {
             mouse-cursor: pointer;
-            clicked => { root.play(); }
+            // A double click plays from this track, like in the Titres list; a single
+            // click does nothing, so a double click never sends it twice.
+            double-clicked => { root.play(); }
             // One font for the whole row so every text shares one centre: the display
             // font's line box sits differently (docs/UI-GUIDELINES.md, rule 2).
             HorizontalLayout {
@@ -780,7 +782,7 @@ component QueueRow inherits Rectangle {
         drag-finished(a) => { Music.drag = ""; }
         qta := TouchArea {
             mouse-cursor: pointer;
-            clicked => { Music.jump(root.index); }
+            double-clicked => { Music.jump(root.index); }
             HorizontalLayout {
                 padding-left: 8px;
                 padding-right: 2px;
