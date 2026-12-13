@@ -63,6 +63,8 @@ struct Shared {
     volume_tx: Option<watch::Sender<Option<(Zone, u16)>>>,
     /// Latest bass and treble targets, sent the same way.
     tone_tx: [Option<watch::Sender<Option<i8>>>; 2],
+    /// Latest FM frequency (kHz) the dial was dragged to, sent the same way.
+    tune_tx: Option<watch::Sender<Option<u32>>>,
     /// Listening modes the receiver refused, by incoming sound ([`view::signal_key`]).
     refused: HashMap<String, HashSet<String>>,
     /// The inputs shown for the selected zone.
@@ -74,6 +76,8 @@ struct Shared {
 
 /// Shortest time between two volume commands: the knob's targets in between are dropped.
 const VOLUME_SEND_EVERY: Duration = Duration::from_millis(100);
+/// While the FM dial is dragged: the receiver retunes, so fewer steps are sent.
+const TUNE_SEND_EVERY: Duration = Duration::from_millis(150);
 
 type SharedRef = Arc<Mutex<Shared>>;
 
@@ -216,6 +220,7 @@ async fn run_receiver(
         s.amp = None;
         s.volume_tx = None;
         s.tone_tx = [None, None];
+        s.tune_tx = None;
         s.state = AmpState::default();
         s.lists = None;
         s.inputs_shown = None;
@@ -236,6 +241,7 @@ fn connect(
     let (volume_tx, volume_rx) = watch::channel(None);
     let (bass_tx, bass_rx) = watch::channel(None);
     let (treble_tx, treble_rx) = watch::channel(None);
+    let (tune_tx, tune_rx) = watch::channel(None);
     let tasks = vec![
         tokio::spawn(send_volume(amp.clone(), volume_rx)),
         tokio::spawn(send_tone(amp.clone(), bass_rx, |v| Command::SetTone {
@@ -246,6 +252,7 @@ fn connect(
             bass: None,
             treble: Some(v),
         })),
+        tokio::spawn(send_tune(amp.clone(), tune_rx)),
         tokio::spawn(log_events(amp.events(), shared.clone())),
     ];
     let mut s = shared.lock().unwrap();
@@ -253,6 +260,7 @@ fn connect(
     s.host = addr.ip().to_string();
     s.volume_tx = Some(volume_tx);
     s.tone_tx = [Some(bass_tx), Some(treble_tx)];
+    s.tune_tx = Some(tune_tx);
     tasks
 }
 
@@ -281,6 +289,18 @@ async fn send_tone(
             let _ = amp.send(make(v));
         }
         tokio::time::sleep(VOLUME_SEND_EVERY).await;
+    }
+}
+
+/// Sends the latest frequency the FM dial was dragged to, at most once every
+/// [`TUNE_SEND_EVERY`]; the last one always is.
+async fn send_tune(amp: AmpHandle, mut rx: watch::Receiver<Option<u32>>) {
+    while rx.changed().await.is_ok() {
+        let target = *rx.borrow_and_update();
+        if let Some(freq_khz) = target {
+            let _ = amp.send(Command::Tune { freq_khz });
+        }
+        tokio::time::sleep(TUNE_SEND_EVERY).await;
     }
 }
 
@@ -656,6 +676,14 @@ fn change_setting(
 }
 
 /// A tuner step waits for the frequency or the station to change.
+/// The frequency at `frac` along a dial from `lo` to `hi` kHz, on the band's step.
+fn dial_khz(frac: f32, lo: u32, hi: u32, step: u32) -> u32 {
+    let step = step.max(1);
+    let f = lo as f64 + f64::from(frac.clamp(0.0, 1.0)) * f64::from(hi - lo);
+    let n = ((f - lo as f64) / step as f64).round() as u32;
+    (lo + n * step).min(hi)
+}
+
 fn press_tuning(ui: &slint::Weak<AppWindow>, shared: &SharedRef) {
     if let Some(u) = ui.upgrade() {
         let a = u.global::<Amp>();
@@ -952,6 +980,40 @@ fn connect_callbacks(ui: &AppWindow, shared: &SharedRef) {
             })
         }
     });
+    // The FM dial dragged to `frac` (0 to 1 along the scale): the frequency under it,
+    // on the band's step, shown at once and sent at a limited rate.
+    amp.on_tune_drag({
+        let shared = shared.clone();
+        let ui = ui.as_weak();
+        move |frac, done| {
+            let Some(u) = ui.upgrade() else { return };
+            let khz = {
+                let s = shared.lock().unwrap();
+                let Some(fm) = s
+                    .state
+                    .caps
+                    .tuner
+                    .as_ref()
+                    .and_then(|t| t.band(amp::BandKind::Fm))
+                else {
+                    return;
+                };
+                let Some((lo, hi)) = fm.range_khz else { return };
+                dial_khz(frac, lo, hi, fm.step_khz)
+            };
+            u.global::<Amp>()
+                .set_drag_frequency(format!("{:.2}", khz as f64 / 1000.0).into());
+            // The last position is sent in any case; the same one is not sent twice.
+            let _ = done;
+            if let Some(tx) = &shared.lock().unwrap().tune_tx {
+                tx.send_if_modified(|v| {
+                    let new = *v != Some(khz);
+                    *v = Some(khz);
+                    new
+                });
+            }
+        }
+    });
     amp.on_select_preset({
         let send = send.clone();
         let shared = shared.clone();
@@ -1074,4 +1136,18 @@ fn change_volume(
         }
     }
     refresh(&ui, shared);
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn the_dial_snaps_to_the_step() {
+        assert_eq!(dial_khz(0.0, 87_500, 108_000, 50), 87_500);
+        assert_eq!(dial_khz(1.0, 87_500, 108_000, 50), 108_000);
+        assert_eq!(dial_khz(0.5, 87_500, 108_000, 50), 97_750);
+        assert_eq!(dial_khz(0.4512, 87_500, 108_000, 50), 96_750);
+        assert_eq!(dial_khz(2.0, 87_500, 108_000, 100), 108_000);
+    }
 }

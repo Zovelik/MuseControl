@@ -188,6 +188,10 @@ export global Amp {
     callback modes-filter-changed();
     callback step-tuning(int);
     callback jump-tuning(int);
+    // The FM dial dragged: where along it (0 to 1), and whether the drag ended
+    callback tune-drag(float, bool);
+    // The frequency under the dial while it is dragged ("97.05")
+    in property <string> drag-frequency;
     callback select-preset(int);
     callback select-mode(string);
     // 0 bass, 1 treble

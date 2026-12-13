@@ -79,6 +79,26 @@ export component TunerPage inherits VerticalLayout {
         root.confirm-slot = 0;
     }
     property <bool> fm: Amp.band == "FM";
+    // The FM dial while dragged: where the pointer holds it (0 to 1).
+    property <bool> dragging;
+    property <float> drag-at;
+    // Released: the dragged frequency stays shown (dimmed) until the receiver has it.
+    property <bool> settling;
+    property <bool> show-drag: root.dragging || (root.settling && Amp.frequency != Amp.drag-frequency);
+    // A DAB station change takes the receiver a few seconds: the display says so, its
+    // dots counting, until the new station's name comes.
+    property <bool> searching: Amp.band == "DAB" && Amp.tuning-pending;
+    property <int> dots: 1;
+    Timer {
+        interval: 400ms;
+        running: root.searching;
+        triggered => { root.dots = Math.mod(root.dots, 3) + 1; }
+    }
+    Timer {
+        interval: 1500ms;
+        running: root.settling;
+        triggered => { root.settling = false; }
+    }
     property <bool> standby: Amp.power == 0;
     spacing: 20px;
 
@@ -103,9 +123,9 @@ export component TunerPage inherits VerticalLayout {
                     }
                     // Dimmed while a tuning step waits for the receiver.
                     VfdText {
-                        text: root.standby || !root.on-tuner ? "- - -" : root.fm ? Amp.frequency + " MHz" : Amp.station != "" ? Amp.station : "DAB";
+                        text: root.standby || !root.on-tuner ? "- - -" : root.fm ? (root.show-drag ? Amp.drag-frequency : Amp.frequency) + " MHz" : root.searching ? (root.dots == 1 ? "RECHERCHE.  " : root.dots == 2 ? "RECHERCHE.. " : "RECHERCHE...") : Amp.station != "" ? Amp.station : "DAB";
                         font-size: 64px;
-                        opacity: Amp.tuning-pending || Amp.band-pending ? 0.55 : 1;
+                        opacity: (Amp.tuning-pending && !root.searching) || Amp.band-pending || (root.show-drag && !root.dragging) ? 0.55 : 1;
                         animate opacity { duration: 150ms; }
                     }
                 }
@@ -130,8 +150,8 @@ export component TunerPage inherits VerticalLayout {
                     }
                 }
             }
-            // FM scale
-            Rectangle {
+            // FM scale: drag along it (or anywhere on the display) to tune.
+            scale := Rectangle {
                 height: 34px;
                 visible: root.fm && root.on-tuner;
                 for i in 41: Rectangle {
@@ -150,8 +170,8 @@ export component TunerPage inherits VerticalLayout {
                     font-size: 12px;
                     color: #3fa39e;
                 }
-                if Amp.needle >= 0: Rectangle {
-                    x: parent.width * Amp.needle - 1px;
+                if Amp.needle >= 0 || root.show-drag: Rectangle {
+                    x: parent.width * (root.show-drag ? root.drag-at : Amp.needle) - 1px;
                     y: -4px;
                     width: 2px;
                     height: 22px;
@@ -161,10 +181,51 @@ export component TunerPage inherits VerticalLayout {
                 }
             }
         }
-        TouchArea {
+        dial := TouchArea {
+            property <bool> can-tune: root.fm && root.on-tuner && !root.standby;
+            mouse-cursor: self.can-tune ? ew-resize : default;
+            function at() -> float {
+                return Math.clamp((self.absolute-position.x + self.mouse-x - scale.absolute-position.x) / scale.width, 0, 1);
+            }
+            pointer-event(e) => {
+                if !self.can-tune || e.button != PointerEventButton.left { return; }
+                if e.kind == PointerEventKind.down {
+                    keys.focus();
+                    root.dragging = true;
+                    root.drag-at = self.at();
+                    Amp.tune-drag(root.drag-at, false);
+                } else if e.kind == PointerEventKind.up && root.dragging {
+                    root.drag-at = self.at();
+                    Amp.tune-drag(root.drag-at, true);
+                    root.dragging = false;
+                    root.settling = true;
+                }
+            }
+            moved => {
+                if root.dragging {
+                    root.drag-at = self.at();
+                    Amp.tune-drag(root.drag-at, false);
+                }
+            }
             scroll-event(e) => {
                 if !root.fm || !root.on-tuner { return reject; }
                 if e.delta-y > 0 { Amp.step-tuning(1); } else if e.delta-y < 0 { Amp.step-tuning(-1); }
+                accept
+            }
+        }
+        // Once the display was clicked, the arrows step the tuning.
+        keys := FocusScope {
+            width: 0px;
+            height: 0px;
+            key-pressed(e) => {
+                if !root.on-tuner || root.standby { return reject; }
+                if e.text == Key.RightArrow || e.text == Key.UpArrow {
+                    Amp.step-tuning(1);
+                } else if e.text == Key.LeftArrow || e.text == Key.DownArrow {
+                    Amp.step-tuning(-1);
+                } else {
+                    return reject;
+                }
                 accept
             }
         }
