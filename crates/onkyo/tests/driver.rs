@@ -171,6 +171,48 @@ async fn a_receiver_that_never_answers_is_not_an_eviction() {
 }
 
 #[tokio::test]
+async fn stops_reconnecting_when_the_receiver_keeps_closing() {
+    // Answers, then closes each connection shortly after (as when another client keeps
+    // taking the receiver). The driver must not reconnect without end.
+    use std::sync::atomic::{AtomicU32, Ordering};
+    use tokio::io::AsyncWriteExt;
+    let listener = tokio::net::TcpListener::bind("127.0.0.1:0").await.unwrap();
+    let addr = listener.local_addr().unwrap();
+    let accepted = std::sync::Arc::new(AtomicU32::new(0));
+    let count = accepted.clone();
+    tokio::spawn(async move {
+        while let Ok((mut sock, _)) = listener.accept().await {
+            count.fetch_add(1, Ordering::SeqCst);
+            tokio::spawn(async move {
+                let _ = sock
+                    .write_all(&eiscp::Message::new("PWR", "00").encode())
+                    .await;
+                tokio::time::sleep(Duration::from_millis(50)).await;
+            });
+        }
+    });
+    let mut cfg = Config::new(addr);
+    cfg.max_backoff = Duration::from_millis(100);
+    let amp = onkyo::spawn(cfg);
+    amp.wait_for(Duration::from_secs(10), |s| s.link == Link::Evicted)
+        .await
+        .expect("gave up after a few short sessions");
+    let n = accepted.load(Ordering::SeqCst);
+    assert!(n <= 4, "{n} connections");
+    tokio::time::sleep(Duration::from_millis(500)).await;
+    assert_eq!(
+        accepted.load(Ordering::SeqCst),
+        n,
+        "no more attempts on its own"
+    );
+
+    // A command from the user tries again.
+    amp.send(Command::Reconnect).unwrap();
+    tokio::time::sleep(Duration::from_millis(300)).await;
+    assert!(accepted.load(Ordering::SeqCst) > n);
+}
+
+#[tokio::test]
 async fn reconnects_after_the_receiver_restarts() {
     // Nothing listens yet: the driver keeps retrying.
     let probe = std::net::TcpListener::bind("127.0.0.1:0").unwrap();

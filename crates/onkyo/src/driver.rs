@@ -20,6 +20,9 @@ pub struct Config {
     pub connect_timeout: Duration,
     /// Longest wait between two reconnection attempts.
     pub max_backoff: Duration,
+    /// A session shorter than this does not reset the wait between attempts, and
+    /// several in a row closed by the receiver count as another client fighting for it.
+    pub stable: Duration,
 }
 
 impl Config {
@@ -30,6 +33,7 @@ impl Config {
             reply_timeout: Duration::from_secs(3),
             connect_timeout: Duration::from_secs(3),
             max_backoff: Duration::from_secs(30),
+            stable: Duration::from_secs(30),
         }
     }
 }
@@ -40,6 +44,12 @@ pub fn spawn(config: Config) -> AmpHandle {
     tokio::spawn(Driver::new(config, backend).run());
     handle
 }
+
+/// Short sessions in a row, each answered then closed by the receiver, after which the
+/// driver stops reconnecting on its own: another client keeps taking the receiver, and
+/// taking it back each time would make both reconnect without end (which once left the
+/// receiver's network module unresponsive).
+const MAX_SHORT_SESSIONS: u32 = 3;
 
 /// Most commands kept while disconnected; older ones are dropped.
 const MAX_PENDING: usize = 32;
@@ -59,6 +69,8 @@ struct Driver {
     be: AmpBackend,
     st: AmpState,
     pending: VecDeque<Command>,
+    /// The current session got at least one answer.
+    answered: bool,
 }
 
 impl Driver {
@@ -70,6 +82,7 @@ impl Driver {
             be,
             st,
             pending: VecDeque::new(),
+            answered: false,
         }
     }
 
@@ -100,15 +113,30 @@ impl Driver {
 
     async fn run(mut self) {
         let mut backoff = Duration::from_secs(1);
+        let mut short_sessions = 0;
         loop {
             self.set_link(Link::Connecting);
-            let end = match Connection::connect(self.cfg.addr, self.cfg.connect_timeout).await {
+            let mut end = match Connection::connect(self.cfg.addr, self.cfg.connect_timeout).await {
                 Ok(conn) => {
-                    backoff = Duration::from_secs(1);
-                    self.session(conn).await
+                    let started = Instant::now();
+                    let end = self.session(conn).await;
+                    if started.elapsed() >= self.cfg.stable {
+                        backoff = Duration::from_secs(1);
+                        short_sessions = 0;
+                    } else if self.answered && matches!(end, End::Lost(_)) {
+                        short_sessions += 1;
+                    }
+                    end
                 }
                 Err(e) => End::Lost(e.to_string()),
             };
+            if let End::Lost(reason) = &end {
+                self.warn(format!("connection lost: {reason}"));
+                if short_sessions >= MAX_SHORT_SESSIONS {
+                    short_sessions = 0;
+                    end = End::Evicted;
+                }
+            }
             match end {
                 End::Exit => return,
                 End::Reconnect => continue,
@@ -142,6 +170,7 @@ impl Driver {
                         Some(Command::Reconnect) => {}
                         Some(c) => self.queue(c),
                     }
+                    backoff = Duration::from_secs(1);
                 }
             }
         }
@@ -181,7 +210,7 @@ impl Driver {
         let mut last_rx = Instant::now();
         // An unanswered query means eviction only if the receiver answered here before:
         // a receiver that never answers is stuck, not taken by another application.
-        let mut answered = false;
+        self.answered = false;
         let mut ping_sent: Option<Instant> = None;
         let tick_every =
             (self.cfg.reply_timeout.min(self.cfg.keepalive) / 4).max(Duration::from_millis(20));
@@ -192,7 +221,7 @@ impl Driver {
                 incoming = conn.recv() => match incoming {
                     Some(Incoming::Message(m)) => {
                         last_rx = Instant::now();
-                        answered = true;
+                        self.answered = true;
                         ping_sent = None;
                         let _ = self.be.events.send(Event::Received(m.to_iscp()));
                         if codec::apply(&m, &mut self.st) {
@@ -223,7 +252,7 @@ impl Driver {
                 _ = tick.tick() => {
                     match ping_sent {
                         Some(t) if t.elapsed() >= self.cfg.reply_timeout => {
-                            return if answered { End::Evicted } else { End::NoAnswer };
+                            return if self.answered { End::Evicted } else { End::NoAnswer };
                         }
                         None if last_rx.elapsed() >= self.cfg.keepalive => {
                             ping_sent = Some(Instant::now());
