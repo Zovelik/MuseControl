@@ -8,9 +8,9 @@ Rust, with a [Slint](https://slint.dev) user interface.
 
 ## Status
 
-Version 0.1.0, the first release: tuner, music of the PC (by album, artist,
-genre or track), the PC's own sound, inputs and zones, listening modes and the
-receiver's settings. See `CHANGELOG.md`.
+Version 0.2.0: tuner, music of the PC (by album, artist, genre or track), the
+PC's own sound, inputs and zones, listening modes and the receiver's settings,
+in French or English. See `CHANGELOG.md`.
 
 ## Install
 

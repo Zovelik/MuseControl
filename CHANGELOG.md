@@ -1,6 +1,6 @@
 # Changelog
 
-## Unreleased
+## 0.2.0 (2026-12-13)
 
 - English interface: French or English, chosen from the system's language at the
   first start, then in Réglages > Langue (applied at once).
