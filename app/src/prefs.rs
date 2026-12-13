@@ -195,7 +195,7 @@ pub fn setup(ui: &AppWindow, cfg: &Config, host_tx: watch::Sender<Option<IpAddr>
 }
 
 /// Opens Explorer on the file's folder, the file selected.
-fn show_in_folder(path: &std::path::Path) {
+pub fn show_in_folder(path: &std::path::Path) {
     #[cfg(windows)]
     {
         let _ = std::process::Command::new("explorer.exe")

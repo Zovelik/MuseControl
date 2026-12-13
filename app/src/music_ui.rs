@@ -17,7 +17,7 @@ use slint::{ComponentHandle, Model, ModelRc, SharedString, VecModel};
 
 use crate::browse_nav::{History, Place, Selection, TypeAhead, View};
 use crate::config::Config;
-use crate::{AlbumItem, AppWindow, GroupItem, Music, QueueItem, TitleRow, TrackItem};
+use crate::{AlbumItem, AppWindow, GroupItem, MenuEntry, Music, QueueItem, TitleRow, TrackItem};
 
 /// How long the seek bar shows the asked position while the receiver catches up.
 const SEEK_HOLD: Duration = Duration::from_secs(2);
@@ -250,6 +250,17 @@ struct Ctx {
     /// The player's error before the pending command: a new one ends the wait.
     error_before: Option<String>,
     folders: Vec<PathBuf>,
+    /// What the right-click menu acts on.
+    menu_for: MenuFor,
+}
+
+#[derive(Default, Clone)]
+enum MenuFor {
+    #[default]
+    Nothing,
+    /// Tracks (indexes in `lib.tracks`), and the album they come from when it is one.
+    Tracks(Vec<usize>, Option<usize>),
+    Queued(usize),
 }
 
 thread_local! {
@@ -1083,6 +1094,216 @@ fn album_tracks(pos: i32) -> Vec<Track> {
     })
 }
 
+// Drawn icons of the right-click menu (24-unit boxes, stroked).
+mod menu_icon {
+    pub const PLAY: &str = "M 6 4 L 19 12 L 6 20 Z";
+    pub const NEXT: &str = "M 3 5 L 11 10 L 3 15 Z M 14 6 L 21 6 M 14 12 L 21 12 M 3 19 L 21 19";
+    pub const ADD: &str = "M 12 5 L 12 19 M 5 12 L 19 12";
+    pub const ALBUM: &str =
+        "M 12 3 A 9 9 0 1 0 12 21 A 9 9 0 1 0 12 3 M 12 10 A 2 2 0 1 0 12 14 A 2 2 0 1 0 12 10";
+    pub const ARTIST: &str =
+        "M 12 4 A 4 4 0 1 0 12 12 A 4 4 0 1 0 12 4 M 4 21 Q 4 14 12 14 Q 20 14 20 21";
+    pub const FOLDER: &str = "M 3 6 L 9 6 L 11 8 L 21 8 L 21 19 L 3 19 Z";
+    pub const REMOVE: &str = "M 7 7 L 17 17 M 17 7 L 7 17";
+    pub const TOP: &str = "M 5 4 L 19 4 M 12 20 L 12 8 M 7 13 L 12 8 L 17 13";
+    pub const END: &str = "M 5 20 L 19 20 M 12 4 L 12 16 M 7 11 L 12 16 L 17 11";
+}
+
+fn entry(label: &str, icon: &str, action: &str, separator: bool) -> MenuEntry {
+    MenuEntry {
+        label: label.into(),
+        icon: icon.into(),
+        action: action.into(),
+        separator,
+    }
+}
+
+/// Opens the right-click menu for a track of the list (`title`, by row), a track of the
+/// album shown (`track`), an album (`album`, by place) or a queued track (`queue`).
+fn open_menu(ui: &AppWindow, kind: &str, id: i32, sub: i32) {
+    let id = id.max(0) as usize;
+    let target = with(|ctx| match kind {
+        "title" => {
+            let Some(&t) = ctx.titles.get(id) else {
+                return MenuFor::Nothing;
+            };
+            let ids = if ctx.selection.tracks.len() > 1 && ctx.selection.tracks.contains(&t) {
+                ctx.selection.in_order(&ctx.titles)
+            } else {
+                vec![t]
+            };
+            MenuFor::Tracks(ids, None)
+        }
+        "track" | "album" => {
+            let Some(&a) = ctx.visible.get(id) else {
+                return MenuFor::Nothing;
+            };
+            let tracks = &ctx.lib.albums[a].tracks;
+            if kind == "track" {
+                tracks
+                    .get(sub.max(0) as usize)
+                    .map_or(MenuFor::Nothing, |&t| MenuFor::Tracks(vec![t], None))
+            } else {
+                MenuFor::Tracks(tracks.clone(), Some(a))
+            }
+        }
+        "queue" => MenuFor::Queued(id),
+        _ => MenuFor::Nothing,
+    });
+    let in_album = kind == "track";
+    let entries = match &target {
+        MenuFor::Nothing => return,
+        MenuFor::Tracks(ids, album) => {
+            let n = ids.len();
+            let (play, next, add) = if album.is_some() {
+                (
+                    "Lire l'album".to_owned(),
+                    "Lire l'album ensuite".to_owned(),
+                    "Ajouter l'album à la file".to_owned(),
+                )
+            } else if n > 1 {
+                (
+                    format!("Lire les {n} titres"),
+                    format!("Lire les {n} titres ensuite"),
+                    format!("Ajouter les {n} titres à la file"),
+                )
+            } else {
+                (
+                    "Lire maintenant".to_owned(),
+                    "Lire ensuite".to_owned(),
+                    "Ajouter à la file".to_owned(),
+                )
+            };
+            let mut v = vec![
+                entry(&play, menu_icon::PLAY, "play", false),
+                entry(&next, menu_icon::NEXT, "next", false),
+                entry(&add, menu_icon::ADD, "add", false),
+            ];
+            if album.is_some() {
+                v.push(entry("Ouvrir l'album", menu_icon::ALBUM, "album", true));
+            } else if !in_album {
+                v.push(entry("Aller à l'album", menu_icon::ALBUM, "album", true));
+            }
+            v.push(entry(
+                "Aller à l'artiste",
+                menu_icon::ARTIST,
+                "artist",
+                in_album,
+            ));
+            v.push(entry(
+                "Afficher dans l'Explorateur",
+                menu_icon::FOLDER,
+                "reveal",
+                false,
+            ));
+            v
+        }
+        MenuFor::Queued(_) => vec![
+            entry("Lire maintenant", menu_icon::PLAY, "play", false),
+            entry("Retirer de la file", menu_icon::REMOVE, "remove", false),
+            entry("Monter en tête", menu_icon::TOP, "top", true),
+            entry("Descendre à la fin", menu_icon::END, "end", false),
+        ],
+    };
+    with(|ctx| ctx.menu_for = target);
+    let music = ui.global::<Music>();
+    music.set_menu(ModelRc::new(VecModel::from(entries)));
+    music.set_menu_open(true);
+}
+
+/// The album of a track, as an index in `lib.albums`.
+fn album_of(ctx: &Ctx, track: usize) -> Option<usize> {
+    ctx.lib
+        .albums
+        .iter()
+        .position(|a| a.tracks.contains(&track))
+}
+
+/// Shows an album in detail, from the album grid, whatever the view and search were.
+fn go_to_album(ui: &AppWindow, album: usize) {
+    ui.global::<Music>().set_query("".into());
+    with(|ctx| {
+        ctx.view = View::Albums;
+        ctx.open = None;
+    });
+    refresh(ui);
+    with(|ctx| ctx.open = Some(album).filter(|a| ctx.visible.contains(a)));
+    Config::update(|c| c.music_view = View::Albums.key().to_owned());
+    show_album(ui);
+    visited();
+}
+
+/// Shows the artist of an album in the Artistes view.
+fn go_to_artist(ui: &AppWindow, album: usize) {
+    ui.global::<Music>().set_query("".into());
+    with(|ctx| {
+        ctx.view = View::Artists;
+        ctx.open = None;
+        ctx.groups = ctx.lib.artists(&ctx.lib.search(""));
+        ctx.group = ctx
+            .groups
+            .iter()
+            .find(|g| g.albums.contains(&album))
+            .map(|g| g.name.clone());
+    });
+    Config::update(|c| c.music_view = View::Artists.key().to_owned());
+    refresh(ui);
+    if let Some(g) = with(|ctx| chosen(&ctx.groups, &ctx.group)) {
+        scroll_to(ui, 0, g);
+    }
+    visited();
+}
+
+fn menu_pick(ui: &AppWindow, action: &str) {
+    let target = with(|ctx| std::mem::take(&mut ctx.menu_for));
+    match target {
+        MenuFor::Nothing => {}
+        MenuFor::Queued(i) => match action {
+            "play" => send(PlayerCommand::Jump(i)),
+            "remove" => send(PlayerCommand::Remove(i)),
+            "top" => send(PlayerCommand::Move { from: i, to: 0 }),
+            "end" => {
+                let len = with(|ctx| ctx.last.queue.tracks.len());
+                send(PlayerCommand::Move { from: i, to: len });
+            }
+            _ => {}
+        },
+        MenuFor::Tracks(ids, album) => {
+            let Some(&first) = ids.first() else { return };
+            match action {
+                "play" => send(PlayerCommand::PlayNow(tracks_of(&ids))),
+                "next" => {
+                    let at = with(|ctx| {
+                        let q = &ctx.last.queue;
+                        q.current.map_or(q.tracks.len(), |c| c + 1)
+                    });
+                    send(PlayerCommand::Insert {
+                        at,
+                        tracks: tracks_of(&ids),
+                    });
+                }
+                "add" => send(PlayerCommand::Add(tracks_of(&ids))),
+                "album" | "artist" => {
+                    let Some(a) = album.or_else(|| with(|ctx| album_of(ctx, first))) else {
+                        return;
+                    };
+                    if action == "album" {
+                        go_to_album(ui, a);
+                    } else {
+                        go_to_artist(ui, a);
+                    }
+                }
+                "reveal" => {
+                    if let Some(t) = tracks_of(&[first]).first() {
+                        crate::prefs::show_in_folder(&t.path);
+                    }
+                }
+                _ => {}
+            }
+        }
+    }
+}
+
 /// Shows the saved library at once, then reads the folders again in the background.
 pub fn setup(ui: &AppWindow, cfg: &Config) {
     UI.with(|u| *u.borrow_mut() = ui.as_weak());
@@ -1262,6 +1483,22 @@ pub fn setup(ui: &AppWindow, cfg: &Config) {
         })
     });
     music.on_clear_queue(|| send(PlayerCommand::Clear));
+    music.on_context({
+        let weak = ui.as_weak();
+        move |kind, id, sub| {
+            if let Some(ui) = weak.upgrade() {
+                open_menu(&ui, &kind, id, sub);
+            }
+        }
+    });
+    music.on_menu_pick({
+        let weak = ui.as_weak();
+        move |action| {
+            if let Some(ui) = weak.upgrade() {
+                menu_pick(&ui, &action);
+            }
+        }
+    });
     music.on_show_view({
         let weak = ui.as_weak();
         move |v| {

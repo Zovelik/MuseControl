@@ -241,7 +241,24 @@ export struct QueueItem {
     current: bool,
 }
 
+// A line of the right-click menu; `separator` draws a rule above it.
+export struct MenuEntry {
+    label: string,
+    icon: string,
+    action: string,
+    separator: bool,
+}
+
 export global Music {
+    // The right-click menu: its lines, and where it opens (window coordinates)
+    in property <[MenuEntry]> menu: [];
+    in-out property <bool> menu-open;
+    in-out property <length> menu-x;
+    in-out property <length> menu-y;
+    // Right click on: "title" (row of the list), "track" (track `sub` of album `id`),
+    // "album", "queue"
+    callback context(string, int, int);
+    callback menu-pick(string);
     // No music folder chosen yet
     in property <bool> no-folder: true;
     in property <string> folders-text;

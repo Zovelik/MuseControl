@@ -1,4 +1,4 @@
-// Main window: header (link, zones, volume, power), side menu, current screen, status line.
+﻿// Main window: header (link, zones, volume, power), side menu, current screen, status line.
 
 import { AboutSlint } from "std-widgets.slint";
 import { Theme } from "theme.slint";
@@ -6,7 +6,7 @@ import { Amp } from "bridge.slint";
 import { HiFiButton, Led, Knob, NavItem, SubNavItem, Icons } from "widgets.slint";
 import { TunerPage } from "tuner.slint";
 import { ModesPage } from "modes.slint";
-import { MusicPage } from "music.slint";
+import { MusicPage, ContextMenu } from "music.slint";
 import { SourcesPage } from "sources.slint";
 import { SettingsPage } from "settings.slint";
 import { Music, Prefs } from "bridge.slint";
@@ -15,19 +15,22 @@ export { Amp, Music, Prefs }
 
 component Header inherits Rectangle {
     background: Theme.header;
+    // The knob (52 px) and the padding above and below it.
+    height: 80px;
     property <bool> on: Amp.power == 1;
+    property <length> pad: 20px;
 
     Rectangle { y: parent.height - 1px; height: 1px; background: Theme.groove; }
 
+    // Left: the receiver and the link. Right: volume and power. The zones sit at the
+    // middle of the window, whatever room the two sides take (UI-GUIDELINES rule 2:
+    // one axis for all of them).
     HorizontalLayout {
-        padding-left: 20px;
-        padding-right: 20px;
-        padding-top: 14px;
-        padding-bottom: 14px;
+        x: root.pad;
+        width: self.preferred-width;
+        height: root.height;
         spacing: 20px;
-        // One axis for the title, the zones, the knob and the buttons (UI-GUIDELINES rule 2).
         cross-axis-alignment: center;
-
         HorizontalLayout {
             spacing: 10px;
             cross-axis-alignment: center;
@@ -59,37 +62,45 @@ component Header inherits Rectangle {
             }
             Text {
                 text: Amp.link-text;
-                width: 200px;
+                width: 170px;
                 font-size: 13px;
                 color: #a7acb2;
                 vertical-alignment: center;
                 overflow: elide;
             }
         }
+    }
 
-        Rectangle { horizontal-stretch: 1; }
-
-        HorizontalLayout {
-            spacing: 6px;
-            cross-axis-alignment: center;
-            // Each zone with a lamp: lit while the zone is on.
-            for z[i] in Amp.zones: HiFiButton {
-                property <int> on: i < Amp.zone-powers.length ? Amp.zone-powers[i] : -1;
-                text: z.name;
-                active: Amp.zone == z.number;
-                accessible-name: "Zone " + z.name + (self.on == 1 ? ", allumée" : self.on == 0 ? ", en veille" : "");
-                clicked => { Amp.select-zone(z.number); }
-                Led {
-                    x: parent.width - 11px;
-                    y: 5px;
-                    width: 6px;
-                    height: 6px;
-                    lit: Theme.led-ok;
-                    on: parent.on == 1;
-                }
+    zones := HorizontalLayout {
+        x: (root.width - self.preferred-width) / 2;
+        width: self.preferred-width;
+        height: root.height;
+        cross-axis-alignment: center;
+        spacing: 6px;
+        // Each zone with a lamp: lit while the zone is on.
+        for z[i] in Amp.zones: HiFiButton {
+            property <int> on: i < Amp.zone-powers.length ? Amp.zone-powers[i] : -1;
+            text: z.name;
+            active: Amp.zone == z.number;
+            accessible-name: "Zone " + z.name + (self.on == 1 ? ", allumée" : self.on == 0 ? ", en veille" : "");
+            clicked => { Amp.select-zone(z.number); }
+            Led {
+                x: parent.width - 11px;
+                y: 5px;
+                width: 6px;
+                height: 6px;
+                lit: Theme.led-ok;
+                on: parent.on == 1;
             }
         }
+    }
 
+    volume-side := HorizontalLayout {
+        x: root.width - self.preferred-width - root.pad;
+        width: self.preferred-width;
+        height: root.height;
+        spacing: 20px;
+        cross-axis-alignment: center;
         HorizontalLayout {
             spacing: 10px;
             cross-axis-alignment: center;
@@ -102,9 +113,19 @@ component Header inherits Rectangle {
                 step(d) => { Amp.step-volume(d); }
             }
             // The readout is a control too: drag up or down, or turn the wheel over it.
+            // Value and label share one width, that of "88.8" in the display font (whose
+            // digits all have the same width): the letters of VOLUME are spread across it.
             readout := Rectangle {
-                min-width: 70px;
                 property <int> start-volume;
+                width: probe.preferred-width;
+                accessible-role: text;
+                accessible-label: "Volume " + Amp.volume-text + ", maximum " + Amp.volume-max-text;
+                probe := Text {
+                    visible: false;
+                    text: "88.8";
+                    font-family: Theme.vfd-font;
+                    font-size: 22px;
+                }
                 VerticalLayout {
                     alignment: center;
                     spacing: 2px;
@@ -112,13 +133,16 @@ component Header inherits Rectangle {
                         text: Amp.volume < 0 ? "--" : Amp.muted ? "MUET" : Amp.volume-text;
                         font-family: Theme.vfd-font;
                         font-size: 22px;
+                        horizontal-alignment: right;
                         color: Amp.muted ? Theme.led-error : Theme.amber-text;
                     }
-                    Text {
-                        text: "VOLUME · MAX " + Amp.volume-max-text;
-                        font-size: 11px;
-                        letter-spacing: 1px;
-                        color: Theme.text-dim;
+                    HorizontalLayout {
+                        alignment: space-between;
+                        for c in ["V", "O", "L", "U", "M", "E"]: Text {
+                            text: c;
+                            font-size: 11px;
+                            color: Theme.text-dim;
+                        }
                     }
                 }
                 TouchArea {
@@ -419,5 +443,10 @@ export component AppWindow inherits Window {
                 }
             }
         }
+    }
+    // Over everything: the right-click menu of the music page.
+    ContextMenu {
+        width: root.width;
+        height: root.height;
     }
 }

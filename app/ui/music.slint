@@ -2,7 +2,7 @@
 // queue and the transport bar.
 
 import { Theme } from "theme.slint";
-import { Music, AlbumItem, TrackItem, QueueItem, GroupItem, TitleRow } from "bridge.slint";
+import { Music, AlbumItem, TrackItem, QueueItem, GroupItem, TitleRow, MenuEntry } from "bridge.slint";
 import { HiFiButton, SectionTitle, Icons } from "widgets.slint";
 
 component Cover inherits Rectangle {
@@ -144,6 +144,13 @@ component AlbumCard inherits Rectangle {
         ta := TouchArea {
             mouse-cursor: pointer;
             clicked => { root.clicked(); }
+            pointer-event(e) => {
+                if e.kind == PointerEventKind.down && e.button == PointerEventButton.right {
+                    Music.menu-x = self.absolute-position.x + self.mouse-x;
+                    Music.menu-y = self.absolute-position.y + self.mouse-y;
+                    Music.context("album", root.index, 0);
+                }
+            }
             VerticalLayout {
                 padding: 6px;
                 spacing: 4px;
@@ -225,6 +232,7 @@ component RowIcon inherits Rectangle {
 
 component TrackRow inherits Rectangle {
     in property <TrackItem> item;
+    in property <int> index;
     in property <bool> odd;
     // Name of the row while dragged ("track:album:index").
     in property <string> drag-name;
@@ -247,6 +255,13 @@ component TrackRow inherits Rectangle {
             // A double click plays from this track, like in the Titres list; a single
             // click does nothing, so a double click never sends it twice.
             double-clicked => { root.play(); }
+            pointer-event(e) => {
+                if e.kind == PointerEventKind.down && e.button == PointerEventButton.right {
+                    Music.menu-x = self.absolute-position.x + self.mouse-x;
+                    Music.menu-y = self.absolute-position.y + self.mouse-y;
+                    Music.context("track", Music.open-album, root.index);
+                }
+            }
             // One font for the whole row so every text shares one centre: the display
             // font's line box sits differently (docs/UI-GUIDELINES.md, rule 2).
             HorizontalLayout {
@@ -357,6 +372,7 @@ component AlbumDetail inherits VerticalLayout {
             width: parent.width;
             for t[i] in Music.album-tracks: TrackRow {
                 item: t;
+                index: i;
                 drag-name: "track:" + Music.open-album + ":" + i;
                 odd: Math.mod(i, 2) == 1;
                 play => { Music.play-album(Music.open-album, i); }
@@ -647,6 +663,16 @@ component TitleLine inherits Rectangle {
                         Music.title-click(root.item.row, root.ctrl, root.shift);
                     }
                 }
+                // A right click keeps a selection that holds the row, else selects it.
+                if e.kind == PointerEventKind.down && e.button == PointerEventButton.right {
+                    root.pressed();
+                    if !root.item.selected {
+                        Music.title-click(root.item.row, false, false);
+                    }
+                    Music.menu-x = self.absolute-position.x + self.mouse-x;
+                    Music.menu-y = self.absolute-position.y + self.mouse-y;
+                    Music.context("title", root.item.row, 0);
+                }
             }
             clicked => {
                 if root.item.selected && !root.ctrl && !root.shift {
@@ -783,6 +809,13 @@ component QueueRow inherits Rectangle {
         qta := TouchArea {
             mouse-cursor: pointer;
             double-clicked => { Music.jump(root.index); }
+            pointer-event(e) => {
+                if e.kind == PointerEventKind.down && e.button == PointerEventButton.right {
+                    Music.menu-x = self.absolute-position.x + self.mouse-x;
+                    Music.menu-y = self.absolute-position.y + self.mouse-y;
+                    Music.context("queue", root.index, 0);
+                }
+            }
             HorizontalLayout {
                 padding-left: 8px;
                 padding-right: 2px;
@@ -1293,4 +1326,118 @@ export component MusicPage inherits VerticalLayout {
         QueuePanel { }
     }
     if !Music.no-folder: TransportBar { }
+}
+
+// The right-click menu of tracks, albums and queue items, over the whole window: a
+// click anywhere else or Esc closes it; the arrows and Enter choose a line. It opens
+// at the pointer and stays inside the window.
+export component ContextMenu inherits Rectangle {
+    property <length> line-h: 32px;
+    property <length> menu-w: 248px;
+    property <int> current: -1;
+    if Music.menu-open: TouchArea {
+        // Any press outside the menu closes it (and does nothing else).
+        pointer-event(e) => {
+            if e.kind == PointerEventKind.down {
+                Music.menu-open = false;
+            }
+        }
+        scroll-event(e) => {
+            Music.menu-open = false;
+            accept
+        }
+    }
+    if Music.menu-open: keys := FocusScope {
+        init => {
+            root.current = -1;
+            self.focus();
+        }
+        key-pressed(e) => {
+            if e.text == Key.Escape {
+                Music.menu-open = false;
+            } else if e.text == Key.DownArrow {
+                root.current = Math.mod(root.current + 1, Music.menu.length);
+            } else if e.text == Key.UpArrow {
+                root.current = root.current <= 0 ? Music.menu.length - 1 : root.current - 1;
+            } else if e.text == Key.Return || e.text == " " {
+                if root.current >= 0 {
+                    Music.menu-open = false;
+                    Music.menu-pick(Music.menu[root.current].action);
+                }
+            } else {
+                return reject;
+            }
+            accept
+        }
+        panel := Rectangle {
+            x: max(4px, min(Music.menu-x, root.width - root.menu-w - 4px));
+            y: max(4px, min(Music.menu-y, root.height - self.height - 4px));
+            width: root.menu-w;
+            height: lines.preferred-height;
+            background: #1b1d20;
+            border-radius: 8px;
+            border-width: 1px;
+            border-color: Theme.button-edge;
+            drop-shadow-color: #000000c0;
+            drop-shadow-blur: 24px;
+            drop-shadow-offset-y: 6px;
+            accessible-role: list;
+            // Clicks inside the menu but between lines do nothing.
+            TouchArea { }
+            lines := VerticalLayout {
+                padding: 4px;
+                for m[i] in Music.menu: VerticalLayout {
+                    if m.separator: Rectangle {
+                        height: 9px;
+                        Rectangle { y: 4px; height: 1px; background: Theme.edge; }
+                    }
+                    Rectangle {
+                        height: root.line-h;
+                        border-radius: 5px;
+                        background: root.current == i ? #2e2a22 : transparent;
+                        accessible-role: button;
+                        accessible-label: m.label;
+                        accessible-action-default => {
+                            Music.menu-open = false;
+                            Music.menu-pick(m.action);
+                        }
+                        lta := TouchArea {
+                            mouse-cursor: pointer;
+                            changed has-hover => { if self.has-hover { root.current = i; } }
+                            clicked => {
+                                Music.menu-open = false;
+                                Music.menu-pick(m.action);
+                            }
+                        }
+                        HorizontalLayout {
+                            padding-left: 10px;
+                            padding-right: 12px;
+                            spacing: 10px;
+                            Rectangle {
+                                width: 16px;
+                                Path {
+                                    y: (parent.height - self.height) / 2;
+                                    width: 14px;
+                                    height: 14px;
+                                    viewbox-width: 24;
+                                    viewbox-height: 24;
+                                    commands: m.icon;
+                                    stroke: root.current == i ? Theme.amber-text : Theme.text-dim;
+                                    stroke-width: 2.2px;
+                                    fill: transparent;
+                                }
+                            }
+                            Text {
+                                text: m.label;
+                                font-size: 14px;
+                                color: root.current == i ? Theme.amber-text : Theme.text-strong;
+                                vertical-alignment: center;
+                                overflow: elide;
+                            }
+                        }
+                    }
+                }
+            }
+        }
+    }
 }
