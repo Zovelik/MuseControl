@@ -35,12 +35,18 @@ cargo run --release -p tx-rz50                       # last receiver used, else 
 cargo run --release -p tx-rz50 -- --host 192.168.1.20
 ```
 
-- Header: link state, zone (main, 2, 3), volume (knob: drag or mouse wheel),
-  mute, power.
+- Header: link state, zone (main, 2, 3; a lamp on each zone that is on),
+  volume (knob: drag or mouse wheel), mute, power. Volume, mute, power and
+  input act on the zone selected there.
+- Sources: the inputs the selected zone can take, as named on the receiver
+  (those hidden in its setup are left out), one click each; the display shows
+  the sound and picture arriving on the main zone's input.
 - Tuner: FM and DAB, tuning steps (on DAB, the next or previous service), the
   40 preset slots, storing the current station in a slot.
-- Listening modes: every mode by family, the remote's MOVIE/TV, MUSIC, GAME
-  and THX keys, bass and treble.
+- Listening modes: the modes the incoming sound allows, by family (Dolby and
+  DTS upmixers only with their own formats; modes the receiver refused with
+  this sound are left out too; "Afficher tous les modes" shows them all), the
+  remote's MOVIE/TV, MUSIC, GAME and THX keys, bass and treble.
 - Music of the PC: albums of the chosen folders played on the receiver (DLNA),
   play or add from an album's cover, drag albums and tracks into the queue,
   reorder the queue by dragging (or with its ↑ ↓ buttons).

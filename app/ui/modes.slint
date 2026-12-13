@@ -330,6 +330,29 @@ export component ModesPage inherits VerticalLayout {
 
     if Amp.tone-max > Amp.tone-min: ToneCard { }
 
+    // Modes the incoming sound does not allow are left out; one line says so and can
+    // show them all the same.
+    if Amp.hidden-modes > 0 || Amp.all-modes: HorizontalLayout {
+        spacing: 12px;
+        alignment: start;
+        Text {
+            text: Amp.all-modes
+                ? "Tous les modes sont affichés, même ceux que le signal actuel ne permet pas."
+                : Amp.hidden-modes + (Amp.hidden-modes > 1 ? " modes masqués : " : " mode masqué : ") + "le signal reçu ne les permet pas.";
+            font-size: 13px;
+            color: Theme.text-dim;
+            vertical-alignment: center;
+        }
+        HiFiButton {
+            text: Amp.all-modes ? "MASQUER LES MODES INDISPONIBLES" : "AFFICHER TOUS LES MODES";
+            font-size: 12px;
+            clicked => {
+                Amp.all-modes = !Amp.all-modes;
+                Amp.modes-filter-changed();
+            }
+        }
+    }
+
     // Sets all its size limits: see the page area in app.slint.
     Flickable {
         vertical-stretch: 1;

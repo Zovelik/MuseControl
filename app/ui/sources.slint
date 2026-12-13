@@ -1,0 +1,164 @@
+// The Sources screen: the display with the selected input and what arrives on it, then
+// the inputs of the selected zone, one click each.
+
+import { Theme } from "theme.slint";
+import { Amp, InputItem } from "bridge.slint";
+import { Vfd, VfdText, SectionTitle } from "widgets.slint";
+
+component InputCard inherits Rectangle {
+    in property <InputItem> item;
+    in property <bool> current;
+    // Clicked, the receiver has not confirmed yet: the edge pulses (UI-GUIDELINES rule 1).
+    in property <bool> pending;
+    in property <bool> enabled: true;
+    callback clicked();
+    property <bool> pulse: root.pending && Math.mod(animation-tick() / 1ms, 700) < 350;
+    property <color> ink: root.current ? Theme.amber-text : ta.has-hover && root.enabled ? Theme.text-strong : Theme.text;
+
+    border-radius: Theme.radius;
+    border-width: 1px;
+    border-color: root.pulse ? Theme.amber : root.current ? Theme.amber-edge : ta.has-hover && root.enabled ? Theme.button-edge-hover : #2c3035;
+    background: ta.pressed ? Theme.button-down : @linear-gradient(180deg, #202327 0%, #191b1e 100%);
+    opacity: root.enabled ? 1 : 0.45;
+    accessible-role: button;
+    accessible-label: "Entrée " + root.item.name;
+    accessible-checked: root.current;
+    accessible-enabled: root.enabled;
+    accessible-action-default => { if root.enabled { root.clicked(); } }
+
+    // Symbol and name centred as a block.
+    VerticalLayout {
+        alignment: center;
+        spacing: 8px;
+        padding: 8px;
+        HorizontalLayout {
+            alignment: center;
+            Path {
+                width: 28px;
+                height: 28px;
+                viewbox-width: 24;
+                viewbox-height: 24;
+                commands: root.item.icon;
+                fill: transparent;
+                stroke: root.ink;
+                stroke-width: 1.6px;
+            }
+        }
+        Text {
+            text: root.item.name;
+            font-family: Theme.label-font;
+            font-size: 14px;
+            font-weight: 600;
+            letter-spacing: 1px;
+            color: root.ink;
+            horizontal-alignment: center;
+            overflow: elide;
+        }
+    }
+
+    ta := TouchArea {
+        enabled: root.enabled;
+        mouse-cursor: self.enabled ? pointer : default;
+        clicked => { root.clicked(); }
+    }
+}
+
+export component SourcesPage inherits VerticalLayout {
+    property <bool> standby: Amp.power == 0;
+    property <string> current-name: Amp.input-name;
+    spacing: 20px;
+
+    Vfd {
+        height: 170px;
+        VerticalLayout {
+            padding-left: 26px;
+            padding-right: 26px;
+            padding-top: 20px;
+            padding-bottom: 18px;
+            spacing: 10px;
+            VfdText {
+                text: Amp.zone == 1 ? "ENTRÉE" : "ZONE " + Amp.zone + "  ·  ENTRÉE";
+                font-size: 15px;
+                letter-spacing: 3px;
+                color: Theme.vfd-dim;
+            }
+            VfdText {
+                text: root.standby ? "VEILLE" : root.current-name != "" ? root.current-name : "- - -";
+                font-size: 46px;
+                overflow: elide;
+                opacity: Amp.input-pending ? 0.55 : 1;
+                animate opacity { duration: 150ms; }
+            }
+            // What arrives: shown for the main zone, which the receiver describes.
+            VfdText {
+                text: root.standby ? "" : Amp.zone != 1 ? "Le signal n'est décrit que pour la zone principale" : Amp.audio-line != "" ? "SON   " + Amp.audio-line : "SON   aucun signal décrit";
+                font-size: 15px;
+                letter-spacing: 1px;
+                lit: Amp.audio-line != "";
+                overflow: elide;
+            }
+            VfdText {
+                text: root.standby || Amp.zone != 1 ? "" : Amp.video-line != "" ? "IMAGE " + Amp.video-line : "";
+                font-size: 15px;
+                letter-spacing: 1px;
+                lit: Amp.video-line != "" && Amp.video-line != "Pas d'image";
+                overflow: elide;
+            }
+        }
+    }
+
+    VerticalLayout {
+        spacing: 12px;
+        vertical-stretch: 1;
+        HorizontalLayout {
+            spacing: 12px;
+            SectionTitle {
+                text: Amp.zone == 1 ? "ENTRÉES" : "ENTRÉES DE LA ZONE " + Amp.zone;
+                vertical-alignment: center;
+                horizontal-stretch: 0;
+            }
+            Text {
+                text: root.standby ? (Amp.zone == 1 ? "L'ampli est en veille" : "La zone " + Amp.zone + " est en veille") : Amp.inputs.length + " entrées";
+                font-size: 13px;
+                color: Theme.text-dim;
+                vertical-alignment: center;
+                horizontal-stretch: 0;
+            }
+            Rectangle { horizontal-stretch: 1; }
+        }
+        // Scrolls when the window is too low for all the cards; sets all its size
+        // limits, as the modes page does (see the page area in app.slint).
+        Flickable {
+            vertical-stretch: 1;
+            min-height: 92px;
+            min-width: 0px;
+            preferred-width: 0px;
+            preferred-height: 92px;
+            max-width: 100000px;
+            max-height: 100000px;
+            mouse-drag-pan-enabled: false;
+            content-height: grid.min-height;
+            grid := Rectangle {
+                width: parent.width;
+                height: self.min-height;
+                // As many columns as fit, cards of at least 132 px.
+                property <length> gap: 8px;
+                property <int> columns: Math.max(1, Math.floor((self.width + self.gap) / (132px + self.gap)));
+                property <length> cell-w: (self.width - (self.columns - 1) * self.gap) / self.columns;
+                property <length> cell-h: 92px;
+                min-height: Math.ceil(Amp.inputs.length / self.columns) * (self.cell-h + self.gap) - self.gap;
+                for input[i] in Amp.inputs: InputCard {
+                    x: Math.mod(i, grid.columns) * (grid.cell-w + grid.gap);
+                    y: Math.floor(i / grid.columns) * (grid.cell-h + grid.gap);
+                    width: grid.cell-w;
+                    height: grid.cell-h;
+                    item: input;
+                    current: Amp.input-id == input.id;
+                    pending: self.current && Amp.input-pending;
+                    enabled: !root.standby;
+                    clicked => { Amp.select-input(input.id); }
+                }
+            }
+        }
+    }
+}

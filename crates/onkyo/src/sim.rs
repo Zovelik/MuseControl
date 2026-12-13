@@ -168,6 +168,61 @@ fn zone_index(code: &str) -> Option<(usize, &'static str)> {
     None
 }
 
+/// The sound each input of the simulator receives: connector, format, rate, channels.
+fn sim_signal(input: &str) -> (&'static str, &'static str, &'static str, &'static str) {
+    match input {
+        "10" => ("HDMI 1", "Dolby TrueHD", "48 kHz", "7.1 ch"),
+        "02" => ("HDMI 2", "PCM", "48 kHz", "2.0 ch"),
+        "01" => ("HDMI 3", "DTS-HD Master Audio", "48 kHz", "5.1 ch"),
+        "11" => ("HDMI 4", "Dolby Digital Plus", "48 kHz", "5.1 ch"),
+        "12" => ("HDMI ARC", "Dolby Digital", "48 kHz", "5.1 ch"),
+        "23" => ("COAXIAL", "PCM", "44.1 kHz", "2.0 ch"),
+        "05" | "03" | "22" => ("ANALOG", "", "", ""),
+        "24" | "33" => ("TUNER", "", "", ""),
+        "2E" => ("BLUETOOTH", "", "", ""),
+        _ => ("NETWORK", "", "", ""),
+    }
+}
+
+fn sim_audio(s: &SimState) -> String {
+    let (port, format, rate, channels) = sim_signal(&s.input[0]);
+    let out = if s.listening_mode == "00" {
+        "2.0 ch"
+    } else {
+        "7.1.2 ch"
+    };
+    format!(
+        "{port},{format},{rate},{channels},Mode {},{out},",
+        s.listening_mode
+    )
+}
+
+fn sim_video(input: &str) -> String {
+    match input {
+        "10" | "11" | "01" => "HDMI 1,3840 x 2160p 24 Hz,YCbCr 4:2:0,10bit,MAIN,3840 x 2160p 24 Hz,YCbCr 4:2:0,10bit,,,".into(),
+        "02" => "HDMI 2,3840 x 2160p 120 Hz,RGB,10bit,MAIN,3840 x 2160p 120 Hz,RGB,10bit,,,".into(),
+        _ => "No Video,Unknown,,24bit,MAIN,Unknown,,24bit,,,".into(),
+    }
+}
+
+/// Whether the simulator takes a listening mode with the sound of `input`: what the
+/// availability table allows, except Theater-Dimensional on the Blu-ray player, which it
+/// refuses (to try the window's memory of refused modes).
+fn sim_accepts(mode: &str, input: &str) -> bool {
+    let (port, format, rate, channels) = sim_signal(input);
+    if input == "10" && mode == "0D" {
+        return false;
+    }
+    let sig = amp::AudioSignal {
+        port: port.into(),
+        format: format.into(),
+        rate: rate.into(),
+        channels: channels.into(),
+        output_channels: String::new(),
+    };
+    crate::modes::coding(&sig).is_none_or(|c| crate::modes::available(mode, c))
+}
+
 fn tun(khz: u32) -> Message {
     Message::new("TUN", &format!("{:05}", khz / 10))
 }
@@ -218,16 +273,23 @@ fn handle(msg: &Message, s: &mut SimState) -> Vec<Message> {
         ("NRI", true) => vec![Message::new("NRI", TX_RZ50_NRI)],
         ("LMD", _) => {
             if !q {
-                s.listening_mode = match p.as_str() {
+                let asked: String = match p.as_str() {
                     "MOVIE" => "80".into(),
                     "MUSIC" => "0C".into(),
                     "GAME" => "03".into(),
                     "THX" => "04".into(),
                     _ => p,
                 };
+                if !sim_accepts(&asked, &s.input[0]) {
+                    return vec![Message::new("LMD", "N/A")];
+                }
+                s.listening_mode = asked;
             }
             vec![Message::new("LMD", &s.listening_mode)]
         }
+        ("IFA", true) if s.power[0] => vec![Message::new("IFA", &sim_audio(s))],
+        ("IFV", true) if s.power[0] => vec![Message::new("IFV", &sim_video(&s.input[0]))],
+        ("IFA" | "IFV", true) => vec![Message::new(&code, "N/A")],
         ("TUN", _) if s.input[0] == "33" => {
             // DAB: the receiver answers no frequency; UP/DOWN move the list cursor.
             let n = s.dab_stations.len().max(1);

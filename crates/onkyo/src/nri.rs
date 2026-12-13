@@ -1,8 +1,8 @@
 //! The receiver's own description (NRI): model, zones, inputs, presets, tuner, mode keys.
 
 use amp::{
-    Band, BandKind, Capabilities, Input, ModeFamily, ModeGroup, Preset, ToneCaps, TunerCaps, Zone,
-    ZoneCaps,
+    Band, BandKind, Capabilities, Input, InputKind, ModeFamily, ModeGroup, Preset, ToneCaps,
+    TunerCaps, Zone, ZoneCaps,
 };
 use roxmltree::{Document, Node};
 
@@ -10,6 +10,29 @@ use roxmltree::{Document, Node};
 pub const FM_INPUT: &str = "24";
 pub const AM_INPUT: &str = "25";
 pub const DAB_INPUT: &str = "33";
+
+/// The kind of an input from its selector code, or its icon code (the receiver keeps
+/// the icon of the original input when it is renamed).
+pub fn input_kind(id: &str, icon: &str) -> InputKind {
+    let of = |code: &str| match code.to_ascii_uppercase().as_str() {
+        "10" => Some(InputKind::Disc),
+        "02" => Some(InputKind::Game),
+        "01" => Some(InputKind::Satellite),
+        "11" => Some(InputKind::Streaming),
+        "05" => Some(InputKind::Pc),
+        "03" | "04" | "13" => Some(InputKind::Aux),
+        "23" | "47" => Some(InputKind::Cd),
+        "12" => Some(InputKind::Tv),
+        "22" => Some(InputKind::Phono),
+        "24" | "25" | "26" | "33" => Some(InputKind::Tuner),
+        "2B" | "27" | "28" => Some(InputKind::Network),
+        "2E" => Some(InputKind::Bluetooth),
+        "29" | "2A" | "2C" => Some(InputKind::Usb),
+        "80" => Some(InputKind::FollowMain),
+        _ => None,
+    };
+    of(icon).or_else(|| of(id)).unwrap_or_default()
+}
 
 /// Fills `caps` from an NRI document, keeping its listening modes.
 pub fn parse(xml: &str, caps: &mut Capabilities) -> Result<(), String> {
@@ -52,6 +75,7 @@ pub fn parse(xml: &str, caps: &mut Capabilities) -> Result<(), String> {
             id: attr(&s, "id").to_uppercase(),
             name: attr(&s, "name").trim().to_owned(),
             zones: zones_from_mask(attr(&s, "zone")),
+            kind: input_kind(attr(&s, "id"), attr(&s, "iconid")),
         })
         .collect();
 
@@ -186,6 +210,11 @@ mod tests {
         assert_eq!(caps.inputs.len(), 14);
         assert_eq!(caps.input("2b").unwrap().name, "NET");
         assert_eq!(caps.input("05").unwrap().zones, [Zone::MAIN]);
+        assert_eq!(caps.input("23").unwrap().kind, InputKind::Cd);
+        assert_eq!(caps.input("2E").unwrap().kind, InputKind::Bluetooth);
+        assert_eq!(caps.input("80").unwrap().kind, InputKind::FollowMain);
+        // AUX shows the icon of another input.
+        assert_eq!(caps.input("03").unwrap().kind, InputKind::Aux);
         let groups: Vec<&str> = caps.mode_groups.iter().map(|g| g.id.as_str()).collect();
         assert_eq!(groups, ["MOVIE", "MUSIC", "GAME", "04"]);
         let tuner = caps.tuner.unwrap();

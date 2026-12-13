@@ -100,9 +100,34 @@ pub fn show_volume(level: u16, scale: u16) -> String {
 pub struct Input {
     /// Module-specific identifier (for Onkyo, the selector code such as `2B`).
     pub id: String,
-    /// Name shown by the receiver, such as `NET` or `BD/DVD`.
+    /// Name shown by the receiver, such as `NET` or `BD/DVD` (renamed by the user on
+    /// the receiver, when they did).
     pub name: String,
     pub zones: Vec<Zone>,
+    /// What kind of device is plugged in, for its symbol.
+    pub kind: InputKind,
+}
+
+/// The kind of an input, for its symbol.
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Hash, Default)]
+pub enum InputKind {
+    Disc,
+    Game,
+    Satellite,
+    Streaming,
+    Pc,
+    Aux,
+    Cd,
+    Tv,
+    Phono,
+    Tuner,
+    Network,
+    Bluetooth,
+    Usb,
+    /// Another zone plays what the main zone plays.
+    FollowMain,
+    #[default]
+    Other,
 }
 
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Hash)]

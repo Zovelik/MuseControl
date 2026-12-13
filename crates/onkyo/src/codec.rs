@@ -1,6 +1,6 @@
 //! Translation between [`amp`] commands/state and eISCP messages.
 
-use amp::{AmpState, BandKind, Command, Direction, PlayStatus, Zone};
+use amp::{AmpState, AudioSignal, BandKind, Command, Direction, PlayStatus, VideoSignal, Zone};
 use eiscp::Message;
 
 use crate::nri;
@@ -62,19 +62,31 @@ pub fn initial_queries() -> Vec<Message> {
         codes.extend([zc.power, zc.volume, zc.mute, zc.input]);
     }
     codes.extend([
-        "LMD", "TFR", "TUN", "PRS", "DSN", "NTI", "NAT", "NAL", "NST", "NTM",
+        "LMD", "TFR", "TUN", "PRS", "DSN", "NTI", "NAT", "NAL", "NST", "NTM", "IFA", "IFV",
     ]);
     codes.into_iter().map(|c| Message::new(c, "QSTN")).collect()
 }
 
 /// Queries to send after a message from the receiver: a new listening mode may lock or
-/// free the tone controls, so their state is asked again.
+/// free the tone controls, so their state is asked again; a new input (or mode) changes
+/// the signal description.
 pub fn follow_ups(msg: &Message) -> Vec<Message> {
-    if msg.command.eq_ignore_ascii_case("LMD") && msg.param != "N/A" {
-        vec![Message::new("TFR", "QSTN")]
-    } else {
-        Vec::new()
+    let code = msg.command.to_ascii_uppercase();
+    if msg.param == "N/A" || msg.param == "QSTN" {
+        return Vec::new();
     }
+    match code.as_str() {
+        "LMD" => vec![Message::new("TFR", "QSTN"), Message::new("IFA", "QSTN")],
+        "SLI" => vec![Message::new("IFA", "QSTN"), Message::new("IFV", "QSTN")],
+        _ => Vec::new(),
+    }
+}
+
+/// The comma-separated fields of IFA or IFV, missing ones empty.
+fn fields(p: &str) -> Vec<String> {
+    let mut v: Vec<String> = p.split(',').map(|f| f.trim().to_owned()).collect();
+    v.resize(v.len().max(8), String::new());
+    v
 }
 
 /// A tone value as eISCP writes it: "00", "+5", "-A" (sign and one hex digit).
@@ -293,12 +305,15 @@ pub fn apply(msg: &Message, st: &mut AmpState) -> bool {
     let p = msg.param.as_str();
     let code = msg.command.to_uppercase();
     if p == "N/A" {
-        // Tone controls answer N/A while the listening mode bypasses them.
-        if code == "TFR" {
-            st.tone.available = Some(false);
-            return *st != before;
+        match code.as_str() {
+            // Tone controls answer N/A while the listening mode bypasses them.
+            "TFR" => st.tone.available = Some(false),
+            // No signal description (standby, or nothing to describe).
+            "IFA" => st.audio = None,
+            "IFV" => st.video = None,
+            _ => return false,
         }
-        return false;
+        return *st != before;
     }
     if let Some((zone, kind)) = zone_of(&code) {
         let z = st.zone_mut(zone);
@@ -351,6 +366,26 @@ pub fn apply(msg: &Message, st: &mut AmpState) -> bool {
             }
         }
         "FLD" => st.display = decode_display(p),
+        "IFA" => {
+            let f = fields(p);
+            st.audio = Some(AudioSignal {
+                port: f[0].clone(),
+                format: f[1].clone(),
+                rate: f[2].clone(),
+                channels: f[3].clone(),
+                output_channels: f[5].clone(),
+            });
+        }
+        "IFV" => {
+            let f = fields(p);
+            st.video = Some(VideoSignal {
+                port: f[0].clone(),
+                resolution: f[1].clone(),
+                color: f[2].clone(),
+                depth: f[3].clone(),
+                output_resolution: f[5].clone(),
+            });
+        }
         _ => return false,
     }
     *st != before
@@ -526,9 +561,42 @@ mod tests {
                 .iter()
                 .map(|m| m.to_iscp())
                 .collect::<Vec<_>>(),
-            ["!1TFRQSTN"]
+            ["!1TFRQSTN", "!1IFAQSTN"]
         );
         assert!(follow_ups(&m("!1LMDN/A")).is_empty());
+        assert_eq!(follow_ups(&m("!1SLI10")).len(), 2);
+    }
+
+    #[test]
+    fn signal_descriptions() {
+        let mut st = rz50();
+        assert!(apply(
+            &m("!1IFAHDMI 1,Dolby TrueHD,48 kHz,7.1 ch,Dolby Surround,7.1.2 ch,"),
+            &mut st
+        ));
+        let a = st.audio.clone().unwrap();
+        assert_eq!(
+            (a.port.as_str(), a.format.as_str()),
+            ("HDMI 1", "Dolby TrueHD")
+        );
+        assert_eq!(
+            (a.rate.as_str(), a.output_channels.as_str()),
+            ("48 kHz", "7.1.2 ch")
+        );
+        assert_eq!(a.channel_count(), Some(8));
+        // As the real receiver answers on NET: no format.
+        assert!(apply(
+            &m("!1IFANETWORK,,,,Dolby Audio - Surr,2.0 ch,"),
+            &mut st
+        ));
+        assert_eq!(st.audio.as_ref().unwrap().format, "");
+        assert!(apply(
+            &m("!1IFVNo Video,Unknown,,24bit,MAIN,Unknown,,24bit,,,"),
+            &mut st
+        ));
+        assert_eq!(st.video.as_ref().unwrap().port, "No Video");
+        assert!(apply(&m("!1IFAN/A"), &mut st));
+        assert!(st.audio.is_none());
     }
 
     #[test]

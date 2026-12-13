@@ -34,6 +34,8 @@ pub enum Switch {
     Cycle = 5,
     /// A station stored in a preset slot: any change of that slot ends the wait.
     Store = 6,
+    /// The zone's input.
+    Input = 7,
 }
 
 #[derive(Debug, Clone, PartialEq)]
@@ -80,7 +82,7 @@ pub struct Intents {
     tone: [Option<(i8, Instant)>; 2],
     mode: Option<Mode>,
     notice: Option<(String, Instant)>,
-    switches: [Option<Held>; 7],
+    switches: [Option<Held>; 8],
 }
 
 impl Intents {
@@ -153,13 +155,15 @@ impl Intents {
                 name: m.name.clone(),
             });
         }
-        self.refuse_mode(now);
+        let _ = self.refuse_mode(now);
         None
     }
 
-    /// The receiver answered that it cannot switch mode now.
-    pub fn refuse_mode(&mut self, now: Instant) {
-        if let Some(m) = self.mode.take() {
+    /// The receiver answered that it cannot switch mode now. Returns the refused mode.
+    pub fn refuse_mode(&mut self, now: Instant) -> Option<String> {
+        let m = self.mode.take()?;
+        let id = m.id.clone();
+        {
             self.notice = Some((
                 format!(
                     "L'ampli n'a pas accepté « {} » avec l'entrée ou le signal actuels",
@@ -168,6 +172,7 @@ impl Intents {
                 now,
             ));
         }
+        Some(id)
     }
 
     /// The notice to show in the status line, if any is still fresh.
@@ -376,7 +381,7 @@ mod tests {
 
         // An explicit refusal from the receiver ends the wait at once.
         i.select_mode("42", "THX Cinema", t0);
-        i.refuse_mode(t0);
+        let _ = i.refuse_mode(t0);
         assert_eq!(i.pending_mode(Some("00"), t0), None);
         assert!(i.notice(t0).unwrap().contains("THX Cinema"));
     }

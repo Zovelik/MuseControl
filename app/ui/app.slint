@@ -7,6 +7,7 @@ import { HiFiButton, Led, Knob, NavItem, Icons } from "widgets.slint";
 import { TunerPage } from "tuner.slint";
 import { ModesPage } from "modes.slint";
 import { MusicPage } from "music.slint";
+import { SourcesPage } from "sources.slint";
 import { Music } from "bridge.slint";
 
 export { Amp, Music }
@@ -70,11 +71,21 @@ component Header inherits Rectangle {
         HorizontalLayout {
             spacing: 6px;
             cross-axis-alignment: center;
-            for z in Amp.zones: HiFiButton {
+            // Each zone with a lamp: lit while the zone is on.
+            for z[i] in Amp.zones: HiFiButton {
+                property <int> on: i < Amp.zone-powers.length ? Amp.zone-powers[i] : -1;
                 text: z.name;
                 active: Amp.zone == z.number;
-                accessible-name: "Zone " + z.name;
+                accessible-name: "Zone " + z.name + (self.on == 1 ? ", allumée" : self.on == 0 ? ", en veille" : "");
                 clicked => { Amp.select-zone(z.number); }
+                Led {
+                    x: parent.width - 11px;
+                    y: 5px;
+                    width: 6px;
+                    height: 6px;
+                    lit: Theme.led-ok;
+                    on: parent.on == 1;
+                }
             }
         }
 
@@ -273,6 +284,12 @@ export component AppWindow inherits Window {
                             clicked => { root.page = 2; }
                         }
                         NavItem {
+                            text: "SOURCES";
+                            icon: Icons.sources;
+                            current: root.page == 3;
+                            clicked => { root.page = 3; }
+                        }
+                        NavItem {
                             text: "MODES D'ÉCOUTE";
                             icon: Icons.modes;
                             current: root.page == 1;
@@ -291,7 +308,6 @@ export component AppWindow inherits Window {
                             vertical-alignment: bottom;
                           }
                         }
-                        NavItem { text: "SOURCES"; enabled: false; }
                         NavItem { text: "RÉGLAGES"; enabled: false; }
                         Rectangle { vertical-stretch: 1; }
                         NavItem {
@@ -331,6 +347,7 @@ export component AppWindow inherits Window {
                         if Amp.link >= 2: LinkBanner { }
                         if root.page == 0: TunerPage { vertical-stretch: 1; }
                         if root.page == 1: ModesPage { vertical-stretch: 1; }
+                        if root.page == 3: SourcesPage { vertical-stretch: 1; }
                         if root.page == 2: MusicPage { vertical-stretch: 1; }
                     }
                 }

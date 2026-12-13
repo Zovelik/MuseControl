@@ -64,6 +64,45 @@ pub struct NowPlaying {
     pub format: Option<String>,
 }
 
+/// The sound arriving at the selected input, as the receiver describes it. Empty
+/// strings where it says nothing (no signal, or a network input).
+#[derive(Debug, Clone, Default, PartialEq, Eq)]
+pub struct AudioSignal {
+    /// The connector, such as `HDMI 1`, `NETWORK`, `ANALOG`.
+    pub port: String,
+    /// `PCM`, `Dolby TrueHD`, `DTS-HD Master Audio`…
+    pub format: String,
+    /// `48 kHz`…
+    pub rate: String,
+    /// `2.0 ch`, `7.1 ch`…
+    pub channels: String,
+    /// What the speakers get, `5.1.2 ch`…
+    pub output_channels: String,
+}
+
+impl AudioSignal {
+    /// Channels of the incoming sound, from `7.1 ch` (7 + 1); None when not said.
+    pub fn channel_count(&self) -> Option<u32> {
+        let t = self.channels.trim().trim_end_matches("ch").trim();
+        let mut total = 0;
+        for part in t.split('.') {
+            total += part.trim().parse::<u32>().ok()?;
+        }
+        (total > 0).then_some(total)
+    }
+}
+
+/// The picture arriving at the selected input.
+#[derive(Debug, Clone, Default, PartialEq, Eq)]
+pub struct VideoSignal {
+    pub port: String,
+    /// `3840 x 2160p 60 Hz`, `No Video`…
+    pub resolution: String,
+    pub color: String,
+    pub depth: String,
+    pub output_resolution: String,
+}
+
 #[derive(Debug, Clone, Default, PartialEq, Eq)]
 pub struct AmpState {
     pub link: Link,
@@ -75,6 +114,9 @@ pub struct AmpState {
     pub now_playing: NowPlaying,
     /// Front panel text.
     pub display: Option<String>,
+    /// Sound and picture at the main zone's input, when the receiver says.
+    pub audio: Option<AudioSignal>,
+    pub video: Option<VideoSignal>,
 }
 
 impl AmpState {
@@ -122,6 +164,17 @@ impl AmpState {
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    #[test]
+    fn channels_counted() {
+        let a = |c: &str| AudioSignal {
+            channels: c.into(),
+            ..Default::default()
+        };
+        assert_eq!(a("7.1 ch").channel_count(), Some(8));
+        assert_eq!(a("2.0 ch").channel_count(), Some(2));
+        assert_eq!(a("").channel_count(), None);
+    }
 
     #[test]
     fn zone_mut_keeps_zones_sorted() {

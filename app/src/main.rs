@@ -16,6 +16,7 @@ mod tray;
 mod ui_tests;
 mod view;
 
+use std::collections::{HashMap, HashSet};
 use std::net::{IpAddr, SocketAddr};
 use std::rc::Rc;
 use std::sync::{Arc, Mutex};
@@ -59,6 +60,10 @@ struct Shared {
     volume_tx: Option<watch::Sender<Option<(Zone, u16)>>>,
     /// Latest bass and treble targets, sent the same way.
     tone_tx: [Option<watch::Sender<Option<i8>>>; 2],
+    /// Listening modes the receiver refused, by incoming sound ([`view::signal_key`]).
+    refused: HashMap<String, HashSet<String>>,
+    /// The inputs shown for the selected zone.
+    inputs_shown: Option<(Zone, Vec<view::InputItem>)>,
 }
 
 /// Shortest time between two volume commands: the knob's targets in between are dropped.
@@ -298,7 +303,12 @@ async fn log_events(mut events: tokio::sync::broadcast::Receiver<Event>, shared:
             Ok(Event::Sent(m)) => format!("-> {m}"),
             Ok(Event::Received(m)) => {
                 if m.to_uppercase().ends_with("LMDN/A") {
-                    shared.lock().unwrap().intents.refuse_mode(Instant::now());
+                    let mut s = shared.lock().unwrap();
+                    if let Some(id) = s.intents.refuse_mode(Instant::now()) {
+                        // Not offered again with this sound.
+                        let key = view::signal_key(&s.state);
+                        s.refused.entry(key).or_default().insert(id);
+                    }
                 }
                 format!("<- {}", m.chars().take(300).collect::<String>())
             }
@@ -378,12 +388,64 @@ fn refresh(ui: &AppWindow, shared: &SharedRef) {
         .unwrap_or_default();
     let (_, store_pending) = s.intents.switch(Switch::Store, zone, &stored_text, now);
 
-    let lists = view::lists(&s.state.caps);
+    let filter = view::ModeFilter {
+        coding: s.state.audio.as_ref().and_then(onkyo::modes::coding),
+        refused: s
+            .refused
+            .get(&view::signal_key(&s.state))
+            .cloned()
+            .unwrap_or_default(),
+        all: amp.get_all_modes(),
+    };
+    let lists = view::lists(&s.state.caps, &filter);
+    let (input_id, input_pending) = s.intents.switch(Switch::Input, zone, &v.input_id, now);
+    let inputs: Vec<view::InputItem> = lists
+        .inputs
+        .iter()
+        .filter(|i| i.zones.contains(&zone))
+        .cloned()
+        .collect();
+    if s.inputs_shown.as_ref() != Some(&(zone, inputs.clone())) {
+        amp.set_inputs(model(
+            inputs
+                .iter()
+                .map(|i| InputItem {
+                    id: i.id.clone().into(),
+                    name: i.name.clone().into(),
+                    icon: i.icon.into(),
+                })
+                .collect(),
+        ));
+        s.inputs_shown = Some((zone, inputs));
+    }
     if s.lists.as_ref() != Some(&lists) {
         apply_lists(ui, &lists);
         s.lists = Some(lists);
     }
     drop(s);
+    amp.set_input_id(input_id.into());
+    amp.set_input_pending(input_pending);
+    // The signal is described for the main zone only.
+    let main_zone = zone == Zone::MAIN;
+    amp.set_audio_line(
+        if main_zone {
+            v.audio_line.clone()
+        } else {
+            String::new()
+        }
+        .into(),
+    );
+    amp.set_video_line(
+        if main_zone {
+            v.video_line.clone()
+        } else {
+            String::new()
+        }
+        .into(),
+    );
+    if slint::Model::iter(&amp.get_zone_powers()).ne(v.zone_powers.iter().copied()) {
+        amp.set_zone_powers(model(v.zone_powers.clone()));
+    }
 
     amp.set_link(v.link);
     amp.set_link_text(v.link_text.into());
@@ -444,7 +506,7 @@ fn tuned(v: &view::View) -> String {
 
 /// What a preset slot holds, to see when storing has changed it.
 fn slot_text(caps: &amp::Capabilities, n: i32) -> String {
-    let lists = view::lists(caps);
+    let lists = view::lists(caps, &view::ModeFilter::default());
     let p = lists.presets.iter().find(|p| p.0 == n);
     format!("{n}|{:?}", p)
 }
@@ -509,6 +571,7 @@ fn apply_lists(ui: &AppWindow, l: &view::Lists) {
             .collect(),
     ));
     amp.set_presets_used(l.presets_used);
+    amp.set_hidden_modes(l.hidden_modes);
     let groups = |column: &[view::ModeGroup]| {
         model(
             column
@@ -646,6 +709,32 @@ fn connect_callbacks(ui: &AppWindow, shared: &SharedRef) {
                     }
                 })
             })
+        }
+    });
+    amp.on_select_input({
+        let send = send.clone();
+        let shared = shared.clone();
+        let ui = ui.as_weak();
+        move |id: SharedString| {
+            if let Some(u) = ui.upgrade() {
+                let now = u.global::<Amp>().get_input_id();
+                press(&ui, &shared, Switch::Input, &now, &id.to_uppercase());
+            }
+            send(&|_, zone| {
+                Some(Command::SelectInput {
+                    zone,
+                    input_id: id.to_string(),
+                })
+            })
+        }
+    });
+    amp.on_modes_filter_changed({
+        let shared = shared.clone();
+        let ui = ui.as_weak();
+        move || {
+            if let Some(u) = ui.upgrade() {
+                refresh(&u, &shared);
+            }
         }
     });
     amp.on_select_band({

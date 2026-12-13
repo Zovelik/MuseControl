@@ -309,3 +309,75 @@ async fn dab_steps_through_the_services() {
         .expect("next DAB service");
     assert_eq!(sim.state().dab_station, 1);
 }
+
+#[tokio::test]
+async fn inputs_zones_and_the_incoming_signal() {
+    let (sim, amp) = setup().await;
+    // On NET the receiver describes no format.
+    amp.wait_for(WAIT, |s| {
+        s.audio.as_ref().is_some_and(|a| a.port == "NETWORK")
+    })
+    .await
+    .expect("signal described at connection");
+    // Another input: its sound and picture are asked again.
+    amp.send(Command::SelectInput {
+        zone: Zone::MAIN,
+        input_id: "10".into(),
+    })
+    .unwrap();
+    let s = amp
+        .wait_for(WAIT, |s| {
+            s.audio.as_ref().is_some_and(|a| a.format == "Dolby TrueHD")
+                && s.video.as_ref().is_some_and(|v| v.port == "HDMI 1")
+        })
+        .await
+        .expect("Blu-ray signal");
+    assert_eq!(s.audio.unwrap().channel_count(), Some(8));
+    // A mode the sound does not allow is refused; the mode stays.
+    amp.send(Command::SetListeningMode {
+        mode_id: "82".into(),
+    })
+    .unwrap();
+    tokio::time::sleep(Duration::from_millis(300)).await;
+    assert_eq!(sim.state().listening_mode, "00");
+    // Zone 2: power, its own input and volume.
+    amp.send(Command::Power {
+        zone: Zone(2),
+        on: true,
+    })
+    .unwrap();
+    amp.send(Command::SelectInput {
+        zone: Zone(2),
+        input_id: "23".into(),
+    })
+    .unwrap();
+    amp.send(Command::SetVolume {
+        zone: Zone(2),
+        level: 50,
+    })
+    .unwrap();
+    let s = amp
+        .wait_for(WAIT, |s| {
+            s.zone(Zone(2)).is_some_and(|z| {
+                z.power == Some(true) && z.input_id.as_deref() == Some("23") && z.volume == Some(50)
+            })
+        })
+        .await
+        .expect("zone 2 follows");
+    assert_eq!(
+        s.main().input_id.as_deref(),
+        Some("10"),
+        "main zone untouched"
+    );
+    assert!(sim.state().power[1]);
+    // Above the zone's maximum: refused before sending.
+    assert!(
+        amp.send(Command::SetVolume {
+            zone: Zone(2),
+            level: 200,
+        })
+        .is_ok()
+    );
+    tokio::time::sleep(Duration::from_millis(200)).await;
+    assert_eq!(sim.state().volume[1], 50);
+}
