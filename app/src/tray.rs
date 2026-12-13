@@ -20,6 +20,42 @@ use crate::{Amp, AppWindow};
 thread_local! {
     /// The outputs submenu and its lines, rebuilt when the outputs change.
     static OUTPUTS: RefCell<Option<(Submenu, Vec<CheckMenuItem>)>> = const { RefCell::new(None) };
+    /// The icon, while it is shown.
+    static ICON: RefCell<Option<TrayIcon>> = const { RefCell::new(None) };
+    /// The shortcuts, while they are on.
+    static HOTKEYS: RefCell<Option<GlobalHotKeyManager>> = const { RefCell::new(None) };
+}
+
+/// Whether the icon is in the notification area (closing the window then hides it).
+pub fn shown() -> bool {
+    ICON.with(|i| i.borrow().is_some())
+}
+
+/// Shows or removes the icon. Returns whether it is shown.
+pub fn set_icon(ui: &AppWindow, on: bool) -> bool {
+    if on == shown() {
+        return on;
+    }
+    if !on {
+        ICON.with(|i| i.borrow_mut().take());
+        OUTPUTS.with(|o| o.borrow_mut().take());
+        return false;
+    }
+    let Some(icon) = install(ui) else {
+        return false;
+    };
+    ICON.with(|i| *i.borrow_mut() = Some(icon));
+    crate::music_ui::show_outputs(ui);
+    true
+}
+
+/// Registers the shortcuts, or removes them.
+pub fn set_hotkeys(ui: &AppWindow, hotkeys: &Hotkeys) {
+    HOTKEYS.with(|h| {
+        // The old ones are released first, so the same keys can be taken again.
+        h.borrow_mut().take();
+        *h.borrow_mut() = hotkeys.enabled.then(|| register(ui, hotkeys)).flatten();
+    });
 }
 
 /// The menu ids of the outputs' lines, in order (read by the menu's event handler).
@@ -49,12 +85,6 @@ pub fn set_outputs(labels: &[String], chosen: usize) {
             i.set_checked(n == chosen);
         }
     });
-}
-
-/// Keeps the icon and the shortcuts alive.
-pub struct Tray {
-    _icon: TrayIcon,
-    _hotkeys: Option<GlobalHotKeyManager>,
 }
 
 #[derive(Clone, Copy)]
@@ -92,9 +122,8 @@ fn dispatch(ui: &slint::Weak<AppWindow>, action: Action) {
     let _ = ui.upgrade_in_event_loop(move |ui| run(&ui, action));
 }
 
-/// Shows the icon and registers the shortcuts. Returns `None` when the icon cannot be
-/// made; shortcuts that cannot be registered (taken by another program) are skipped.
-pub fn install(ui: &AppWindow, hotkeys: &Hotkeys) -> Option<Tray> {
+/// Makes the icon and its menu; `None` when the icon cannot be made.
+fn install(ui: &AppWindow) -> Option<TrayIcon> {
     let show = MenuItem::new("Afficher / masquer", true, None);
     let mute = MenuItem::new("Muet", true, None);
     let pc = MenuItem::new("Son du PC sur l'ampli : marche / arrêt", true, None);
@@ -147,13 +176,10 @@ pub fn install(ui: &AppWindow, hotkeys: &Hotkeys) -> Option<Tray> {
         _ => {}
     }));
 
-    let manager = hotkeys.enabled.then(|| register(ui, hotkeys)).flatten();
-    Some(Tray {
-        _icon: icon,
-        _hotkeys: manager,
-    })
+    Some(icon)
 }
 
+/// Shortcuts that cannot be registered (taken by another program) are skipped.
 fn register(ui: &AppWindow, hotkeys: &Hotkeys) -> Option<GlobalHotKeyManager> {
     let manager = GlobalHotKeyManager::new().ok()?;
     let mut keys = Vec::new();

@@ -8,9 +8,10 @@ import { TunerPage } from "tuner.slint";
 import { ModesPage } from "modes.slint";
 import { MusicPage } from "music.slint";
 import { SourcesPage } from "sources.slint";
-import { Music } from "bridge.slint";
+import { SettingsPage } from "settings.slint";
+import { Music, Prefs } from "bridge.slint";
 
-export { Amp, Music }
+export { Amp, Music, Prefs }
 
 component Header inherits Rectangle {
     background: Theme.header;
@@ -295,20 +296,12 @@ export component AppWindow inherits Window {
                             current: root.page == 1;
                             clicked => { root.page = 1; }
                         }
-                        HorizontalLayout {
-                          padding-left: 14px;
-                          Text {
-                            text: "PLUS TARD";
-                            font-family: Theme.label-font;
-                            font-size: 11px;
-                            font-weight: 500;
-                            letter-spacing: 2px;
-                            color: Theme.text-dim;
-                            height: 34px;
-                            vertical-alignment: bottom;
-                          }
+                        NavItem {
+                            text: "RÉGLAGES";
+                            icon: Icons.settings;
+                            current: root.page == 4;
+                            clicked => { root.page = 4; }
                         }
-                        NavItem { text: "RÉGLAGES"; enabled: false; }
                         Rectangle { vertical-stretch: 1; }
                         NavItem {
                             text: "À PROPOS";
@@ -348,6 +341,16 @@ export component AppWindow inherits Window {
                         if root.page == 0: TunerPage { vertical-stretch: 1; }
                         if root.page == 1: ModesPage { vertical-stretch: 1; }
                         if root.page == 3: SourcesPage { vertical-stretch: 1; }
+                        // Sets all its size limits, as the modes page's list does.
+                        if root.page == 4: SettingsPage {
+                            vertical-stretch: 1;
+                            min-height: 120px;
+                            min-width: 0px;
+                            preferred-width: 0px;
+                            preferred-height: 120px;
+                            max-width: 100000px;
+                            max-height: 100000px;
+                        }
                         if root.page == 2: MusicPage { vertical-stretch: 1; }
                     }
                 }

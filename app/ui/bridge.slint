@@ -34,6 +34,59 @@ export struct InputItem {
     icon: string,
 }
 
+// A receiver setting on the Réglages screen.
+export struct SettingItem {
+    code: string,
+    title: string,
+    note: string,
+    // 0 off/on, 1 one of labels, 2 steps
+    kind: int,
+    labels: [string],
+    // The chosen label (1: on), -1 none of them
+    index: int,
+    // The value, for steps
+    text: string,
+    pending: bool,
+    // Changed only after a confirmation
+    risky: bool,
+}
+
+export struct SettingGroup {
+    title: string,
+    items: [SettingItem],
+}
+
+export struct FoundReceiver {
+    name: string,
+    address: string,
+}
+
+// The application's own settings.
+export global Prefs {
+    // The receiver's address in use
+    in property <string> host;
+    in property <bool> searching;
+    // A search ended (found may be empty)
+    in property <bool> searched;
+    in property <[FoundReceiver]> found;
+    in property <bool> tray;
+    in property <bool> start-minimized;
+    in property <bool> hotkeys;
+    // Volume up, volume down, mute
+    in property <[string]> hotkey-texts;
+    in property <bool> can-autostart;
+    in property <bool> autostart;
+    in property <string> log-path;
+    callback search();
+    // False when the text is no address
+    callback use-host(string) -> bool;
+    callback set-tray(bool);
+    callback set-start-minimized(bool);
+    callback set-hotkeys(bool);
+    callback set-autostart(bool);
+    callback show-log();
+}
+
 export struct QuickModeItem {
     id: string,
     name: string,
@@ -126,6 +179,11 @@ export global Amp {
     callback use-network-input();
     callback select-band(string);
     callback select-input(string);
+    // The receiver's settings, by group, and their changes (index of the label; for
+    // steps, +1 or -1)
+    in property <[SettingGroup]> setting-groups;
+    callback choose-setting(string, int);
+    callback step-setting(string, int);
     // all-modes changed
     callback modes-filter-changed();
     callback step-tuning(int);
@@ -166,6 +224,8 @@ export global Music {
     // No music folder chosen yet
     in property <bool> no-folder: true;
     in property <string> folders-text;
+    // The folders read, as paths
+    in property <[string]> folders;
     in property <bool> scanning;
     in property <string> scan-text;
     // Albums matching the search (the index in this list is what the callbacks take)
@@ -204,6 +264,7 @@ export global Music {
 
     callback choose-folder();
     callback forget-folders();
+    callback remove-folder(int);
     callback rescan();
     callback search(string);
     callback open(int);

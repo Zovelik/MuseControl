@@ -175,6 +175,11 @@ impl Intents {
         Some(id)
     }
 
+    /// Shows a notice in the status line for a while.
+    pub fn tell(&mut self, text: String, now: Instant) {
+        self.notice = Some((text, now));
+    }
+
     /// The notice to show in the status line, if any is still fresh.
     pub fn notice(&mut self, now: Instant) -> Option<String> {
         match &self.notice {

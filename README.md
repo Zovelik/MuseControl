@@ -55,6 +55,14 @@ cargo run --release -p tx-rz50 -- --host 192.168.1.20
   notification icon's menu. The receiver's volume sets the level. The chevron
   beside the button (or the icon's menu) chooses which output of the PC is sent:
   Windows' default one, followed when it changes, or a given one.
+- Réglages: the receiver's settings it lets change over the network (Late Night,
+  Music Optimizer, cinema filter, Center Spread, digital filter, A/V sync, centre
+  and subwoofer levels, dimmer, sleep timer, HDMI output, sound to the TV, ARC,
+  CEC, network standby; the last five after a confirmation), then the
+  application's own: receiver address (typed, or found with "Rechercher"), icon
+  in the notification area, start minimized, start with Windows, shortcuts,
+  music folders, the log. `docs/RECEIVER-SETTINGS.md` lists what the receiver
+  exposes and what it does not (Dirac Live, per-channel levels…).
 - Windows: an icon in the notification area (show/hide, mute, the PC's sound, quit);
   closing the window hides it. Shortcuts that work in every application:
   Ctrl+Alt+↑ / ↓ for the volume, Ctrl+Alt+M for mute.
@@ -64,6 +72,7 @@ Settings live in `%APPDATA%\TX-RZ50\config.toml` (`~/.config/TX-RZ50/` on Linux)
 ```toml
 host = "192.168.1.20"   # remembered after each connection
 tray = true             # false: no icon, closing the window quits
+start_minimized = false # true: starts in the notification area
 pc_sound_output = "{0.0.0.00000000}.{…}"  # output sent by "Son du PC"; left out: Windows' default
 
 [hotkeys]

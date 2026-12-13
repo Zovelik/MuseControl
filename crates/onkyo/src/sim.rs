@@ -39,6 +39,8 @@ pub struct SimState {
     /// Front bass and treble, -10..=10.
     pub bass: i8,
     pub treble: i8,
+    /// The settings of the real receiver (docs/RECEIVER-SETTINGS.md), by code.
+    pub settings: std::collections::BTreeMap<String, String>,
 }
 
 impl Default for SimState {
@@ -55,6 +57,28 @@ impl Default for SimState {
             dab_stations: vec!["FIP".into(), "HOT".into(), "FUN DAB".into()],
             dab_station: 0,
             dab_cursor: 0,
+            settings: [
+                ("DIM", "00"),
+                ("SLP", "OFF"),
+                ("LTN", "00"),
+                ("MOT", "01"),
+                ("RAS", "00"),
+                ("CTS", "00"),
+                ("DGF", "03"),
+                ("AVS", "0000"),
+                ("DLC", "00"),
+                ("DCE", "00"),
+                ("SWL", "000"),
+                ("CTL", "000"),
+                ("CEC", "01"),
+                ("ARC", "01"),
+                ("HAO", "02"),
+                ("HDO", "01"),
+                ("NSB", "ON"),
+            ]
+            .into_iter()
+            .map(|(k, v)| (k.to_owned(), v.to_owned()))
+            .collect(),
             bass: 5,
             treble: 1,
         }
@@ -223,6 +247,46 @@ fn sim_accepts(mode: &str, input: &str) -> bool {
     crate::modes::coding(&sig).is_none_or(|c| crate::modes::available(mode, c))
 }
 
+/// A setting's new value, None when refused: levels refuse changes in Stereo (as the
+/// real receiver does with no centre or subwoofer playing); A/V sync steps by 5 ms.
+fn sim_setting(code: &str, asked: &str, now: &str, mode: &str) -> Option<String> {
+    let step = match asked {
+        "UP" => 1,
+        "DOWN" => -1,
+        v => return Some(v.to_owned()),
+    };
+    let signed = |v: &str| -> i32 {
+        let (sign, digits) = v.split_at(1);
+        let n = i32::from_str_radix(digits, 16).unwrap_or(0);
+        if sign == "-" { -n } else { n }
+    };
+    match code {
+        "AVS" => {
+            let ms = (now
+                .trim_start_matches(['+', '0'])
+                .parse::<i32>()
+                .unwrap_or(0)
+                + 5 * step)
+                .clamp(0, 500);
+            Some(if ms == 0 {
+                "0000".into()
+            } else {
+                format!("+{ms:03}")
+            })
+        }
+        "SWL" | "CTL" if mode == "00" => None,
+        "SWL" | "CTL" => {
+            let v = (signed(now) + step).clamp(-24, 24);
+            Some(match v {
+                0 => "000".into(),
+                v if v > 0 => format!("+{v:02X}"),
+                v => format!("-{:02X}", -v),
+            })
+        }
+        _ => None,
+    }
+}
+
 fn tun(khz: u32) -> Message {
     Message::new("TUN", &format!("{:05}", khz / 10))
 }
@@ -286,6 +350,17 @@ fn handle(msg: &Message, s: &mut SimState) -> Vec<Message> {
                 s.listening_mode = asked;
             }
             vec![Message::new("LMD", &s.listening_mode)]
+        }
+        (c, _) if s.settings.contains_key(c) => {
+            if !q {
+                match sim_setting(c, &p, &s.settings[c], &s.listening_mode) {
+                    Some(v) => {
+                        s.settings.insert(c.to_owned(), v);
+                    }
+                    None => return vec![Message::new(c, "N/A")],
+                }
+            }
+            vec![Message::new(c, &s.settings[c])]
         }
         ("IFA", true) if s.power[0] => vec![Message::new("IFA", &sim_audio(s))],
         ("IFV", true) if s.power[0] => vec![Message::new("IFV", &sim_video(&s.input[0]))],

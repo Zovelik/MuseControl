@@ -381,3 +381,34 @@ async fn inputs_zones_and_the_incoming_signal() {
     tokio::time::sleep(Duration::from_millis(200)).await;
     assert_eq!(sim.state().volume[1], 50);
 }
+
+#[tokio::test]
+async fn settings_read_changed_and_refused() {
+    let (sim, amp) = setup().await;
+    amp.wait_for(WAIT, |s| {
+        s.settings.get("DIM").map(String::as_str) == Some("00")
+            && s.settings.get("NSB").map(String::as_str) == Some("ON")
+    })
+    .await
+    .expect("settings read at connection");
+    let set = |code: &str, value: &str| {
+        amp.send(Command::SetSetting {
+            code: code.into(),
+            value: value.into(),
+        })
+        .unwrap()
+    };
+    set("DIM", "02");
+    set("AVS", "UP");
+    amp.wait_for(WAIT, |s| {
+        s.settings.get("DIM").map(String::as_str) == Some("02")
+            && s.settings.get("AVS").map(String::as_str) == Some("+005")
+    })
+    .await
+    .expect("changes shown");
+    // Levels cannot change in Stereo: the value stays.
+    set("SWL", "UP");
+    tokio::time::sleep(Duration::from_millis(300)).await;
+    assert_eq!(sim.state().settings["SWL"], "000");
+    assert_eq!(amp.snapshot().settings["SWL"], "000");
+}

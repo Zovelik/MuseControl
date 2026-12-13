@@ -12,7 +12,7 @@ use std::time::{Duration, Instant};
 use music::{
     Library, PlayerCommand, PlayerConfig, PlayerHandle, PlayerState, Queue, Status, Track,
 };
-use slint::{ComponentHandle, ModelRc, VecModel};
+use slint::{ComponentHandle, Model, ModelRc, SharedString, VecModel};
 
 use crate::config::Config;
 use crate::{AlbumItem, AppWindow, Music, QueueItem, TrackItem};
@@ -419,6 +419,15 @@ fn show_albums(ui: &AppWindow) {
         )
     });
     music.set_no_folder(folders == 0);
+    let paths: Vec<SharedString> = with(|ctx| {
+        ctx.folders
+            .iter()
+            .map(|f| f.display().to_string().into())
+            .collect()
+    });
+    if music.get_folders().iter().ne(paths.iter().cloned()) {
+        music.set_folders(ModelRc::new(VecModel::from(paths)));
+    }
     music.set_folders_text(
         format!(
             "{albums} albums · {tracks} titres · {folders} dossier{}",
@@ -707,6 +716,23 @@ pub fn setup(ui: &AppWindow, cfg: &Config) {
             set_library(&ui, Library::default());
         }
     });
+    music.on_remove_folder({
+        let weak = ui.as_weak();
+        move |i| {
+            let Some(ui) = weak.upgrade() else { return };
+            let Some(dir) = with(|ctx| ctx.folders.get(i as usize).cloned()) else {
+                return;
+            };
+            let cfg = Config::update(|c| c.music_folders.retain(|f| *f != dir));
+            with(|ctx| ctx.folders = cfg.music_folders);
+            if with(|ctx| ctx.folders.is_empty()) {
+                set_library(&ui, Library::default());
+            } else {
+                show_albums(&ui);
+                rescan(&ui);
+            }
+        }
+    });
     music.on_rescan({
         let weak = ui.as_weak();
         move || {
@@ -926,7 +952,7 @@ fn refresh_outputs(ui: &AppWindow) {
     }
 }
 
-fn show_outputs(ui: &AppWindow) {
+pub fn show_outputs(ui: &AppWindow) {
     let (labels, index, name) = with(|ctx| {
         let labels = output_labels(&ctx.outputs);
         let index = output_index(&ctx.outputs, ctx.output.as_deref());

@@ -10,6 +10,8 @@ mod config;
 mod desktop;
 mod intent;
 mod music_ui;
+mod prefs;
+mod settings;
 #[cfg(windows)]
 mod tray;
 #[cfg(test)]
@@ -64,6 +66,9 @@ struct Shared {
     refused: HashMap<String, HashSet<String>>,
     /// The inputs shown for the selected zone.
     inputs_shown: Option<(Zone, Vec<view::InputItem>)>,
+    /// Receiver settings the user just changed.
+    settings: settings::Targets,
+    settings_shown: Vec<(&'static str, Vec<settings::Item>)>,
 }
 
 /// Shortest time between two volume commands: the knob's targets in between are dropped.
@@ -96,7 +101,9 @@ fn main() -> Result<()> {
     back_and_forward(&ui);
 
     let runtime = tokio::runtime::Runtime::new()?;
-    runtime.spawn(run_receiver(args, shared.clone(), ui.as_weak()));
+    let (host_tx, host_rx) = watch::channel(None);
+    prefs::setup(&ui, &cfg, host_tx);
+    runtime.spawn(run_receiver(args, shared.clone(), ui.as_weak(), host_rx));
 
     // While a target or a notice is waiting to expire, refresh the window regularly.
     let last_limits = std::cell::Cell::new((0.0f32, 0.0f32));
@@ -106,7 +113,10 @@ fn main() -> Result<()> {
         let ui = ui.as_weak();
         move || {
             // The lock must be released before `refresh` takes it again.
-            let active = shared.lock().unwrap().intents.active();
+            let active = {
+                let s = shared.lock().unwrap();
+                s.intents.active() || s.settings.active()
+            };
             if let Some(ui) = ui.upgrade() {
                 if active {
                     refresh(&ui, &shared);
@@ -129,77 +139,119 @@ fn main() -> Result<()> {
     });
 
     // With the icon in the notification area, closing the window only hides it;
-    // "Quitter" in the icon's menu ends the program.
-    #[cfg(windows)]
-    let tray = cfg.tray.then(|| tray::install(&ui, &cfg.hotkeys)).flatten();
-    #[cfg(not(windows))]
-    let tray: Option<()> = None;
-    if tray.is_some() {
+    // "Quitter" in the icon's menu ends the program. Both can change in the settings.
+    ui.window().on_close_requested(|| {
+        if !prefs::icon_shown() {
+            let _ = slint::quit_event_loop();
+        }
+        slint::CloseRequestResponse::HideWindow
+    });
+    if !(cfg.start_minimized && prefs::icon_shown()) {
         ui.show()?;
-        slint::run_event_loop_until_quit()?;
-    } else {
-        ui.run()?;
+        if cfg.start_minimized {
+            ui.window().set_minimized(true);
+        }
     }
+    slint::run_event_loop_until_quit()?;
     runtime.shutdown_timeout(Duration::from_millis(200));
     Ok(())
 }
 
 /// Finds the receiver, starts its module and forwards every state change to the window.
-async fn run_receiver(args: Args, shared: SharedRef, ui: slint::Weak<AppWindow>) {
-    let addr = match args.host {
-        Some(ip) => SocketAddr::new(ip, args.port),
-        None => loop {
-            match discover().await {
-                Some(addr) => break addr,
-                None => {
-                    let _ = ui.upgrade_in_event_loop(|ui| {
-                        let amp = ui.global::<Amp>();
-                        amp.set_link(4);
-                        amp.set_link_text("Ampli introuvable · nouvelle recherche…".into());
-                    });
-                    tokio::time::sleep(Duration::from_secs(5)).await;
+/// A new address chosen in the settings (`host_rx`) leaves the receiver for that one.
+async fn run_receiver(
+    args: Args,
+    shared: SharedRef,
+    ui: slint::Weak<AppWindow>,
+    mut host_rx: watch::Receiver<Option<IpAddr>>,
+) {
+    let mut next = args.host;
+    loop {
+        let addr = match next {
+            Some(ip) => SocketAddr::new(ip, args.port),
+            None => loop {
+                match discover().await {
+                    Some(addr) => break addr,
+                    None => {
+                        let _ = ui.upgrade_in_event_loop(|ui| {
+                            let amp = ui.global::<Amp>();
+                            amp.set_link(4);
+                            amp.set_link_text("Ampli introuvable · nouvelle recherche…".into());
+                        });
+                        tokio::select! {
+                            _ = tokio::time::sleep(Duration::from_secs(5)) => {}
+                            Ok(()) = host_rx.changed() => {}
+                        }
+                        if let Some(ip) = *host_rx.borrow_and_update() {
+                            break SocketAddr::new(ip, args.port);
+                        }
+                    }
                 }
+            },
+        };
+        let tasks = connect(addr, &shared, &ui);
+        let mut rx = shared.lock().unwrap().amp.as_ref().unwrap().state();
+        loop {
+            shared.lock().unwrap().state = rx.borrow_and_update().clone();
+            let sh = shared.clone();
+            if ui
+                .upgrade_in_event_loop(move |ui| refresh(&ui, &sh))
+                .is_err()
+            {
+                return;
             }
-        },
-    };
+            tokio::select! {
+                changed = rx.changed() => if changed.is_err() { return },
+                Ok(()) = host_rx.changed() => break,
+            }
+        }
+        // Another receiver: this one's module ends with its last handle.
+        next = *host_rx.borrow_and_update();
+        for t in tasks {
+            t.abort();
+        }
+        let mut s = shared.lock().unwrap();
+        s.amp = None;
+        s.volume_tx = None;
+        s.tone_tx = [None, None];
+        s.state = AmpState::default();
+        s.lists = None;
+        s.inputs_shown = None;
+    }
+}
 
+/// Starts the receiver's module and the tasks that feed it.
+fn connect(
+    addr: SocketAddr,
+    shared: &SharedRef,
+    ui: &slint::Weak<AppWindow>,
+) -> Vec<tokio::task::JoinHandle<()>> {
     config::Config::remember_host(addr.ip());
     music_ui::start_player(addr.ip(), ui.clone());
+    let ip = addr.ip().to_string();
+    let _ = ui.upgrade_in_event_loop(move |ui| ui.global::<Prefs>().set_host(ip.into()));
     let amp = onkyo::spawn(onkyo::Config::new(addr));
-    let mut rx = amp.state();
     let (volume_tx, volume_rx) = watch::channel(None);
-    tokio::spawn(send_volume(amp.clone(), volume_rx));
     let (bass_tx, bass_rx) = watch::channel(None);
     let (treble_tx, treble_rx) = watch::channel(None);
-    tokio::spawn(send_tone(amp.clone(), bass_rx, |v| Command::SetTone {
-        bass: Some(v),
-        treble: None,
-    }));
-    tokio::spawn(send_tone(amp.clone(), treble_rx, |v| Command::SetTone {
-        bass: None,
-        treble: Some(v),
-    }));
-    tokio::spawn(log_events(amp.events(), shared.clone()));
-    {
-        let mut s = shared.lock().unwrap();
-        s.amp = Some(amp);
-        s.host = addr.ip().to_string();
-        s.volume_tx = Some(volume_tx);
-        s.tone_tx = [Some(bass_tx), Some(treble_tx)];
-    }
-    loop {
-        shared.lock().unwrap().state = rx.borrow_and_update().clone();
-        let shared = shared.clone();
-        if ui
-            .upgrade_in_event_loop(move |ui| refresh(&ui, &shared))
-            .is_err()
-        {
-            break;
-        }
-        if rx.changed().await.is_err() {
-            break;
-        }
-    }
+    let tasks = vec![
+        tokio::spawn(send_volume(amp.clone(), volume_rx)),
+        tokio::spawn(send_tone(amp.clone(), bass_rx, |v| Command::SetTone {
+            bass: Some(v),
+            treble: None,
+        })),
+        tokio::spawn(send_tone(amp.clone(), treble_rx, |v| Command::SetTone {
+            bass: None,
+            treble: Some(v),
+        })),
+        tokio::spawn(log_events(amp.events(), shared.clone())),
+    ];
+    let mut s = shared.lock().unwrap();
+    s.amp = Some(amp);
+    s.host = addr.ip().to_string();
+    s.volume_tx = Some(volume_tx);
+    s.tone_tx = [Some(bass_tx), Some(treble_tx)];
+    tasks
 }
 
 /// Sends the latest volume target, at most once every [`VOLUME_SEND_EVERY`]: while the
@@ -302,7 +354,22 @@ async fn log_events(mut events: tokio::sync::broadcast::Receiver<Event>, shared:
         let line = match events.recv().await {
             Ok(Event::Sent(m)) => format!("-> {m}"),
             Ok(Event::Received(m)) => {
-                if m.to_uppercase().ends_with("LMDN/A") {
+                let upper = m.to_uppercase();
+                if let Some(code) = upper
+                    .strip_prefix("!1")
+                    .and_then(|r| r.strip_suffix("N/A"))
+                    .filter(|c| onkyo::codec::is_setting(c))
+                {
+                    let mut s = shared.lock().unwrap();
+                    if s.settings.refuse(code) {
+                        let title = settings::def(code).map_or(code, |d| d.title);
+                        s.intents.tell(
+                            format!("L'ampli refuse de changer « {title} » pour le moment"),
+                            Instant::now(),
+                        );
+                    }
+                }
+                if upper.ends_with("LMDN/A") {
                     let mut s = shared.lock().unwrap();
                     if let Some(id) = s.intents.refuse_mode(Instant::now()) {
                         // Not offered again with this sound.
@@ -422,6 +489,35 @@ fn refresh(ui: &AppWindow, shared: &SharedRef) {
         apply_lists(ui, &lists);
         s.lists = Some(lists);
     }
+    let settings = &s.state.settings.clone();
+    let groups = s.settings.groups(settings, now);
+    if groups != s.settings_shown {
+        amp.set_setting_groups(model(
+            groups
+                .iter()
+                .map(|(title, items)| SettingGroup {
+                    title: (*title).into(),
+                    items: model(
+                        items
+                            .iter()
+                            .map(|i| SettingItem {
+                                code: i.code.into(),
+                                title: i.title.into(),
+                                note: i.note.clone().into(),
+                                kind: i.kind,
+                                labels: model(i.labels.iter().map(|l| (*l).into()).collect()),
+                                index: i.index,
+                                text: i.text.clone().into(),
+                                pending: i.pending,
+                                risky: i.risky,
+                            })
+                            .collect(),
+                    ),
+                })
+                .collect(),
+        ));
+        s.settings_shown = groups;
+    }
     drop(s);
     amp.set_input_id(input_id.into());
     amp.set_input_pending(input_pending);
@@ -527,6 +623,34 @@ fn press(
         .intents
         .press(which, zone, before, target, Instant::now());
     refresh(&ui, shared);
+}
+
+/// Sends a new value of a receiver setting and shows it at once (a step: pending until
+/// the value changes).
+fn change_setting(
+    ui: &slint::Weak<AppWindow>,
+    shared: &SharedRef,
+    code: &'static str,
+    value: String,
+    target: Option<String>,
+) {
+    {
+        let mut s = shared.lock().unwrap();
+        let before = s.state.settings.get(code).cloned();
+        if target.is_some() && target == before {
+            return;
+        }
+        s.settings.ask(code, target, before, Instant::now());
+        if let Some(amp) = &s.amp {
+            let _ = amp.send(Command::SetSetting {
+                code: code.to_owned(),
+                value,
+            });
+        }
+    }
+    if let Some(ui) = ui.upgrade() {
+        refresh(&ui, shared);
+    }
 }
 
 /// A tuner step waits for the frequency or the station to change.
@@ -726,6 +850,47 @@ fn connect_callbacks(ui: &AppWindow, shared: &SharedRef) {
                     input_id: id.to_string(),
                 })
             })
+        }
+    });
+    amp.on_choose_setting({
+        let shared = shared.clone();
+        let ui = ui.as_weak();
+        move |code, index| {
+            let Some(d) = settings::def(&code) else {
+                return;
+            };
+            let value = match d.kind {
+                settings::Kind::Toggle(off, on) => {
+                    if index == 1 {
+                        on
+                    } else {
+                        off
+                    }
+                }
+                settings::Kind::Choice(choices) => match choices.get(index as usize) {
+                    Some((v, _)) => v,
+                    None => return,
+                },
+                settings::Kind::Step(_) => return,
+            };
+            change_setting(
+                &ui,
+                &shared,
+                d.code,
+                value.to_owned(),
+                Some(value.to_owned()),
+            );
+        }
+    });
+    amp.on_step_setting({
+        let shared = shared.clone();
+        let ui = ui.as_weak();
+        move |code, dir| {
+            let Some(d) = settings::def(&code) else {
+                return;
+            };
+            let value = if dir > 0 { "UP" } else { "DOWN" };
+            change_setting(&ui, &shared, d.code, value.to_owned(), None);
         }
     });
     amp.on_modes_filter_changed({

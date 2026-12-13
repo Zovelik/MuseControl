@@ -14,6 +14,8 @@ pub struct Config {
     pub host: Option<IpAddr>,
     /// Icon in the notification area; closing the window then only hides it.
     pub tray: bool,
+    /// Starts in the notification area (minimized when there is no icon).
+    pub start_minimized: bool,
     pub hotkeys: Hotkeys,
     /// Folders scanned for the "Musique du PC" screen.
     pub music_folders: Vec<PathBuf>,
@@ -41,6 +43,7 @@ impl Default for Config {
         Self {
             host: None,
             tray: true,
+            start_minimized: false,
             hotkeys: Hotkeys::default(),
             music_folders: Vec::new(),
             renderer: None,

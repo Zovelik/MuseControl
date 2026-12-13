@@ -54,6 +54,19 @@ fn zone_of(code: &str) -> Option<(Zone, &'static str)> {
     None
 }
 
+/// The receiver's settings the window shows (see docs/RECEIVER-SETTINGS.md).
+pub const SETTINGS: [&str; 16] = [
+    "DIM", "SLP", "LTN", "MOT", "RAS", "CTS", "DGF", "AVS", "DLC", "DCE", "SWL", "CTL", "CEC",
+    "ARC", "HAO", "HDO",
+];
+
+/// Settings kept with the dock commands: answered with the network ones.
+const NETWORK_SETTINGS: [&str; 1] = ["NSB"];
+
+pub fn is_setting(code: &str) -> bool {
+    SETTINGS.contains(&code) || NETWORK_SETTINGS.contains(&code)
+}
+
 /// Queries sent after connecting, and on `Command::Refresh`.
 pub fn initial_queries() -> Vec<Message> {
     let mut codes = vec!["NRI"];
@@ -64,6 +77,8 @@ pub fn initial_queries() -> Vec<Message> {
     codes.extend([
         "LMD", "TFR", "TUN", "PRS", "DSN", "NTI", "NAT", "NAL", "NST", "NTM", "IFA", "IFV",
     ]);
+    codes.extend(SETTINGS);
+    codes.extend(NETWORK_SETTINGS);
     codes.into_iter().map(|c| Message::new(c, "QSTN")).collect()
 }
 
@@ -251,6 +266,18 @@ pub fn encode(cmd: &Command, st: &AmpState) -> Result<Vec<Message>, String> {
             }
             out
         }
+        Command::SetSetting { code, value } => {
+            let code = code.to_uppercase();
+            if !is_setting(&code) {
+                return Err(format!("{code} is not a setting this window changes"));
+            }
+            let mut out = vec![Message::new(&code, value)];
+            // Steps are answered with the new value only on some models.
+            if value.eq_ignore_ascii_case("UP") || value.eq_ignore_ascii_case("DOWN") {
+                out.push(Message::new(&code, "QSTN"));
+            }
+            out
+        }
         Command::Refresh => initial_queries(),
         Command::Reconnect => Vec::new(),
         Command::Raw(text) => vec![Message::parse_compact(text).map_err(|e| e.to_string())?],
@@ -313,6 +340,10 @@ pub fn apply(msg: &Message, st: &mut AmpState) -> bool {
             "IFV" => st.video = None,
             _ => return false,
         }
+        return *st != before;
+    }
+    if is_setting(&code) {
+        st.settings.insert(code, p.to_uppercase());
         return *st != before;
     }
     if let Some((zone, kind)) = zone_of(&code) {
@@ -565,6 +596,33 @@ mod tests {
         );
         assert!(follow_ups(&m("!1LMDN/A")).is_empty());
         assert_eq!(follow_ups(&m("!1SLI10")).len(), 2);
+    }
+
+    #[test]
+    fn settings() {
+        let mut st = rz50();
+        assert!(initial_queries().iter().any(|q| q.to_iscp() == "!1DIMQSTN"));
+        assert!(apply(&m("!1DIM01"), &mut st));
+        assert!(apply(&m("!1NSBON"), &mut st));
+        assert_eq!(st.settings["DIM"], "01");
+        assert_eq!(st.settings["NSB"], "ON");
+        let set = |code: &str, value: &str| {
+            encode(
+                &Command::SetSetting {
+                    code: code.into(),
+                    value: value.into(),
+                },
+                &st,
+            )
+            .map(|v| v.iter().map(|m| m.to_iscp()).collect::<Vec<_>>())
+        };
+        assert_eq!(set("dim", "02").unwrap(), ["!1DIM02"]);
+        assert_eq!(set("AVS", "UP").unwrap(), ["!1AVSUP", "!1AVSQSTN"]);
+        assert!(set("PWR", "00").is_err(), "power is not a setting");
+        // A refused change leaves the setting as it was.
+        assert!(apply(&m("!1SWL000"), &mut st));
+        assert!(!apply(&m("!1SWLN/A"), &mut st));
+        assert_eq!(st.settings["SWL"], "000");
     }
 
     #[test]

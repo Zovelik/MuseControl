@@ -1,5 +1,7 @@
 //! The receiver's state as last reported. `None` means "not known yet".
 
+use std::collections::BTreeMap;
+
 use crate::caps::{Capabilities, Zone};
 
 #[derive(Debug, Clone, Default, PartialEq, Eq)]
@@ -117,6 +119,9 @@ pub struct AmpState {
     /// Sound and picture at the main zone's input, when the receiver says.
     pub audio: Option<AudioSignal>,
     pub video: Option<VideoSignal>,
+    /// Settings of the receiver (dimmer, sleep timer, HDMI…), by protocol code, as the
+    /// receiver last gave them; a setting it does not have is absent.
+    pub settings: BTreeMap<String, String>,
 }
 
 impl AmpState {

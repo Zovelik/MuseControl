@@ -63,6 +63,12 @@ pub enum Command {
         bass: Option<i8>,
         treble: Option<i8>,
     },
+    /// Changes one of `AmpState::settings`: `value` as the receiver writes it
+    /// ("01", "OFF", "UP"…).
+    SetSetting {
+        code: String,
+        value: String,
+    },
     /// Asks the receiver for its whole state again.
     Refresh,
     /// Reconnects, also after another application took the connection.
