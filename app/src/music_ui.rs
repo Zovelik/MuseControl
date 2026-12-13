@@ -1312,9 +1312,8 @@ fn menu_pick(ui: &AppWindow, action: &str) {
                     }
                 }
                 "reveal" => {
-                    if let Some(t) = tracks_of(&[first]).first() {
-                        crate::prefs::show_in_folder(&t.path);
-                    }
+                    // Every chosen track of the first one's folder selected there.
+                    crate::prefs::show_files(tracks_of(&ids).into_iter().map(|t| t.path).collect());
                 }
                 _ => {}
             }

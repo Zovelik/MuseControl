@@ -207,16 +207,91 @@ pub fn setup(ui: &AppWindow, cfg: &Config, host_tx: watch::Sender<Option<IpAddr>
 
 /// Opens Explorer on the file's folder, the file selected.
 pub fn show_in_folder(path: &std::path::Path) {
+    show_files(vec![path.to_path_buf()]);
+}
+
+/// Opens the file manager on the first file's folder, with the files of that folder
+/// selected (Windows; elsewhere the folder is opened).
+pub fn show_files(paths: Vec<std::path::PathBuf>) {
+    let Some(dir) = paths
+        .first()
+        .and_then(|p| p.parent())
+        .map(|d| d.to_path_buf())
+    else {
+        return;
+    };
+    let files: Vec<_> = paths
+        .into_iter()
+        .filter(|p| p.parent() == Some(dir.as_path()))
+        .collect();
     #[cfg(windows)]
-    {
-        let _ = std::process::Command::new("explorer.exe")
-            .arg(format!("/select,{}", path.display()))
-            .spawn();
-    }
+    // Explorer may take a moment to answer: not on the window's thread.
+    std::thread::spawn(move || {
+        if !explorer::select(&dir, &files) {
+            use std::os::windows::process::CommandExt;
+            // Explorer reads its own command line: `/select,"C:\a b\c.flac"`. Passed as
+            // one argument, Rust would quote it whole, which Explorer does not understand
+            // (it then opens the Documents folder).
+            let _ = std::process::Command::new("explorer.exe")
+                .raw_arg(select_arg(&files[0]))
+                .spawn();
+        }
+    });
     #[cfg(not(windows))]
-    if let Some(dir) = path.parent() {
+    {
+        let _ = files;
         let _ = std::process::Command::new("xdg-open").arg(dir).spawn();
     }
+}
+
+#[cfg(windows)]
+mod explorer {
+    use std::path::{Path, PathBuf};
+    use windows::Win32::System::Com::{COINIT_APARTMENTTHREADED, CoInitializeEx, CoUninitialize};
+    use windows::Win32::UI::Shell::Common::ITEMIDLIST;
+    use windows::Win32::UI::Shell::{
+        ILCreateFromPathW, ILFindLastID, ILFree, SHOpenFolderAndSelectItems,
+    };
+    use windows::core::HSTRING;
+
+    /// Explorer on `dir` with `files` (all in `dir`) selected. False when the shell
+    /// does not know the paths.
+    pub fn select(dir: &Path, files: &[PathBuf]) -> bool {
+        // SAFETY: COM is set up and released on this thread only; every item list made
+        // here is freed once, after the call that reads it.
+        unsafe {
+            let com = CoInitializeEx(None, COINIT_APARTMENTTHREADED).is_ok();
+            let folder = ILCreateFromPathW(&HSTRING::from(dir.as_os_str()));
+            let items: Vec<*mut ITEMIDLIST> = files
+                .iter()
+                .map(|f| ILCreateFromPathW(&HSTRING::from(f.as_os_str())))
+                .filter(|i| !i.is_null())
+                .collect();
+            let shown = !folder.is_null() && !items.is_empty() && {
+                let children: Vec<*const ITEMIDLIST> = items
+                    .iter()
+                    .map(|&i| ILFindLastID(i) as *const ITEMIDLIST)
+                    .collect();
+                SHOpenFolderAndSelectItems(folder, Some(&children), 0).is_ok()
+            };
+            for i in items {
+                ILFree(Some(i));
+            }
+            if !folder.is_null() {
+                ILFree(Some(folder));
+            }
+            if com {
+                CoUninitialize();
+            }
+            shown
+        }
+    }
+}
+
+/// Explorer's argument that opens a file's folder with the file selected.
+#[cfg_attr(not(windows), allow(dead_code))]
+fn select_arg(path: &std::path::Path) -> String {
+    format!("/select,\"{}\"", path.display())
 }
 
 /// Starting with Windows: a value in the user's Run key, never anything for all users.
@@ -326,6 +401,15 @@ mod autostart {
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    #[test]
+    fn explorer_gets_the_path_quoted() {
+        let p = std::path::Path::new(r"C:\Music\Daft Punk, 2013\01 Give Life Back.flac");
+        assert_eq!(
+            select_arg(p),
+            r#"/select,"C:\Music\Daft Punk, 2013\01 Give Life Back.flac""#
+        );
+    }
 
     #[test]
     fn shortcuts_written_for_people() {

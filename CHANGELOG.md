@@ -9,6 +9,8 @@
   artist, show in the file explorer; in the queue: play, remove, move to the top
   or the end).
 - Header: the zones centred in the window, the volume readout aligned.
+- "Afficher dans l'Explorateur" opens the track's folder with the chosen tracks
+  selected; it opened the Documents folder for any path with a space.
 - Tuner: the FM dial can be dragged (and the arrow keys step); on DAB the display
   shows "RECHERCHE" while the receiver looks for the next service.
 
