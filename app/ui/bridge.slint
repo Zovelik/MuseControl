@@ -77,6 +77,9 @@ export global Prefs {
     in property <bool> can-autostart;
     in property <bool> autostart;
     in property <string> log-path;
+    // Language: 0 automatic (the system's), 1 French, 2 English
+    in property <int> language;
+    callback set-language(int);
     callback search();
     // False when the text is no address
     callback use-host(string) -> bool;
@@ -97,7 +100,7 @@ export global Amp {
     // 0 connecting, 1 connected, 2 lost, 3 taken by another application,
     // 4 not found, 5 connected but silent
     in property <int> link;
-    in property <string> link-text: "Recherche de l'ampli…";
+    in property <string> link-text: @tr("Recherche de l'ampli…");
     in property <string> model: "TX-RZ50";
     in property <string> firmware;
 

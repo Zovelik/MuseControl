@@ -59,6 +59,7 @@ From the assets of a [release](../../releases):
 | Path | Content |
 |---|---|
 | `app` | desktop application (Slint): window, screens, hi-fi theme |
+| `app/translations` | the interface's texts in other languages than French (gettext `.po`) |
 | `crates/amp` | receiver-independent interface: capabilities, commands, state |
 | `crates/eiscp` | eISCP transport: frames, UDP discovery, TCP connection |
 | `crates/music` | music library (tags, covers) and the player: queue, DLNA control, the PC's sound |
@@ -119,6 +120,9 @@ cargo run --release -p musecontrol -- --host 192.168.1.20
 - Windows: an icon in the notification area (show/hide, mute, the PC's sound, quit);
   closing the window hides it. Shortcuts that work in every application:
   Ctrl+Alt+↑ / ↓ for the volume, Ctrl+Alt+M for mute.
+- Language: French or English. At first the system's language decides (French
+  for a French Windows or `LANG=fr…`, English otherwise); Réglages > Langue
+  chooses Automatique, Français or English, applied at once.
 
 Settings live in `%APPDATA%\MuseControl\config.toml` (`~/.config/MuseControl/` on Linux;
 those of the versions named TX-RZ50 are moved there at the first start):
@@ -127,6 +131,7 @@ those of the versions named TX-RZ50 are moved there at the first start):
 host = "192.168.1.20"   # remembered after each connection
 tray = true             # false: no icon, closing the window quits
 start_minimized = false # true: starts in the notification area
+language = "auto"       # "auto" (the system's), "fr" or "en"
 pc_sound_output = "{0.0.0.00000000}.{…}"  # output sent by "Son du PC"; left out: Windows' default
 
 [hotkeys]
@@ -139,6 +144,24 @@ mute = "ctrl+alt+KeyM"
 Without the receiver: `fake-rz50` then `musecontrol --host 127.0.0.1`. A test copy
 started with `MUSECONTROL_INSTANCE=test` runs beside the everyday one, with its own
 settings (`MuseControl-test`).
+
+### Translations
+
+The texts are written in French in the code: in the `.slint` files inside
+`@tr("…")`, in Rust through `i18n::tr` and `i18n::fill`. Their English is in
+`app/translations/en/LC_MESSAGES/musecontrol.po`, built into the program. After
+changing texts:
+
+```sh
+cargo install slint-tr-extractor
+slint-tr-extractor --no-default-translation-context app/ui/*.slint -o app/translations/musecontrol.pot
+msgmerge -U app/translations/en/LC_MESSAGES/musecontrol.po app/translations/musecontrol.pot
+```
+
+then translate the new entries; a text written in Rust is added to the `.po`
+by hand. `cargo test` fails while a text of the Rust side or an entry of the
+`.po` has no English. Another language is another folder beside `en`, and a
+line in `i18n.rs`.
 
 Every change to the window follows [docs/UI-GUIDELINES.md](docs/UI-GUIDELINES.md):
 immediate feedback, one alignment axis per row, the window size is the user's,

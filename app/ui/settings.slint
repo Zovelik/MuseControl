@@ -8,7 +8,7 @@ import { HiFiButton, Led, SectionTitle, Icons } from "widgets.slint";
 // An off/on switch: a lamp and the word, like the front panel's buttons.
 component Toggle inherits HiFiButton {
     in property <bool> on;
-    text: root.on ? "MARCHE" : "ARRÊT";
+    text: root.on ? @tr("MARCHE") : @tr("ARRÊT");
     active: root.on;
     min-width: 104px;
     Led {
@@ -88,7 +88,7 @@ component SettingRow inherits VerticalLayout {
             on: root.item.index == 1;
             pending: root.item.pending;
             enabled: root.enabled;
-            accessible-name: root.item.title + (self.on ? " : marche" : " : arrêt");
+            accessible-name: self.on ? @tr("{} : marche", root.item.title) : @tr("{} : arrêt", root.item.title);
             clicked => { root.choose(self.on ? 0 : 1); }
         }
         if root.item.kind == 1: HorizontalLayout {
@@ -107,7 +107,7 @@ component SettingRow inherits VerticalLayout {
             HiFiButton {
                 icon: Icons.minus;
                 enabled: root.enabled;
-                accessible-name: root.item.title + " : moins";
+                accessible-name: @tr("{} : moins", root.item.title);
                 clicked => { Amp.step-setting(root.item.code, -1); }
             }
             Text {
@@ -122,7 +122,7 @@ component SettingRow inherits VerticalLayout {
             HiFiButton {
                 icon: Icons.plus;
                 enabled: root.enabled;
-                accessible-name: root.item.title + " : plus";
+                accessible-name: @tr("{} : plus", root.item.title);
                 clicked => { Amp.step-setting(root.item.code, 1); }
             }
         }
@@ -149,7 +149,7 @@ component AddressField inherits Rectangle {
         color: Theme.text-strong;
         vertical-alignment: center;
         single-line: true;
-        accessible-label: "Adresse IP de l'ampli";
+        accessible-label: @tr("Adresse IP de l'ampli");
         accepted => { root.accepted(); }
     }
     if root.text == "": Text {
@@ -170,9 +170,9 @@ component ReceiverPart inherits VerticalLayout {
     property <string> confirm-text;
     spacing: 16px;
     alignment: start;
-    SectionTitle { text: "L'AMPLI"; font-size: 15px; }
+    SectionTitle { text: @tr("L'AMPLI"); font-size: 15px; }
     if !root.connected: Text {
-        text: "Les réglages de l'ampli s'affichent une fois connecté.";
+        text: @tr("Les réglages de l'ampli s'affichent une fois connecté.");
         font-size: 13px;
         color: Theme.text-dim;
     }
@@ -185,7 +185,7 @@ component ReceiverPart inherits VerticalLayout {
                 if item.risky {
                     root.confirm-code = item.code;
                     root.confirm-index = i;
-                    root.confirm-text = item.kind == 0 ? (i == 1 ? "Marche" : "Arrêt") : item.labels[i];
+                    root.confirm-text = item.kind == 0 ? (i == 1 ? @tr("Marche") : @tr("Arrêt")) : item.labels[i];
                 } else {
                     Amp.choose-setting(item.code, i);
                 }
@@ -193,7 +193,7 @@ component ReceiverPart inherits VerticalLayout {
             if root.confirm-code == item.code: HorizontalLayout {
                 spacing: 8px;
                 Text {
-                    text: "Passer « " + item.title + " » sur « " + root.confirm-text + " » ? L'image, le son de la télé ou la commande à distance peuvent s'arrêter.";
+                    text: @tr("Passer « {} » sur « {} » ? L'image, le son de la télé ou la commande à distance peuvent s'arrêter.", item.title, root.confirm-text);
                     font-size: 13px;
                     color: Theme.amber-text;
                     wrap: word-wrap;
@@ -201,7 +201,7 @@ component ReceiverPart inherits VerticalLayout {
                     horizontal-stretch: 1;
                 }
                 HiFiButton {
-                    text: "CONFIRMER";
+                    text: @tr("CONFIRMER");
                     active: true;
                     clicked => {
                         Amp.choose-setting(root.confirm-code, root.confirm-index);
@@ -209,15 +209,15 @@ component ReceiverPart inherits VerticalLayout {
                     }
                 }
                 HiFiButton {
-                    text: "ANNULER";
+                    text: @tr("ANNULER");
                     clicked => { root.confirm-code = ""; }
                 }
             }
         }
     }
     if root.connected: Card {
-        title: "CORRECTION DE SALLE";
-        subtitle: "Dirac Live ne se règle pas à distance : l'ampli n'expose ni le filtre ni ses mémoires sur le réseau. Son menu à l'écran ou l'appli Onkyo Controller les règlent.";
+        title: @tr("CORRECTION DE SALLE");
+        subtitle: @tr("Dirac Live ne se règle pas à distance : l'ampli n'expose ni le filtre ni ses mémoires sur le réseau. Son menu à l'écran ou l'appli Onkyo Controller les règlent.");
     }
 }
 
@@ -226,31 +226,31 @@ component AppPart inherits VerticalLayout {
     property <bool> address-wrong;
     spacing: 16px;
     alignment: start;
-    SectionTitle { text: "L'APPLICATION"; font-size: 15px; }
+    SectionTitle { text: @tr("L'APPLICATION"); font-size: 15px; }
     Card {
-        title: "AMPLI";
-        subtitle: Prefs.host != "" ? "Adresse utilisée : " + Prefs.host : "Trouvé sur le réseau au démarrage";
+        title: @tr("AMPLI");
+        subtitle: Prefs.host != "" ? @tr("Adresse utilisée : {}", Prefs.host) : @tr("Trouvé sur le réseau au démarrage");
         Row {
-            title: "Adresse";
-            note: root.address-wrong ? "Ce n'est pas une adresse IP (exemple : 192.168.1.20)" : "Saisie à la main, ou choisie parmi les amplis trouvés";
+            title: @tr("Adresse");
+            note: root.address-wrong ? @tr("Ce n'est pas une adresse IP (exemple : 192.168.1.20)") : @tr("Saisie à la main, ou choisie parmi les amplis trouvés");
             AddressField {
                 text <=> root.address;
                 accepted => { root.address-wrong = !Prefs.use-host(root.address); }
             }
             HiFiButton {
-                text: "UTILISER";
+                text: @tr("UTILISER");
                 enabled: root.address != "";
                 clicked => { root.address-wrong = !Prefs.use-host(root.address); }
             }
             HiFiButton {
-                text: Prefs.searching ? "RECHERCHE…" : "RECHERCHER";
+                text: Prefs.searching ? @tr("RECHERCHE…") : @tr("RECHERCHER");
                 pending: Prefs.searching;
-                accessible-name: "Rechercher les amplis sur le réseau";
+                accessible-name: @tr("Rechercher les amplis sur le réseau");
                 clicked => { Prefs.search(); }
             }
         }
         if Prefs.searched && !Prefs.searching && Prefs.found.length == 0: Text {
-            text: "Aucun ampli n'a répondu sur le réseau.";
+            text: @tr("Aucun ampli n'a répondu sur le réseau.");
             font-size: 13px;
             color: Theme.amber-text;
         }
@@ -269,26 +269,26 @@ component AppPart inherits VerticalLayout {
         }
     }
     Card {
-        title: "FENÊTRE ET DÉMARRAGE";
+        title: @tr("FENÊTRE ET DÉMARRAGE");
         Row {
-            title: "Icône dans la zone de notification";
-            note: "Fermer la fenêtre la masque ; « Quitter » dans le menu de l'icône arrête l'appli";
+            title: @tr("Icône dans la zone de notification");
+            note: @tr("Fermer la fenêtre la masque ; « Quitter » dans le menu de l'icône arrête l'appli");
             Toggle {
                 on: Prefs.tray;
                 clicked => { Prefs.set-tray(!self.on); }
             }
         }
         Row {
-            title: "Démarrer réduit";
-            note: Prefs.tray ? "Seule l'icône apparaît au démarrage" : "La fenêtre démarre réduite dans la barre des tâches";
+            title: @tr("Démarrer réduit");
+            note: Prefs.tray ? @tr("Seule l'icône apparaît au démarrage") : @tr("La fenêtre démarre réduite dans la barre des tâches");
             Toggle {
                 on: Prefs.start-minimized;
                 clicked => { Prefs.set-start-minimized(!self.on); }
             }
         }
         Row {
-            title: "Lancer avec Windows";
-            note: Prefs.can-autostart ? "À l'ouverture de la session" : "Indisponible pour cette copie de test";
+            title: @tr("Lancer avec Windows");
+            note: Prefs.can-autostart ? @tr("À l'ouverture de la session") : @tr("Indisponible pour cette copie de test");
             Toggle {
                 on: Prefs.autostart;
                 enabled: Prefs.can-autostart;
@@ -296,9 +296,9 @@ component AppPart inherits VerticalLayout {
             }
         }
         Row {
-            title: "Raccourcis clavier";
+            title: @tr("Raccourcis clavier");
             note: Prefs.hotkey-texts.length >= 3
-                ? "Dans toutes les applis : " + Prefs.hotkey-texts[0] + " volume +, " + Prefs.hotkey-texts[1] + " volume −, " + Prefs.hotkey-texts[2] + " muet"
+                ? @tr("Dans toutes les applis : {} volume +, {} volume −, {} muet", Prefs.hotkey-texts[0], Prefs.hotkey-texts[1], Prefs.hotkey-texts[2])
                 : "";
             Toggle {
                 on: Prefs.hotkeys;
@@ -307,33 +307,49 @@ component AppPart inherits VerticalLayout {
         }
     }
     Card {
-        title: "DOSSIERS DE MUSIQUE";
-        subtitle: Music.folders.length == 0 ? "Aucun dossier : la page Musique du PC reste vide" : Music.folders-text;
+        title: @tr("DOSSIERS DE MUSIQUE");
+        subtitle: Music.folders.length == 0 ? @tr("Aucun dossier : la page Musique du PC reste vide") : Music.folders-text;
         for f[i] in Music.folders: Row {
             title: f;
             HiFiButton {
                 icon: Icons.close;
-                accessible-name: "Retirer le dossier " + f;
+                accessible-name: @tr("Retirer le dossier {}", f);
                 clicked => { Music.remove-folder(i); }
             }
         }
         HorizontalLayout {
             alignment: start;
             HiFiButton {
-                text: "DOSSIER";
+                text: @tr("DOSSIER");
                 icon: Icons.plus;
-                accessible-name: "Ajouter un dossier de musique";
+                accessible-name: @tr("Ajouter un dossier de musique");
                 clicked => { Music.choose-folder(); }
             }
         }
     }
     Card {
-        title: "JOURNAL";
+        title: @tr("LANGUE");
         Row {
-            title: "Échanges avec l'ampli";
+            title: @tr("Langue de l'interface");
+            note: @tr("Automatique suit la langue du système");
+            HorizontalLayout {
+                spacing: 6px;
+                // Each language by its own name, so it can be found whatever is shown.
+                for name[i] in [@tr("AUTOMATIQUE"), "FRANÇAIS", "ENGLISH"]: HiFiButton {
+                    text: name;
+                    active: Prefs.language == i;
+                    clicked => { Prefs.set-language(i); }
+                }
+            }
+        }
+    }
+    Card {
+        title: @tr("JOURNAL");
+        Row {
+            title: @tr("Échanges avec l'ampli");
             note: Prefs.log-path;
             HiFiButton {
-                text: "OUVRIR LE DOSSIER";
+                text: @tr("OUVRIR LE DOSSIER");
                 clicked => { Prefs.show-log(); }
             }
         }

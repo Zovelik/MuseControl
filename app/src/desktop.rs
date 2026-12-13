@@ -300,15 +300,15 @@ mod imp {
 
     fn buttons(bar: &Bar, (playing, queued, live): (bool, bool, bool)) -> [THUMBBUTTON; 3] {
         let tips = [
-            "Précédent",
-            if live {
+            crate::i18n::tr("Précédent"),
+            crate::i18n::tr(if live {
                 "Arrêter le son du PC"
             } else if playing {
                 "Pause"
             } else {
                 "Lecture"
-            },
-            "Suivant",
+            }),
+            crate::i18n::tr("Suivant"),
         ];
         let icons = [
             bar.icons[0],

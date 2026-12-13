@@ -42,7 +42,7 @@ pub fn shortcut_text(spec: &str) -> String {
         .map(|part| match part.to_ascii_lowercase().as_str() {
             "ctrl" | "control" => "Ctrl".to_owned(),
             "alt" => "Alt".to_owned(),
-            "shift" => "Maj".to_owned(),
+            "shift" => crate::i18n::tr("Maj"),
             "super" | "win" | "meta" => "Win".to_owned(),
             "arrowup" => "↑".to_owned(),
             "arrowdown" => "↓".to_owned(),
@@ -72,6 +72,24 @@ pub fn log_path() -> std::path::PathBuf {
     dir.join("musecontrol.log")
 }
 
+/// The shortcuts as written in Réglages (their key names depend on the language).
+pub fn show_hotkey_texts(ui: &AppWindow, hotkeys: &crate::config::Hotkeys) {
+    let keys: Vec<slint::SharedString> = [&hotkeys.volume_up, &hotkeys.volume_down, &hotkeys.mute]
+        .into_iter()
+        .map(|k| shortcut_text(k).into())
+        .collect();
+    ui.global::<Prefs>()
+        .set_hotkey_texts(ModelRc::new(VecModel::from(keys)));
+}
+
+fn language_index(setting: &str) -> i32 {
+    match setting {
+        crate::i18n::FRENCH => 1,
+        crate::i18n::ENGLISH_CODE => 2,
+        _ => 0,
+    }
+}
+
 pub fn setup(ui: &AppWindow, cfg: &Config, host_tx: watch::Sender<Option<IpAddr>>) {
     let shown = apply_icon(ui, cfg.tray);
     apply_hotkeys(ui, &cfg.hotkeys);
@@ -80,15 +98,7 @@ pub fn setup(ui: &AppWindow, cfg: &Config, host_tx: watch::Sender<Option<IpAddr>
     p.set_tray(shown);
     p.set_start_minimized(cfg.start_minimized);
     p.set_hotkeys(cfg.hotkeys.enabled);
-    let keys: Vec<slint::SharedString> = [
-        &cfg.hotkeys.volume_up,
-        &cfg.hotkeys.volume_down,
-        &cfg.hotkeys.mute,
-    ]
-    .into_iter()
-    .map(|k| shortcut_text(k).into())
-    .collect();
-    p.set_hotkey_texts(ModelRc::new(VecModel::from(keys)));
+    show_hotkey_texts(ui, &cfg.hotkeys);
     autostart::migrate();
     p.set_can_autostart(autostart::available());
     p.set_autostart(autostart::enabled());
@@ -130,6 +140,7 @@ pub fn setup(ui: &AppWindow, cfg: &Config, host_tx: watch::Sender<Option<IpAddr>
             }
         }
     });
+    p.set_language(language_index(&cfg.language));
     p.on_show_log(|| show_in_folder(&log_path()));
     p.on_search({
         let weak = ui.as_weak();

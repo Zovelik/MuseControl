@@ -66,13 +66,13 @@ component SearchField inherits Rectangle {
                 vertical-alignment: center;
                 single-line: true;
                 edited => { root.edited(self.text); }
-                accessible-label: "Rechercher un album, un artiste ou un titre";
+                accessible-label: @tr("Rechercher un album, un artiste ou un titre");
             }
             if root.text == "": Text {
                 x: 0;
                 width: parent.width;
                 height: parent.height;
-                text: "Rechercher un album, un artiste, un titre…";
+                text: @tr("Rechercher un album, un artiste, un titre…");
                 font-size: 14px;
                 color: Theme.text-off;
                 vertical-alignment: center;
@@ -166,13 +166,13 @@ component AlbumCard inherits Rectangle {
                         opacity: root.hover ? 1 : 0;
                         add-b := CoverButton {
                             icon: Icons.plus;
-                            accessible-name: "Ajouter " + root.item.title + " à la file";
+                            accessible-name: @tr("Ajouter {} à la file", root.item.title);
                             clicked => { root.add(); }
                         }
                         play-b := CoverButton {
                             icon: Icons.play;
                             primary: true;
-                            accessible-name: "Lire " + root.item.title;
+                            accessible-name: @tr("Lire {}", root.item.title);
                             clicked => { root.play(); }
                         }
                     }
@@ -243,7 +243,7 @@ component TrackRow inherits Rectangle {
     border-radius: 4px;
     background: root.hover ? #24272b : root.odd ? #ffffff05 : transparent;
     accessible-role: button;
-    accessible-label: "Lire " + root.item.title;
+    accessible-label: @tr("Lire {}", root.item.title);
     accessible-action-default => { root.play(); }
     DragArea {
         allow-copy: true;
@@ -276,7 +276,7 @@ component TrackRow inherits Rectangle {
                 add-icon := RowIcon {
                     icon: Icons.plus;
                     shown: true;
-                    accessible-name: "Ajouter " + root.item.title + " à la file";
+                    accessible-name: @tr("Ajouter {} à la file", root.item.title);
                     clicked => { root.add(); }
                 }
             }
@@ -345,14 +345,14 @@ component AlbumDetail inherits VerticalLayout {
                     icon: Icons.play;
                     icon-filled: true;
                     icon-size: 15px;
-                    text: "LIRE L'ALBUM";
+                    text: @tr("LIRE L'ALBUM");
                     active: true;
                     clicked => { Music.play-album(Music.open-album, 0); }
                 }
                 HiFiButton {
                     icon: Icons.plus;
                     icon-size: 15px;
-                    text: "AJOUTER À LA FILE";
+                    text: @tr("AJOUTER À LA FILE");
                     clicked => { Music.add-album(Music.open-album); }
                 }
             }
@@ -410,7 +410,7 @@ component GroupRow inherits Rectangle {
     border-radius: 4px;
     background: root.current ? #2a2d32 : ta.has-hover ? #222528 : transparent;
     accessible-role: list-item;
-    accessible-label: root.item.name + ", " + root.item.count + " albums";
+    accessible-label: root.item.name + ", " + root.item.count;
     accessible-item-selected: root.current;
     accessible-action-default => { root.clicked(); }
     if root.current: Rectangle {
@@ -529,7 +529,7 @@ component GroupAlbums inherits VerticalLayout {
                 y: 2px;
                 icon: Icons.close;
                 shown: true;
-                accessible-name: "Tous les artistes du genre";
+                accessible-name: @tr("Tous les artistes du genre");
                 clicked => { Music.choose-sub(0); }
             }
         }
@@ -562,7 +562,7 @@ component GroupBrowser inherits VerticalLayout {
         GroupList {
             width: 210px;
             list: 0;
-            heading: Music.view == 1 ? "ARTISTES" : "GENRES";
+            heading: Music.view == 1 ? @tr("ARTISTES") : @tr("GENRES");
             items: Music.groups;
             index: Music.group-index;
             choose(i) => { Music.choose-group(i); }
@@ -570,7 +570,7 @@ component GroupBrowser inherits VerticalLayout {
         if Music.view == 2 && panes.wide: GroupList {
             width: 210px;
             list: 1;
-            heading: "ARTISTES";
+            heading: @tr("ARTISTES");
             items: Music.sub-groups;
             index: Music.sub-index;
             choose(i) => { Music.choose-sub(i); }
@@ -590,7 +590,7 @@ component HeaderCell inherits Rectangle {
     property <bool> sorted: Music.sort-column == root.column;
     height: 30px;
     accessible-role: button;
-    accessible-label: "Trier par " + root.text;
+    accessible-label: @tr("Trier par {}", root.text);
     accessible-action-default => { Music.sort-titles(root.column); }
     HorizontalLayout {
         spacing: 4px;
@@ -707,7 +707,7 @@ component TitleLine inherits Rectangle {
                     y: (parent.height - self.height) / 2;
                     icon: Icons.plus;
                     shown: true;
-                    accessible-name: "Ajouter " + root.item.title + " à la file";
+                    accessible-name: @tr("Ajouter {} à la file", root.item.title);
                     clicked => { Music.title-add(root.item.row); }
                 }
             }
@@ -733,12 +733,12 @@ component TitleTable inherits VerticalLayout {
         padding-right: 6px;
         spacing: 12px;
         Rectangle { width: 12px; }
-        HeaderCell { text: "TITRE"; column: 0; horizontal-stretch: 1; }
-        HeaderCell { text: "ARTISTE"; column: 1; width: root.cols.artist; }
-        if root.cols.album > 0: HeaderCell { text: "ALBUM"; column: 2; width: root.cols.album; }
-        if root.cols.genre > 0: HeaderCell { text: "GENRE"; column: 3; width: root.cols.genre; }
-        if root.cols.year > 0: HeaderCell { text: "ANNÉE"; column: 4; width: root.cols.year; right: true; }
-        HeaderCell { text: "DURÉE"; column: 5; width: 48px; right: true; }
+        HeaderCell { text: @tr("TITRE"); column: 0; horizontal-stretch: 1; }
+        HeaderCell { text: @tr("ARTISTE"); column: 1; width: root.cols.artist; }
+        if root.cols.album > 0: HeaderCell { text: @tr("ALBUM"); column: 2; width: root.cols.album; }
+        if root.cols.genre > 0: HeaderCell { text: @tr("GENRE"); column: 3; width: root.cols.genre; }
+        if root.cols.year > 0: HeaderCell { text: @tr("ANNÉE"); column: 4; width: root.cols.year; right: true; }
+        HeaderCell { text: @tr("DURÉE"); column: 5; width: 48px; right: true; }
         Rectangle { width: 24px; }
     }
     Rectangle { height: 1px; background: Theme.groove; }
@@ -784,7 +784,7 @@ component TitleTable inherits VerticalLayout {
         }
     }
     Text {
-        text: Music.selection-text + "  ·  double-clic : lire d'ici · Maj/Ctrl+clic : choisir plusieurs titres, puis + ou glisser vers la file";
+        text: Music.selection-text + "  ·  " + @tr("double-clic : lire d'ici · Maj/Ctrl+clic : choisir plusieurs titres, puis + ou glisser vers la file");
         font-size: 12px;
         color: Theme.text-dim;
         overflow: elide;
@@ -799,7 +799,7 @@ component QueueRow inherits Rectangle {
     border-radius: 4px;
     background: root.item.current ? #2a2418 : root.hover ? #24272b : transparent;
     accessible-role: button;
-    accessible-label: "Lire " + root.item.title;
+    accessible-label: @tr("Lire {}", root.item.title);
     accessible-action-default => { Music.jump(root.index); }
     DragArea {
         allow-move: true;
@@ -831,20 +831,20 @@ component QueueRow inherits Rectangle {
                 up := RowIcon {
                     icon: Icons.up;
                     shown: root.hover && root.index > 0;
-                    accessible-name: "Monter " + root.item.title;
+                    accessible-name: @tr("Monter {}", root.item.title);
                     clicked => { Music.move-item(root.index, root.index - 1); }
                 }
                 down := RowIcon {
                     icon: Icons.down;
                     shown: root.hover && root.index + 1 < root.count;
-                    accessible-name: "Descendre " + root.item.title;
+                    accessible-name: @tr("Descendre {}", root.item.title);
                     clicked => { Music.move-item(root.index, root.index + 2); }
                 }
                 Text { text: root.item.duration; width: 38px; font-size: 12px; color: Theme.text-dim; horizontal-alignment: right; vertical-alignment: center; }
                 rm := RowIcon {
                     icon: Icons.close;
                     shown: true;
-                    accessible-name: "Retirer " + root.item.title + " de la file";
+                    accessible-name: @tr("Retirer {} de la file", root.item.title);
                     clicked => { Music.remove(root.index); }
                 }
             }
@@ -872,9 +872,9 @@ component QueuePanel inherits Rectangle {
             spacing: 8px;
             padding-left: 8px;
             cross-axis-alignment: center;
-            SectionTitle { text: "FILE D'ATTENTE"; vertical-alignment: center; horizontal-stretch: 1; }
+            SectionTitle { text: @tr("FILE D'ATTENTE"); vertical-alignment: center; horizontal-stretch: 1; }
             HiFiButton {
-                text: "VIDER";
+                text: @tr("VIDER");
                 enabled: Music.queue.length > 0;
                 clicked => { Music.clear-queue(); }
             }
@@ -890,7 +890,7 @@ component QueuePanel inherits Rectangle {
                 x: 8px;
                 y: 0px;
                 width: parent.width - 16px;
-                text: Music.drag != "" ? "Déposez ici pour ajouter à la file." : "Vide. Survolez un album : lecture pour l'écouter, + pour l'ajouter ici, ou glissez-le dans cette liste.";
+                text: Music.drag != "" ? @tr("Déposez ici pour ajouter à la file.") : @tr("Vide. Survolez un album : lecture pour l'écouter, + pour l'ajouter ici, ou glissez-le dans cette liste.");
                 wrap: word-wrap;
                 font-size: 13px;
                 color: Music.drag != "" ? Theme.amber-text : Theme.text-dim;
@@ -953,7 +953,7 @@ component SeekBar inherits Rectangle {
     property <bool> usable: Music.duration > 0 && (Music.status == 2 || Music.status == 3);
     height: 24px;
     accessible-role: slider;
-    accessible-label: "Position dans le morceau";
+    accessible-label: @tr("Position dans le morceau");
     accessible-value: Music.position-text;
     Rectangle {
         y: (parent.height - self.height) / 2;
@@ -1046,7 +1046,7 @@ component TransportBar inherits Rectangle {
             width: 260px;
             spacing: 2px;
             alignment: center;
-            Text { text: root.has-track ? Music.title : "Rien en lecture"; height: 20px; font-size: 15px; font-weight: 600; color: root.has-track ? Theme.text-strong : Theme.text-dim; overflow: elide; vertical-alignment: center; }
+            Text { text: root.has-track ? Music.title : @tr("Rien en lecture"); height: 20px; font-size: 15px; font-weight: 600; color: root.has-track ? Theme.text-strong : Theme.text-dim; overflow: elide; vertical-alignment: center; }
             // Empty lines take no room, so the block stays centred.
             Text { text: Music.artist; height: Music.artist != "" ? 18px : 0px; font-size: 13px; color: Theme.text; overflow: elide; vertical-alignment: center; }
             Text { text: Music.album-line; height: Music.album-line != "" ? 16px : 0px; font-size: 12px; color: Theme.text-dim; overflow: elide; vertical-alignment: center; }
@@ -1060,7 +1060,7 @@ component TransportBar inherits Rectangle {
                 icon-size: 22px;
                 font-size: 14px;
                 width: 52px;
-                accessible-name: "Morceau précédent";
+                accessible-name: @tr("Morceau précédent");
                 enabled: root.has-track && !Music.live;
                 clicked => { Music.previous(); }
             }
@@ -1072,7 +1072,7 @@ component TransportBar inherits Rectangle {
                 icon-size: 22px;
                 font-size: 16px;
                 active: root.playing || Music.pending;
-                accessible-name: Music.pending ? "Chargement sur l'ampli" : root.playing ? (Music.live ? "Arrêter" : "Pause") : "Lecture";
+                accessible-name: Music.pending ? @tr("Chargement sur l'ampli") : root.playing ? (Music.live ? @tr("Arrêter") : @tr("Pause")) : @tr("Lecture");
                 enabled: root.has-track;
                 clicked => { Music.toggle-pause(); }
                 if Music.pending: Spinner { }
@@ -1083,7 +1083,7 @@ component TransportBar inherits Rectangle {
                 icon-size: 22px;
                 font-size: 14px;
                 width: 52px;
-                accessible-name: "Morceau suivant";
+                accessible-name: @tr("Morceau suivant");
                 enabled: root.has-track && !Music.live;
                 clicked => { Music.next(); }
             }
@@ -1095,8 +1095,8 @@ component TransportBar inherits Rectangle {
         if Music.live: Text {
             horizontal-stretch: 1;
             text: Music.pending
-                ? "Connexion à l'ampli…"
-                : "Tout le son de l'ordinateur, réglé au volume de l'ampli";
+                ? @tr("Connexion à l'ampli…")
+                : @tr("Tout le son de l'ordinateur, réglé au volume de l'ampli");
             font-size: 13px;
             color: Music.pending ? Theme.amber-text : Theme.text-dim;
             vertical-alignment: center;
@@ -1112,17 +1112,17 @@ component TransportBar inherits Rectangle {
                 HiFiButton {
                     icon: Icons.computer;
                     icon-size: 17px;
-                    text: "SON DU PC";
+                    text: @tr("SON DU PC");
                     active: Music.live;
                     pending: Music.live && Music.pending;
-                    accessible-name: Music.live ? "Arrêter le son du PC sur l'ampli" : "Écouter le son du PC sur l'ampli";
+                    accessible-name: Music.live ? @tr("Arrêter le son du PC sur l'ampli") : @tr("Écouter le son du PC sur l'ampli");
                     clicked => { Music.toggle-live(); }
                 }
                 HiFiButton {
                     width: 34px;
                     icon: Icons.chevron-up;
                     icon-size: 16px;
-                    accessible-name: "Choisir la sortie son envoyée à l'ampli";
+                    accessible-name: @tr("Choisir la sortie son envoyée à l'ampli");
                     enabled: Music.outputs.length > 0;
                     clicked => { outputs.show(); }
                 }
@@ -1132,7 +1132,7 @@ component TransportBar inherits Rectangle {
                 y: parent.height + 3px;
                 width: parent.width;
                 height: 14px;
-                text: Music.output-name != "" ? Music.output-name : "Sortie par défaut de Windows";
+                text: Music.output-name != "" ? Music.output-name : @tr("Sortie par défaut de Windows");
                 font-size: 11px;
                 color: Theme.text-dim;
                 horizontal-alignment: center;
@@ -1159,7 +1159,7 @@ component TransportBar inherits Rectangle {
                     Text {
                         height: 36px;
                         width: parent.width - 28px;
-                        text: "SORTIE ENVOYÉE À L'AMPLI";
+                        text: @tr("SORTIE ENVOYÉE À L'AMPLI");
                         font-family: Theme.label-font;
                         font-size: 12px;
                         font-weight: 600;
@@ -1214,7 +1214,7 @@ component FirstRun inherits VerticalLayout {
     alignment: center;
     spacing: 16px;
     Text {
-        text: "Écoutez sur l'ampli la musique de ce PC";
+        text: @tr("Écoutez sur l'ampli la musique de ce PC");
         font-family: Theme.label-font;
         font-size: 24px;
         font-weight: 600;
@@ -1222,7 +1222,7 @@ component FirstRun inherits VerticalLayout {
         horizontal-alignment: center;
     }
     Text {
-        text: "Choisissez le dossier où sont vos MP3, FLAC et WAV. Il est lu sans rien y modifier ; les albums apparaissent ici avec leurs pochettes.";
+        text: @tr("Choisissez le dossier où sont vos MP3, FLAC et WAV. Il est lu sans rien y modifier ; les albums apparaissent ici avec leurs pochettes.");
         font-size: 14px;
         color: Theme.text-dim;
         horizontal-alignment: center;
@@ -1231,7 +1231,7 @@ component FirstRun inherits VerticalLayout {
     HorizontalLayout {
         alignment: center;
         HiFiButton {
-            text: "CHOISIR UN DOSSIER DE MUSIQUE";
+            text: @tr("CHOISIR UN DOSSIER DE MUSIQUE");
             active: true;
             clicked => { Music.choose-folder(); }
         }
@@ -1266,8 +1266,8 @@ export component MusicPage inherits VerticalLayout {
                             width: 124px;
                             icon: Icons.back;
                             icon-size: 17px;
-                            text: Music.view == 1 ? "ARTISTES" : Music.view == 2 ? "GENRES" : "ALBUMS";
-                            accessible-name: "Retour à la liste";
+                            text: Music.view == 1 ? @tr("ARTISTES") : Music.view == 2 ? @tr("GENRES") : @tr("ALBUMS");
+                            accessible-name: @tr("Retour à la liste");
                             enabled: Music.open-album >= 0;
                             clicked => { Music.close-album(); }
                         }
@@ -1291,13 +1291,13 @@ export component MusicPage inherits VerticalLayout {
                     overflow: elide;
                 }
                 HiFiButton {
-                    text: "+ DOSSIER";
-                    accessible-name: "Ajouter un dossier de musique";
+                    text: @tr("+ DOSSIER");
+                    accessible-name: @tr("Ajouter un dossier de musique");
                     clicked => { Music.choose-folder(); }
                 }
                 HiFiButton {
-                    text: "RELIRE";
-                    accessible-name: "Relire les dossiers de musique";
+                    text: @tr("RELIRE");
+                    accessible-name: @tr("Relire les dossiers de musique");
                     enabled: !Music.scanning;
                     clicked => { Music.rescan(); }
                 }

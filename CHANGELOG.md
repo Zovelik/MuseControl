@@ -1,5 +1,17 @@
 # Changelog
 
+## Unreleased
+
+- English interface: French or English, chosen from the system's language at the
+  first start, then in Réglages > Langue (applied at once).
+- Music: a double click plays a track (album, track list, queue); a right click
+  opens a menu (play now, play next, add to the queue, go to the album or the
+  artist, show in the file explorer; in the queue: play, remove, move to the top
+  or the end).
+- Header: the zones centred in the window, the volume readout aligned.
+- Tuner: the FM dial can be dragged (and the arrow keys step); on DAB the display
+  shows "RECHERCHE" while the receiver looks for the next service.
+
 ## 0.1.0 (2026-12-13)
 
 First release of MuseControl, a desktop remote for the Onkyo TX-RZ50 receiver,

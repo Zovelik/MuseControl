@@ -22,7 +22,7 @@ component PresetSlot inherits Rectangle {
         : root.current ? Theme.amber-edge : ta.has-hover && root.item.used ? Theme.button-edge-hover : #2c3035;
     background: @linear-gradient(180deg, #202327 0%, #191b1e 100%);
     accessible-role: button;
-    accessible-label: root.item.used ? "Présélection " + root.item.number + ", " + root.item.name : "Présélection " + root.item.number + ", libre";
+    accessible-label: root.item.used ? @tr("Présélection {}, {}", root.item.number, root.item.name) : @tr("Présélection {}, libre", root.item.number);
     accessible-enabled: root.item.used || root.storing;
     accessible-checked: root.current;
     accessible-action-default => { if root.item.used || root.storing { root.clicked(); } }
@@ -51,7 +51,7 @@ component PresetSlot inherits Rectangle {
             color: !root.item.used ? #5c6167 : root.current ? Theme.amber-text : #e6e8ea;
         }
         Text {
-            text: root.saving ? "Mémorisation…" : root.storing ? (root.item.used ? "Remplacer" : "Mémoriser ici") : root.item.used ? root.item.detail : "Libre";
+            text: root.saving ? @tr("Mémorisation…") : root.storing ? (root.item.used ? @tr("Remplacer") : @tr("Mémoriser ici")) : root.item.used ? root.item.detail : @tr("Libre");
             font-size: 11px;
             overflow: elide;
             color: Theme.text-dim;
@@ -116,14 +116,14 @@ export component TunerPage inherits VerticalLayout {
                     alignment: end;
                     spacing: 8px;
                     VfdText {
-                        text: root.standby ? "VEILLE" : !root.on-tuner ? "SOURCE " + Amp.input-name : Amp.band + (Amp.preset > 0 ? "  ·  PRESET " + (Amp.preset < 10 ? "0" : "") + Amp.preset : "");
+                        text: root.standby ? @tr("VEILLE") : !root.on-tuner ? @tr("SOURCE {}", Amp.input-name) : Amp.band + (Amp.preset > 0 ? "  ·  PRESET " + (Amp.preset < 10 ? "0" : "") + Amp.preset : "");
                         font-size: 15px;
                         letter-spacing: 3px;
                         color: Theme.vfd-dim;
                     }
                     // Dimmed while a tuning step waits for the receiver.
                     VfdText {
-                        text: root.standby || !root.on-tuner ? "- - -" : root.fm ? (root.show-drag ? Amp.drag-frequency : Amp.frequency) + " MHz" : root.searching ? (root.dots == 1 ? "RECHERCHE.  " : root.dots == 2 ? "RECHERCHE.. " : "RECHERCHE...") : Amp.station != "" ? Amp.station : "DAB";
+                        text: root.standby || !root.on-tuner ? "- - -" : root.fm ? (root.show-drag ? Amp.drag-frequency : Amp.frequency) + " MHz" : root.searching ? @tr("RECHERCHE") + (root.dots == 1 ? ".  " : root.dots == 2 ? ".. " : "...") : Amp.station != "" ? Amp.station : "DAB";
                         font-size: 64px;
                         opacity: (Amp.tuning-pending && !root.searching) || Amp.band-pending || (root.show-drag && !root.dragging) ? 0.55 : 1;
                         animate opacity { duration: 150ms; }
@@ -239,7 +239,7 @@ export component TunerPage inherits VerticalLayout {
             active: Amp.band == b.id;
             pending: Amp.band-pending && Amp.band == b.id;
             enabled: !root.standby;
-            accessible-name: "Bande " + b.id;
+            accessible-name: @tr("Bande {}", b.id);
             clicked => { Amp.select-band(b.id); }
         }
         Rectangle { width: 12px; Rectangle { width: 1px; height: 30px; background: Theme.edge; } }
@@ -247,7 +247,7 @@ export component TunerPage inherits VerticalLayout {
             icon: Icons.previous;
             icon-filled: true;
             icon-size: 22px;
-            accessible-name: "Reculer de 0,5 MHz";
+            accessible-name: @tr("Reculer de 0,5 MHz");
             enabled: root.fm && root.on-tuner && !root.standby;
             clicked => { Amp.jump-tuning(-1); }
         }
@@ -255,7 +255,7 @@ export component TunerPage inherits VerticalLayout {
             icon: Icons.step-down;
             icon-filled: true;
             icon-size: 19px;
-            accessible-name: root.fm ? "Pas vers le bas" : "Station DAB précédente";
+            accessible-name: root.fm ? @tr("Pas vers le bas") : @tr("Station DAB précédente");
             enabled: root.on-tuner && !root.standby;
             clicked => { Amp.step-tuning(-1); }
         }
@@ -263,7 +263,7 @@ export component TunerPage inherits VerticalLayout {
             icon: Icons.step-up;
             icon-filled: true;
             icon-size: 19px;
-            accessible-name: root.fm ? "Pas vers le haut" : "Station DAB suivante";
+            accessible-name: root.fm ? @tr("Pas vers le haut") : @tr("Station DAB suivante");
             enabled: root.on-tuner && !root.standby;
             clicked => { Amp.step-tuning(1); }
         }
@@ -271,7 +271,7 @@ export component TunerPage inherits VerticalLayout {
             icon: Icons.next;
             icon-filled: true;
             icon-size: 22px;
-            accessible-name: "Avancer de 0,5 MHz";
+            accessible-name: @tr("Avancer de 0,5 MHz");
             enabled: root.fm && root.on-tuner && !root.standby;
             clicked => { Amp.jump-tuning(1); }
         }
@@ -281,12 +281,12 @@ export component TunerPage inherits VerticalLayout {
         spacing: 12px;
         HorizontalLayout {
             spacing: 12px;
-            SectionTitle { text: "PRÉSÉLECTIONS"; vertical-alignment: center; horizontal-stretch: 0; }
+            SectionTitle { text: @tr("PRÉSÉLECTIONS"); vertical-alignment: center; horizontal-stretch: 0; }
             Text {
                 text: root.confirm-slot > 0
-                    ? "Remplacer la présélection " + (root.confirm-slot < 10 ? "0" : "") + root.confirm-slot + " (" + root.confirm-name + ") par la station actuelle ?"
-                    : root.storing ? "Choisissez l'emplacement où mémoriser la station actuelle"
-                    : Amp.presets-used + " sur " + Amp.presets.length + " utilisées";
+                    ? @tr("Remplacer la présélection {} ({}) par la station actuelle ?", (root.confirm-slot < 10 ? "0" : "") + root.confirm-slot, root.confirm-name)
+                    : root.storing ? @tr("Choisissez l'emplacement où mémoriser la station actuelle")
+                    : @tr("{} sur {} utilisées", Amp.presets-used, Amp.presets.length);
                 font-size: 13px;
                 color: root.storing ? Theme.amber-text : Theme.text-dim;
                 vertical-alignment: center;
@@ -294,20 +294,20 @@ export component TunerPage inherits VerticalLayout {
             }
             Rectangle { horizontal-stretch: 1; }
             if root.confirm-slot > 0: HiFiButton {
-                text: "REMPLACER";
+                text: @tr("REMPLACER");
                 active: true;
                 clicked => { root.store(root.confirm-slot); }
             }
             if root.storing: HiFiButton {
-                text: "ANNULER";
+                text: @tr("ANNULER");
                 clicked => {
                     root.storing = false;
                     root.confirm-slot = 0;
                 }
             }
             if !root.storing: HiFiButton {
-                text: "MÉMORISER…";
-                accessible-name: "Mémoriser la station actuelle dans une présélection";
+                text: @tr("MÉMORISER…");
+                accessible-name: @tr("Mémoriser la station actuelle dans une présélection");
                 enabled: root.can-store;
                 clicked => { root.storing = true; }
             }

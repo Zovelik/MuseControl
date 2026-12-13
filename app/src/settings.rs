@@ -334,7 +334,7 @@ impl Targets {
                     if d.code == "SLP" && index.is_none() {
                         // Counting down: the minutes left.
                         if let Ok(m) = u32::from_str_radix(&shown, 16) {
-                            note = format!("Veille dans {m} min");
+                            note = crate::i18n::fill("Veille dans {} min", &[&m]);
                         }
                     }
                     (

@@ -40,6 +40,8 @@ fn queue_item(title: &str) -> QueueItem {
 fn music_screen_hover_and_drag_and_drop() {
     i_slint_backend_testing::init_no_event_loop();
     let ui = AppWindow::new().unwrap();
+    // The labels below are the French ones, whatever the machine's language.
+    crate::i18n::select("fr");
     ui.window().set_size(slint::LogicalSize::new(1280.0, 860.0));
     ui.set_page(2);
     let music = ui.global::<Music>();

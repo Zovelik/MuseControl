@@ -21,7 +21,7 @@ component InputCard inherits Rectangle {
     background: ta.pressed ? Theme.button-down : @linear-gradient(180deg, #202327 0%, #191b1e 100%);
     opacity: root.enabled ? 1 : 0.45;
     accessible-role: button;
-    accessible-label: "Entrée " + root.item.name;
+    accessible-label: @tr("Entrée {}", root.item.name);
     accessible-checked: root.current;
     accessible-enabled: root.enabled;
     accessible-action-default => { if root.enabled { root.clicked(); } }
@@ -77,13 +77,13 @@ export component SourcesPage inherits VerticalLayout {
             padding-bottom: 18px;
             spacing: 10px;
             VfdText {
-                text: Amp.zone == 1 ? "ENTRÉE" : "ZONE " + Amp.zone + "  ·  ENTRÉE";
+                text: Amp.zone == 1 ? @tr("ENTRÉE") : @tr("ZONE {}  ·  ENTRÉE", Amp.zone);
                 font-size: 15px;
                 letter-spacing: 3px;
                 color: Theme.vfd-dim;
             }
             VfdText {
-                text: root.standby ? "VEILLE" : root.current-name != "" ? root.current-name : "- - -";
+                text: root.standby ? @tr("VEILLE") : root.current-name != "" ? root.current-name : "- - -";
                 font-size: 46px;
                 overflow: elide;
                 opacity: Amp.input-pending ? 0.55 : 1;
@@ -91,17 +91,17 @@ export component SourcesPage inherits VerticalLayout {
             }
             // What arrives: shown for the main zone, which the receiver describes.
             VfdText {
-                text: root.standby ? "" : Amp.zone != 1 ? "Le signal n'est décrit que pour la zone principale" : Amp.audio-line != "" ? "SON   " + Amp.audio-line : "SON   aucun signal décrit";
+                text: root.standby ? "" : Amp.zone != 1 ? @tr("Le signal n'est décrit que pour la zone principale") : Amp.audio-line != "" ? @tr("SON   {}", Amp.audio-line) : @tr("SON   aucun signal décrit");
                 font-size: 15px;
                 letter-spacing: 1px;
                 lit: Amp.audio-line != "";
                 overflow: elide;
             }
             VfdText {
-                text: root.standby || Amp.zone != 1 ? "" : Amp.video-line != "" ? "IMAGE " + Amp.video-line : "";
+                text: root.standby || Amp.zone != 1 ? "" : Amp.video-line != "" ? @tr("IMAGE {}", Amp.video-line) : "";
                 font-size: 15px;
                 letter-spacing: 1px;
-                lit: Amp.video-line != "" && Amp.video-line != "Pas d'image";
+                lit: Amp.video-line != "" && Amp.video-line != @tr("Pas d'image");
                 overflow: elide;
             }
         }
@@ -113,12 +113,12 @@ export component SourcesPage inherits VerticalLayout {
         HorizontalLayout {
             spacing: 12px;
             SectionTitle {
-                text: Amp.zone == 1 ? "ENTRÉES" : "ENTRÉES DE LA ZONE " + Amp.zone;
+                text: Amp.zone == 1 ? @tr("ENTRÉES") : @tr("ENTRÉES DE LA ZONE {}", Amp.zone);
                 vertical-alignment: center;
                 horizontal-stretch: 0;
             }
             Text {
-                text: root.standby ? (Amp.zone == 1 ? "L'ampli est en veille" : "La zone " + Amp.zone + " est en veille") : Amp.inputs.length + " entrées";
+                text: root.standby ? (Amp.zone == 1 ? @tr("L'ampli est en veille") : @tr("La zone {} est en veille", Amp.zone)) : @tr("{n} entrée" | "{n} entrées" % Amp.inputs.length);
                 font-size: 13px;
                 color: Theme.text-dim;
                 vertical-alignment: center;

@@ -27,6 +27,8 @@ pub struct Config {
     pub pc_sound_output: Option<String>,
     /// The way through the music last used: `albums`, `artists`, `genres` or `titles`.
     pub music_view: String,
+    /// Language of the interface: `auto` (the system's), `fr` or `en`.
+    pub language: String,
 }
 
 /// Keyboard shortcuts that work in every application, written like
@@ -52,6 +54,7 @@ impl Default for Config {
             renderer: None,
             pc_sound_output: None,
             music_view: "albums".into(),
+            language: "auto".into(),
         }
     }
 }

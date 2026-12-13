@@ -1,0 +1,1206 @@
+msgid ""
+msgstr ""
+"Project-Id-Version: MuseControl\n"
+"Language: en\n"
+"MIME-Version: 1.0\n"
+"Content-Type: text/plain; charset=UTF-8\n"
+"Content-Transfer-Encoding: 8bit\n"
+"Plural-Forms: nplurals=2; plural=(n != 1);\n"
+
+#: app/ui/app.slint:85
+msgid "Zone {}, allumée"
+msgstr "Zone {}, on"
+
+#: app/ui/app.slint:85
+msgid "Zone {}, en veille"
+msgstr "Zone {}, standby"
+
+#: app/ui/app.slint:85
+msgid "Zone {}"
+msgstr "Zone {}"
+
+#: app/ui/app.slint:122
+msgid "Volume {}, maximum {}"
+msgstr "Volume {}, maximum {}"
+
+#: app/ui/app.slint:133 app/ui/app.slint:168
+msgid "MUET"
+msgstr "MUTED"
+
+#: app/ui/app.slint:178
+msgid "Mettre en veille"
+msgstr "Standby"
+
+#: app/ui/app.slint:178
+msgid "Allumer"
+msgstr "Power on"
+
+#: app/ui/app.slint:209
+msgid "Une autre application a pris la main sur l'ampli (il n'accepte qu'un client à la fois)."
+msgstr "Another application took over the receiver (it accepts only one client at a time)."
+
+#: app/ui/app.slint:211
+msgid "L'ampli accepte la connexion mais ne répond pas : son module réseau semble bloqué. Nouvelle tentative automatique… S'il reste muet, éteignez-le et rallumez-le."
+msgstr "The receiver accepts the connection but does not answer: its network module seems stuck. Retrying automatically… If it stays silent, switch it off and on again."
+
+#: app/ui/app.slint:213
+msgid "Ampli introuvable sur le réseau. Lancez l'appli avec --host <adresse IP> ou la variable RZ50_HOST."
+msgstr "Receiver not found on the network. Start the app with --host <IP address> or the RZ50_HOST variable."
+
+#: app/ui/app.slint:214
+msgid "Connexion perdue. Nouvelle tentative automatique…"
+msgstr "Connection lost. Retrying automatically…"
+
+#: app/ui/app.slint:222
+msgid "REPRENDRE LA MAIN"
+msgstr "TAKE OVER"
+
+#: app/ui/app.slint:222
+msgid "RÉESSAYER"
+msgstr "RETRY"
+
+#: app/ui/app.slint:270
+msgid "Télécommande de bureau pour l'ampli Onkyo TX-RZ50.\nLicence MIT ou Apache-2.0. Onkyo et TX-RZ50 sont des marques de leurs propriétaires ; MuseControl n'est pas un produit Onkyo."
+msgstr "Desktop remote for the Onkyo TX-RZ50 receiver.\nMIT or Apache-2.0 license. Onkyo and TX-RZ50 are trademarks of their owners; MuseControl is not an Onkyo product."
+
+#: app/ui/app.slint:270
+msgid "Firmware de l'ampli : {}"
+msgstr "Receiver firmware: {}"
+
+#: app/ui/app.slint:300
+msgid "TUNER"
+msgstr "TUNER"
+
+#: app/ui/app.slint:308
+msgid "MUSIQUE DU PC"
+msgstr "PC MUSIC"
+
+#: app/ui/app.slint:321 app/ui/music.slint:1269
+msgid "ALBUMS"
+msgstr "ALBUMS"
+
+#: app/ui/app.slint:322 app/ui/music.slint:565 app/ui/music.slint:573
+#: app/ui/app.slint:322 app/ui/music.slint:565 app/ui/music.slint:573
+msgid "ARTISTES"
+msgstr "ARTISTS"
+
+#: app/ui/app.slint:323 app/ui/music.slint:565 app/ui/music.slint:1269
+msgid "GENRES"
+msgstr "GENRES"
+
+#: app/ui/app.slint:324
+msgid "TITRES"
+msgstr "TRACKS"
+
+#: app/ui/app.slint:329
+msgid "SOURCES"
+msgstr "SOURCES"
+
+#: app/ui/app.slint:335
+msgid "MODES D'ÉCOUTE"
+msgstr "LISTENING MODES"
+
+#: app/ui/app.slint:341
+msgid "RÉGLAGES"
+msgstr "SETTINGS"
+
+#: app/ui/app.slint:348
+msgid "À PROPOS"
+msgstr "ABOUT"
+
+#: app/ui/app.slint:410
+msgid "Entrée : {}"
+msgstr "Input: {}"
+
+#: app/ui/app.slint:418
+msgid "Mode : {}"
+msgstr "Mode: {}"
+
+#: app/ui/app.slint:435
+msgid "Firmware {}"
+msgstr "Firmware {}"
+
+#: app/ui/bridge.slint:103
+msgid "Recherche de l'ampli…"
+msgstr "Looking for the receiver…"
+
+#: app/ui/modes.slint:77
+msgid "Baisser {}"
+msgstr "Lower {}"
+
+#: app/ui/modes.slint:153 app/ui/music.slint:834
+msgid "Monter {}"
+msgstr "Raise {}"
+
+#: app/ui/modes.slint:180
+msgid "TONALITÉ"
+msgstr "TONE"
+
+#: app/ui/modes.slint:182
+msgid "Ampli en veille"
+msgstr "Receiver in standby"
+
+#: app/ui/modes.slint:183
+msgid "Sans effet dans ce mode : Direct et Pure Direct contournent les réglages de tonalité"
+msgstr "No effect in this mode: Direct and Pure Direct bypass the tone controls"
+
+#: app/ui/modes.slint:184
+msgid "Enceintes avant"
+msgstr "Front speakers"
+
+#: app/ui/modes.slint:192
+msgid "À PLAT"
+msgstr "FLAT"
+
+#: app/ui/modes.slint:193
+msgid "Remettre graves et aigus à zéro"
+msgstr "Reset bass and treble to zero"
+
+#: app/ui/modes.slint:202
+msgid "Graves"
+msgstr "Bass"
+
+#: app/ui/modes.slint:211
+msgid "Aigus"
+msgstr "Treble"
+
+#: app/ui/modes.slint:276 app/ui/sources.slint:86 app/ui/tuner.slint:119
+msgid "VEILLE"
+msgstr "STANDBY"
+
+#: app/ui/modes.slint:276
+msgid "MODE D'ÉCOUTE  ·  {}"
+msgstr "LISTENING MODE  ·  {}"
+
+#: app/ui/modes.slint:291
+msgid "ENTRÉE {}"
+msgstr "INPUT {}"
+
+#: app/ui/modes.slint:304
+msgid "TOUCHES RAPIDES"
+msgstr "QUICK KEYS"
+
+#: app/ui/modes.slint:316
+msgid "Mode suivant de la famille {}"
+msgstr "Next mode of the {} family"
+
+#: app/ui/modes.slint:323
+msgid "Chaque appui passe au mode suivant de la famille, comme sur la télécommande."
+msgstr "Each press moves to the family's next mode, as on the remote."
+
+#: app/ui/modes.slint:340
+msgid "Tous les modes sont affichés, même ceux que le signal actuel ne permet pas."
+msgstr "All modes are shown, even those the current signal does not allow."
+
+#: app/ui/modes.slint:341
+msgid "{n} mode masqué : le signal reçu ne le permet pas."
+msgid_plural "{n} modes masqués : le signal reçu ne les permet pas."
+msgstr[0] "{n} mode hidden: the incoming signal does not allow it."
+msgstr[1] "{n} modes hidden: the incoming signal does not allow them."
+
+#: app/ui/modes.slint:347
+msgid "MASQUER LES MODES INDISPONIBLES"
+msgstr "HIDE UNAVAILABLE MODES"
+
+#: app/ui/modes.slint:347
+msgid "AFFICHER TOUS LES MODES"
+msgstr "SHOW ALL MODES"
+
+#: app/ui/music.slint:69
+msgid "Rechercher un album, un artiste ou un titre"
+msgstr "Search for an album, an artist or a track"
+
+#: app/ui/music.slint:75
+msgid "Rechercher un album, un artiste, un titre…"
+msgstr "Search for an album, an artist, a track…"
+
+#: app/ui/music.slint:169 app/ui/music.slint:279 app/ui/music.slint:710
+msgid "Ajouter {} à la file"
+msgstr "Add {} to the queue"
+
+#: app/ui/music.slint:175 app/ui/music.slint:246 app/ui/music.slint:802
+msgid "Lire {}"
+msgstr "Play {}"
+
+#: app/ui/music.slint:348
+msgid "LIRE L'ALBUM"
+msgstr "PLAY ALBUM"
+
+#: app/ui/music.slint:355
+msgid "AJOUTER À LA FILE"
+msgstr "ADD TO QUEUE"
+
+#: app/ui/music.slint:532
+msgid "Tous les artistes du genre"
+msgstr "All the genre's artists"
+
+#: app/ui/music.slint:593
+msgid "Trier par {}"
+msgstr "Sort by {}"
+
+#: app/ui/music.slint:736
+msgid "TITRE"
+msgstr "TITLE"
+
+#: app/ui/music.slint:737
+msgid "ARTISTE"
+msgstr "ARTIST"
+
+#: app/ui/music.slint:738
+msgid "ALBUM"
+msgstr "ALBUM"
+
+#: app/ui/music.slint:739
+msgid "GENRE"
+msgstr "GENRE"
+
+#: app/ui/music.slint:740
+msgid "ANNÉE"
+msgstr "YEAR"
+
+#: app/ui/music.slint:741
+msgid "DURÉE"
+msgstr "TIME"
+
+#: app/ui/music.slint:787
+msgid "double-clic : lire d'ici · Maj/Ctrl+clic : choisir plusieurs titres, puis + ou glisser vers la file"
+msgstr "double-click: play from here · Shift/Ctrl+click: pick several tracks, then + or drag to the queue"
+
+#: app/ui/music.slint:840
+msgid "Descendre {}"
+msgstr "Move {} down"
+
+#: app/ui/music.slint:847
+msgid "Retirer {} de la file"
+msgstr "Remove {} from the queue"
+
+#: app/ui/music.slint:875
+msgid "FILE D'ATTENTE"
+msgstr "QUEUE"
+
+#: app/ui/music.slint:877
+msgid "VIDER"
+msgstr "CLEAR"
+
+#: app/ui/music.slint:893
+msgid "Déposez ici pour ajouter à la file."
+msgstr "Drop here to add to the queue."
+
+#: app/ui/music.slint:893
+msgid "Vide. Survolez un album : lecture pour l'écouter, + pour l'ajouter ici, ou glissez-le dans cette liste."
+msgstr "Empty. Hover over an album: play to listen, + to add it here, or drag it into this list."
+
+#: app/ui/music.slint:956
+msgid "Position dans le morceau"
+msgstr "Position in the track"
+
+#: app/ui/music.slint:1049
+msgid "Rien en lecture"
+msgstr "Nothing playing"
+
+#: app/ui/music.slint:1063
+msgid "Morceau précédent"
+msgstr "Previous track"
+
+#: app/ui/music.slint:1075
+msgid "Chargement sur l'ampli"
+msgstr "Loading on the receiver"
+
+#: app/ui/music.slint:1075
+msgid "Arrêter"
+msgstr "Stop"
+
+#: app/ui/music.slint:1075
+msgid "Pause"
+msgstr "Pause"
+
+#: app/ui/music.slint:1075
+msgid "Lecture"
+msgstr "Play"
+
+#: app/ui/music.slint:1086
+msgid "Morceau suivant"
+msgstr "Next track"
+
+#: app/ui/music.slint:1098
+msgid "Connexion à l'ampli…"
+msgstr "Connecting to the receiver…"
+
+#: app/ui/music.slint:1099
+msgid "Tout le son de l'ordinateur, réglé au volume de l'ampli"
+msgstr "All of the computer's sound, at the receiver's volume"
+
+#: app/ui/music.slint:1115
+msgid "SON DU PC"
+msgstr "PC SOUND"
+
+#: app/ui/music.slint:1118
+msgid "Arrêter le son du PC sur l'ampli"
+msgstr "Stop the PC sound on the receiver"
+
+#: app/ui/music.slint:1118
+msgid "Écouter le son du PC sur l'ampli"
+msgstr "Play the PC sound on the receiver"
+
+#: app/ui/music.slint:1125
+msgid "Choisir la sortie son envoyée à l'ampli"
+msgstr "Choose the sound output sent to the receiver"
+
+#: app/ui/music.slint:1135
+msgid "Sortie par défaut de Windows"
+msgstr "Windows default output"
+
+#: app/ui/music.slint:1162
+msgid "SORTIE ENVOYÉE À L'AMPLI"
+msgstr "OUTPUT SENT TO THE RECEIVER"
+
+#: app/ui/music.slint:1217
+msgid "Écoutez sur l'ampli la musique de ce PC"
+msgstr "Play this PC's music on the receiver"
+
+#: app/ui/music.slint:1225
+msgid "Choisissez le dossier où sont vos MP3, FLAC et WAV. Il est lu sans rien y modifier ; les albums apparaissent ici avec leurs pochettes."
+msgstr "Choose the folder holding your MP3, FLAC and WAV files. It is read without changing anything; the albums show up here with their covers."
+
+#: app/ui/music.slint:1234
+msgid "CHOISIR UN DOSSIER DE MUSIQUE"
+msgstr "CHOOSE A MUSIC FOLDER"
+
+#: app/ui/music.slint:1270
+msgid "Retour à la liste"
+msgstr "Back to the list"
+
+#: app/ui/music.slint:1294
+msgid "+ DOSSIER"
+msgstr "+ FOLDER"
+
+#: app/ui/music.slint:1295 app/ui/settings.slint:325
+msgid "Ajouter un dossier de musique"
+msgstr "Add a music folder"
+
+#: app/ui/music.slint:1299
+msgid "RELIRE"
+msgstr "RESCAN"
+
+#: app/ui/music.slint:1300
+msgid "Relire les dossiers de musique"
+msgstr "Rescan the music folders"
+
+#: app/ui/settings.slint:11
+msgid "MARCHE"
+msgstr "ON"
+
+#: app/ui/settings.slint:11
+msgid "ARRÊT"
+msgstr "OFF"
+
+#: app/ui/settings.slint:91
+msgid "{} : marche"
+msgstr "{}: on"
+
+#: app/ui/settings.slint:91
+msgid "{} : arrêt"
+msgstr "{}: off"
+
+#: app/ui/settings.slint:110
+msgid "{} : moins"
+msgstr "{}: less"
+
+#: app/ui/settings.slint:125
+msgid "{} : plus"
+msgstr "{}: more"
+
+#: app/ui/settings.slint:152
+msgid "Adresse IP de l'ampli"
+msgstr "Receiver's IP address"
+
+#: app/ui/settings.slint:173
+msgid "L'AMPLI"
+msgstr "THE RECEIVER"
+
+#: app/ui/settings.slint:175
+msgid "Les réglages de l'ampli s'affichent une fois connecté."
+msgstr "The receiver's settings show up once connected."
+
+#: app/ui/settings.slint:188
+msgid "Marche"
+msgstr "On"
+
+#: app/ui/settings.slint:188
+msgid "Arrêt"
+msgstr "Off"
+
+#: app/ui/settings.slint:196
+msgid "Passer « {} » sur « {} » ? L'image, le son de la télé ou la commande à distance peuvent s'arrêter."
+msgstr "Set “{}” to “{}”? The picture, the TV sound or remote control may stop."
+
+#: app/ui/settings.slint:204
+msgid "CONFIRMER"
+msgstr "CONFIRM"
+
+#: app/ui/settings.slint:212 app/ui/tuner.slint:302
+msgid "ANNULER"
+msgstr "CANCEL"
+
+#: app/ui/settings.slint:219
+msgid "CORRECTION DE SALLE"
+msgstr "ROOM CORRECTION"
+
+#: app/ui/settings.slint:220
+msgid "Dirac Live ne se règle pas à distance : l'ampli n'expose ni le filtre ni ses mémoires sur le réseau. Son menu à l'écran ou l'appli Onkyo Controller les règlent."
+msgstr "Dirac Live cannot be set remotely: the receiver exposes neither the filter nor its memories on the network. Its on-screen menu or the Onkyo Controller app set them."
+
+#: app/ui/settings.slint:229
+msgid "L'APPLICATION"
+msgstr "THE APPLICATION"
+
+#: app/ui/settings.slint:231
+msgid "AMPLI"
+msgstr "RECEIVER"
+
+#: app/ui/settings.slint:232
+msgid "Adresse utilisée : {}"
+msgstr "Address in use: {}"
+
+#: app/ui/settings.slint:232
+msgid "Trouvé sur le réseau au démarrage"
+msgstr "Found on the network at startup"
+
+#: app/ui/settings.slint:234
+msgid "Adresse"
+msgstr "Address"
+
+#: app/ui/settings.slint:235
+msgid "Ce n'est pas une adresse IP (exemple : 192.168.1.20)"
+msgstr "This is not an IP address (example: 192.168.1.20)"
+
+#: app/ui/settings.slint:235
+msgid "Saisie à la main, ou choisie parmi les amplis trouvés"
+msgstr "Typed in, or chosen among the receivers found"
+
+#: app/ui/settings.slint:241
+msgid "UTILISER"
+msgstr "USE"
+
+#: app/ui/settings.slint:246
+msgid "RECHERCHE…"
+msgstr "SEARCHING…"
+
+#: app/ui/settings.slint:246
+msgid "RECHERCHER"
+msgstr "SEARCH"
+
+#: app/ui/settings.slint:248
+msgid "Rechercher les amplis sur le réseau"
+msgstr "Search for receivers on the network"
+
+#: app/ui/settings.slint:253
+msgid "Aucun ampli n'a répondu sur le réseau."
+msgstr "No receiver answered on the network."
+
+#: app/ui/settings.slint:272
+msgid "FENÊTRE ET DÉMARRAGE"
+msgstr "WINDOW AND STARTUP"
+
+#: app/ui/settings.slint:274
+msgid "Icône dans la zone de notification"
+msgstr "Icon in the notification area"
+
+#: app/ui/settings.slint:275
+msgid "Fermer la fenêtre la masque ; « Quitter » dans le menu de l'icône arrête l'appli"
+msgstr "Closing the window hides it; “Quit” in the icon's menu stops the app"
+
+#: app/ui/settings.slint:282
+msgid "Démarrer réduit"
+msgstr "Start minimized"
+
+#: app/ui/settings.slint:283
+msgid "Seule l'icône apparaît au démarrage"
+msgstr "Only the icon shows at startup"
+
+#: app/ui/settings.slint:283
+msgid "La fenêtre démarre réduite dans la barre des tâches"
+msgstr "The window starts minimized in the taskbar"
+
+#: app/ui/settings.slint:290
+msgid "Lancer avec Windows"
+msgstr "Start with Windows"
+
+#: app/ui/settings.slint:291
+msgid "À l'ouverture de la session"
+msgstr "When you sign in"
+
+#: app/ui/settings.slint:291
+msgid "Indisponible pour cette copie de test"
+msgstr "Unavailable for this test copy"
+
+#: app/ui/settings.slint:299
+msgid "Raccourcis clavier"
+msgstr "Keyboard shortcuts"
+
+#: app/ui/settings.slint:301
+msgid "Dans toutes les applis : {} volume +, {} volume −, {} muet"
+msgstr "In every app: {} volume +, {} volume −, {} mute"
+
+#: app/ui/settings.slint:310
+msgid "DOSSIERS DE MUSIQUE"
+msgstr "MUSIC FOLDERS"
+
+#: app/ui/settings.slint:311
+msgid "Aucun dossier : la page Musique du PC reste vide"
+msgstr "No folder: the PC Music page stays empty"
+
+#: app/ui/settings.slint:316
+msgid "Retirer le dossier {}"
+msgstr "Remove the folder {}"
+
+#: app/ui/settings.slint:323
+msgid "DOSSIER"
+msgstr "FOLDER"
+
+#: app/ui/settings.slint:331
+msgid "LANGUE"
+msgstr "LANGUAGE"
+
+#: app/ui/settings.slint:333
+msgid "Langue de l'interface"
+msgstr "Interface language"
+
+#: app/ui/settings.slint:334
+msgid "Automatique suit la langue du système"
+msgstr "Automatic follows the system's language"
+
+#. Each language by its own name, so it can be found whatever is shown.
+#: app/ui/settings.slint:338
+msgid "AUTOMATIQUE"
+msgstr "AUTOMATIC"
+
+#: app/ui/settings.slint:347
+msgid "JOURNAL"
+msgstr "LOG"
+
+#: app/ui/settings.slint:349
+msgid "Échanges avec l'ampli"
+msgstr "Exchanges with the receiver"
+
+#: app/ui/settings.slint:352
+msgid "OUVRIR LE DOSSIER"
+msgstr "OPEN FOLDER"
+
+#: app/ui/sources.slint:24
+msgid "Entrée {}"
+msgstr "Input {}"
+
+#: app/ui/sources.slint:80
+msgid "ENTRÉE"
+msgstr "INPUT"
+
+#: app/ui/sources.slint:80
+msgid "ZONE {}  ·  ENTRÉE"
+msgstr "ZONE {}  ·  INPUT"
+
+#: app/ui/sources.slint:94
+msgid "Le signal n'est décrit que pour la zone principale"
+msgstr "The signal is described for the main zone only"
+
+#: app/ui/sources.slint:94
+msgid "SON   {}"
+msgstr "SOUND {}"
+
+#: app/ui/sources.slint:94
+msgid "SON   aucun signal décrit"
+msgstr "SOUND no signal described"
+
+#: app/ui/sources.slint:101
+msgid "IMAGE {}"
+msgstr "VIDEO {}"
+
+#: app/ui/sources.slint:104
+msgid "Pas d'image"
+msgstr "No picture"
+
+#: app/ui/sources.slint:116
+msgid "ENTRÉES"
+msgstr "INPUTS"
+
+#: app/ui/sources.slint:116
+msgid "ENTRÉES DE LA ZONE {}"
+msgstr "ZONE {} INPUTS"
+
+#: app/ui/sources.slint:121
+msgid "L'ampli est en veille"
+msgstr "The receiver is in standby"
+
+#: app/ui/sources.slint:121
+msgid "La zone {} est en veille"
+msgstr "Zone {} is in standby"
+
+#: app/ui/sources.slint:121
+msgid "{n} entrée"
+msgid_plural "{n} entrées"
+msgstr[0] "{n} input"
+msgstr[1] "{n} inputs"
+
+#: app/ui/tuner.slint:25
+msgid "Présélection {}, {}"
+msgstr "Preset {}, {}"
+
+#: app/ui/tuner.slint:25
+msgid "Présélection {}, libre"
+msgstr "Preset {}, free"
+
+#: app/ui/tuner.slint:54
+msgid "Mémorisation…"
+msgstr "Storing…"
+
+#: app/ui/tuner.slint:54
+msgid "Remplacer"
+msgstr "Replace"
+
+#: app/ui/tuner.slint:54
+msgid "Mémoriser ici"
+msgstr "Store here"
+
+#: app/ui/tuner.slint:54
+msgid "Libre"
+msgstr "Free"
+
+#: app/ui/tuner.slint:119
+msgid "SOURCE {}"
+msgstr "SOURCE {}"
+
+#: app/ui/tuner.slint:126
+msgid "RECHERCHE"
+msgstr "SEARCHING"
+
+#: app/ui/tuner.slint:242
+msgid "Bande {}"
+msgstr "Band {}"
+
+#: app/ui/tuner.slint:250
+msgid "Reculer de 0,5 MHz"
+msgstr "Down 0.5 MHz"
+
+#: app/ui/tuner.slint:258
+msgid "Pas vers le bas"
+msgstr "Step down"
+
+#: app/ui/tuner.slint:258
+msgid "Station DAB précédente"
+msgstr "Previous DAB station"
+
+#: app/ui/tuner.slint:266
+msgid "Pas vers le haut"
+msgstr "Step up"
+
+#: app/ui/tuner.slint:266
+msgid "Station DAB suivante"
+msgstr "Next DAB station"
+
+#: app/ui/tuner.slint:274
+msgid "Avancer de 0,5 MHz"
+msgstr "Up 0.5 MHz"
+
+#: app/ui/tuner.slint:284
+msgid "PRÉSÉLECTIONS"
+msgstr "PRESETS"
+
+#: app/ui/tuner.slint:287
+msgid "Remplacer la présélection {} ({}) par la station actuelle ?"
+msgstr "Replace preset {} ({}) with the current station?"
+
+#: app/ui/tuner.slint:288
+msgid "Choisissez l'emplacement où mémoriser la station actuelle"
+msgstr "Choose the slot to store the current station in"
+
+#: app/ui/tuner.slint:289
+msgid "{} sur {} utilisées"
+msgstr "{} of {} used"
+
+#: app/ui/tuner.slint:297
+msgid "REMPLACER"
+msgstr "REPLACE"
+
+#: app/ui/tuner.slint:309
+msgid "MÉMORISER…"
+msgstr "STORE…"
+
+#: app/ui/tuner.slint:310
+msgid "Mémoriser la station actuelle dans une présélection"
+msgstr "Store the current station in a preset"
+
+#. Rust
+msgid "Précédent"
+msgstr "Previous"
+
+#. Rust
+msgid "Arrêter le son du PC"
+msgstr "Stop the PC sound"
+
+#. Rust
+msgid "Suivant"
+msgstr "Next"
+
+#. Rust
+msgid "L'ampli n'a pas accepté « {} » avec l'entrée ou le signal actuels"
+msgstr "The receiver did not accept “{}” with the current input or signal"
+
+#. Rust
+msgid "Afficher / masquer"
+msgstr "Show / hide"
+
+#. Rust
+msgid "Muet"
+msgstr "Mute"
+
+#. Rust
+msgid "Son du PC sur l'ampli : marche / arrêt"
+msgstr "PC sound on the receiver: on / off"
+
+#. Rust
+msgid "Sortie envoyée à l'ampli"
+msgstr "Output sent to the receiver"
+
+#. Rust
+msgid "Quitter"
+msgstr "Quit"
+
+#. Rust
+msgid "son décodé par la source"
+msgstr "sound decoded by the source"
+
+#. Rust
+msgid "Direct et stéréo"
+msgstr "Direct and stereo"
+
+#. Rust
+msgid "Musique"
+msgstr "Music"
+
+#. Rust
+msgid "Film / TV"
+msgstr "Movie / TV"
+
+#. Rust
+msgid "Jeu"
+msgstr "Game"
+
+#. Rust
+msgid "THX"
+msgstr "THX"
+
+#. Rust
+msgid "Automatique et autres"
+msgstr "Automatic and others"
+
+#. Rust
+msgid "Principale"
+msgstr "Main"
+
+#. Rust
+msgid "Connexion à {}…"
+msgstr "Connecting to {}…"
+
+#. Rust
+msgid "Connecté · {}"
+msgstr "Connected · {}"
+
+#. Rust
+msgid "Connexion perdue ({})"
+msgstr "Connection lost ({})"
+
+#. Rust
+msgid "Une autre application a la main"
+msgstr "Another application has control"
+
+#. Rust
+msgid "{} ne répond pas"
+msgstr "{} does not answer"
+
+#. Rust
+msgid "Tous les artistes"
+msgstr "All artists"
+
+#. Rust
+msgid "Rien ne correspond à « {} »."
+msgstr "Nothing matches “{}”."
+
+#. Rust
+msgid "Aucun album dans la bibliothèque."
+msgstr "No album in the library."
+
+#. Rust
+msgid "Aucun titre dans la bibliothèque."
+msgstr "No track in the library."
+
+#. Rust
+msgid "Vos fichiers n'indiquent aucun genre dans leurs étiquettes : tout est rangé dans « Sans genre »."
+msgstr "Your files give no genre in their tags: everything is under “No genre”."
+
+#. Rust
+msgid "{} titre"
+msgstr "{} track"
+
+#. Rust
+msgid "{} titres"
+msgstr "{} tracks"
+
+#. Rust
+msgid "{} sur {}"
+msgstr "{} of {}"
+
+#. Rust
+msgid "{} sélectionné"
+msgstr "{} selected"
+
+#. Rust
+msgid "{} sélectionnés"
+msgstr "{} selected"
+
+#. Rust
+msgid "{} album"
+msgstr "{} album"
+
+#. Rust
+msgid "{} albums"
+msgstr "{} albums"
+
+#. Rust
+msgid "{} dossier"
+msgstr "{} folder"
+
+#. Rust
+msgid "{} dossiers"
+msgstr "{} folders"
+
+#. Rust
+msgid "Son du PC"
+msgstr "PC sound"
+
+#. Rust
+msgid "Ce que joue l'ordinateur"
+msgstr "What the computer plays"
+
+#. Rust
+msgid "En direct · décalage ≈ {}"
+msgstr "Live · delay ≈ {}"
+
+#. Rust
+msgid "Lecture des dossiers…"
+msgstr "Reading the folders…"
+
+#. Rust
+msgid "Lecture : {} / {} fichiers"
+msgstr "Reading: {} / {} files"
+
+#. Rust
+msgid "Lire l'album"
+msgstr "Play the album"
+
+#. Rust
+msgid "Lire l'album ensuite"
+msgstr "Play the album next"
+
+#. Rust
+msgid "Ajouter l'album à la file"
+msgstr "Add the album to the queue"
+
+#. Rust
+msgid "Lire les {} titres"
+msgstr "Play the {} tracks"
+
+#. Rust
+msgid "Lire les {} titres ensuite"
+msgstr "Play the {} tracks next"
+
+#. Rust
+msgid "Ajouter les {} titres à la file"
+msgstr "Add the {} tracks to the queue"
+
+#. Rust
+msgid "Lire maintenant"
+msgstr "Play now"
+
+#. Rust
+msgid "Lire ensuite"
+msgstr "Play next"
+
+#. Rust
+msgid "Ajouter à la file"
+msgstr "Add to the queue"
+
+#. Rust
+msgid "Ouvrir l'album"
+msgstr "Open the album"
+
+#. Rust
+msgid "Aller à l'album"
+msgstr "Go to the album"
+
+#. Rust
+msgid "Aller à l'artiste"
+msgstr "Go to the artist"
+
+#. Rust
+msgid "Afficher dans l'Explorateur"
+msgstr "Show in Explorer"
+
+#. Rust
+msgid "Retirer de la file"
+msgstr "Remove from the queue"
+
+#. Rust
+msgid "Monter en tête"
+msgstr "Move to the top"
+
+#. Rust
+msgid "Descendre à la fin"
+msgstr "Move to the end"
+
+#. Rust
+msgid "Dossier de musique"
+msgstr "Music folder"
+
+#. Rust
+msgid "L'ampli n'est pas encore trouvé."
+msgstr "The receiver is not found yet."
+
+#. Rust
+msgid "Capture du son impossible : {}"
+msgstr "Cannot capture the sound: {}"
+
+#. Rust
+msgid "La sortie choisie n'est pas là : le son vient de la sortie par défaut de Windows."
+msgstr "The chosen output is missing: the sound comes from the Windows default output."
+
+#. Rust
+msgid "Sortie par défaut de Windows ({})"
+msgstr "Windows default output ({})"
+
+#. Rust
+msgid "Changement de sortie impossible : {}"
+msgstr "Cannot change the output: {}"
+
+#. Rust
+msgid "Artistes divers"
+msgstr "Various artists"
+
+#. Rust
+msgid "Artiste inconnu"
+msgstr "Unknown artist"
+
+#. Rust
+msgid "Sans genre"
+msgstr "No genre"
+
+#. Rust
+msgid "Veille dans {} min"
+msgstr "Standby in {} min"
+
+#. Rust
+msgid "Maj"
+msgstr "Shift"
+
+#. Rust
+msgid "30 min"
+msgstr "30 min"
+
+#. Rust
+msgid "60 min"
+msgstr "60 min"
+
+#. Rust
+msgid "90 min"
+msgstr "90 min"
+
+#. Rust
+msgid "SON"
+msgstr "SOUND"
+
+#. Rust
+msgid "NIVEAUX"
+msgstr "LEVELS"
+
+#. Rust
+msgid "AFFICHAGE ET MINUTERIE"
+msgstr "DISPLAY AND TIMER"
+
+#. Rust
+msgid "HDMI ET RÉSEAU"
+msgstr "HDMI AND NETWORK"
+
+#. Rust
+msgid "Late Night"
+msgstr "Late Night"
+
+#. Rust
+msgid "Réduit les écarts de volume des pistes Dolby, pour écouter tard"
+msgstr "Narrows the volume range of Dolby tracks, for late listening"
+
+#. Rust
+msgid "Faible"
+msgstr "Low"
+
+#. Rust
+msgid "Fort"
+msgstr "High"
+
+#. Rust
+msgid "Auto"
+msgstr "Auto"
+
+#. Rust
+msgid "Music Optimizer"
+msgstr "Music Optimizer"
+
+#. Rust
+msgid "Améliore les sources compressées (MP3, Bluetooth)"
+msgstr "Improves compressed sources (MP3, Bluetooth)"
+
+#. Rust
+msgid "Filtre cinéma"
+msgstr "Cinema filter"
+
+#. Rust
+msgid "Adoucit les aigus des bandes-son mixées pour les salles"
+msgstr "Softens the treble of soundtracks mixed for theaters"
+
+#. Rust
+msgid "Center Spread"
+msgstr "Center Spread"
+
+#. Rust
+msgid "Élargit la voix centrale en Dolby Surround"
+msgstr "Widens the center voice in Dolby Surround"
+
+#. Rust
+msgid "Filtre numérique"
+msgstr "Digital filter"
+
+#. Rust
+msgid "Filtre des convertisseurs"
+msgstr "Filter of the converters"
+
+#. Rust
+msgid "Lent"
+msgstr "Slow"
+
+#. Rust
+msgid "Raide"
+msgstr "Sharp"
+
+#. Rust
+msgid "Court"
+msgstr "Short"
+
+#. Rust
+msgid "Synchro A/V"
+msgstr "A/V sync"
+
+#. Rust
+msgid "Retarde le son pour suivre l'image"
+msgstr "Delays the sound to follow the picture"
+
+#. Rust
+msgid "Dialogues"
+msgstr "Dialogue"
+
+#. Rust
+msgid "Renforce les dialogues (DTS:X)"
+msgstr "Boosts dialogue (DTS:X)"
+
+#. Rust
+msgid "Centrale"
+msgstr "Center"
+
+#. Rust
+msgid "Niveau de l'enceinte centrale, jusqu'à la mise en veille"
+msgstr "Center speaker level, until standby"
+
+#. Rust
+msgid "Caisson de basses"
+msgstr "Subwoofer"
+
+#. Rust
+msgid "Niveau du caisson, jusqu'à la mise en veille"
+msgstr "Subwoofer level, until standby"
+
+#. Rust
+msgid "Afficheur"
+msgstr "Display"
+
+#. Rust
+msgid "Luminosité de l'afficheur de l'ampli"
+msgstr "Brightness of the receiver's display"
+
+#. Rust
+msgid "Lumineux"
+msgstr "Bright"
+
+#. Rust
+msgid "Atténué"
+msgstr "Dim"
+
+#. Rust
+msgid "Sombre"
+msgstr "Dark"
+
+#. Rust
+msgid "Mise en veille"
+msgstr "Sleep timer"
+
+#. Rust
+msgid "L'ampli se met en veille après ce délai"
+msgstr "The receiver goes to standby after this time"
+
+#. Rust
+msgid "Sortie HDMI"
+msgstr "HDMI output"
+
+#. Rust
+msgid "Prise HDMI qui envoie l'image"
+msgstr "HDMI port that sends the picture"
+
+#. Rust
+msgid "Secondaire"
+msgstr "Sub"
+
+#. Rust
+msgid "Les deux"
+msgstr "Both"
+
+#. Rust
+msgid "Aucune"
+msgstr "None"
+
+#. Rust
+msgid "Son vers la télé"
+msgstr "Sound to the TV"
+
+#. Rust
+msgid "Le son passe aussi par la sortie HDMI"
+msgstr "The sound also goes out over HDMI"
+
+#. Rust
+msgid "Retour audio (ARC)"
+msgstr "Audio return (ARC)"
+
+#. Rust
+msgid "Le son de la télé revient à l'ampli"
+msgstr "The TV's sound comes back to the receiver"
+
+#. Rust
+msgid "HDMI CEC"
+msgstr "HDMI CEC"
+
+#. Rust
+msgid "La télé et l'ampli se commandent l'un l'autre"
+msgstr "The TV and the receiver control each other"
+
+#. Rust
+msgid "Veille réseau"
+msgstr "Network standby"
+
+#. Rust
+msgid "Arrêtée, l'ampli ne peut plus être allumé depuis ce PC"
+msgstr "When off, the receiver can no longer be powered on from this PC"

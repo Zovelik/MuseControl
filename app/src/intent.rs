@@ -165,9 +165,9 @@ impl Intents {
         let id = m.id.clone();
         {
             self.notice = Some((
-                format!(
+                crate::i18n::fill(
                     "L'ampli n'a pas accepté « {} » avec l'entrée ou le signal actuels",
-                    m.name
+                    &[&m.name],
                 ),
                 now,
             ));

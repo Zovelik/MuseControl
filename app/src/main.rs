@@ -9,6 +9,7 @@
 mod browse_nav;
 mod config;
 mod desktop;
+mod i18n;
 mod intent;
 mod music_ui;
 mod prefs;
@@ -95,6 +96,8 @@ fn main() -> Result<()> {
             .select()?;
     }
     let ui = AppWindow::new()?;
+    // Once the window exists: Slint knows its languages then (it chose by the locale).
+    i18n::select(i18n::resolve(&cfg.language));
     // Started again (the icon clicked while it runs, even minimized or in the
     // notification area): the running window comes to the front instead.
     if !desktop::single_instance(&ui) {
@@ -109,6 +112,21 @@ fn main() -> Result<()> {
     let runtime = tokio::runtime::Runtime::new()?;
     let (host_tx, host_rx) = watch::channel(None);
     prefs::setup(&ui, &cfg, host_tx);
+    ui.global::<Prefs>().on_set_language({
+        let weak = ui.as_weak();
+        let shared = shared.clone();
+        move |i| {
+            let Some(ui) = weak.upgrade() else { return };
+            let setting = [i18n::AUTO, i18n::FRENCH, i18n::ENGLISH_CODE]
+                .get(i as usize)
+                .copied()
+                .unwrap_or(i18n::AUTO);
+            config::Config::update(|c| c.language = setting.to_owned());
+            ui.global::<Prefs>().set_language(i);
+            i18n::select(i18n::resolve(setting));
+            retranslate(&ui, &shared);
+        }
+    });
     runtime.spawn(run_receiver(args, shared.clone(), ui.as_weak(), host_rx));
 
     // While a target or a notice is waiting to expire, refresh the window regularly.
@@ -438,6 +456,21 @@ async fn discover() -> Option<SocketAddr> {
 }
 
 /// Shows the last state in the window.
+/// After a change of language: the texts made here are made again.
+fn retranslate(ui: &AppWindow, shared: &SharedRef) {
+    {
+        let mut s = shared.lock().unwrap();
+        s.lists = None;
+        s.inputs_shown = None;
+        s.settings_shown.clear();
+    }
+    refresh(ui, shared);
+    music_ui::retranslate(ui);
+    prefs::show_hotkey_texts(ui, &config::Config::load().hotkeys);
+    #[cfg(windows)]
+    tray::retranslate(ui);
+}
+
 fn refresh(ui: &AppWindow, shared: &SharedRef) {
     let amp = ui.global::<Amp>();
     let zone = Zone(amp.get_zone().clamp(1, 3) as u8);
@@ -518,18 +551,20 @@ fn refresh(ui: &AppWindow, shared: &SharedRef) {
             groups
                 .iter()
                 .map(|(title, items)| SettingGroup {
-                    title: (*title).into(),
+                    title: i18n::tr(title).into(),
                     items: model(
                         items
                             .iter()
                             .map(|i| SettingItem {
                                 code: i.code.into(),
-                                title: i.title.into(),
-                                note: i.note.clone().into(),
+                                title: i18n::tr(i.title).into(),
+                                note: i18n::tr(&i.note).into(),
                                 kind: i.kind,
-                                labels: model(i.labels.iter().map(|l| (*l).into()).collect()),
+                                labels: model(
+                                    i.labels.iter().map(|l| i18n::tr(l).into()).collect(),
+                                ),
                                 index: i.index,
-                                text: i.text.clone().into(),
+                                text: i18n::decimal(&i.text).into(),
                                 pending: i.pending,
                                 risky: i.risky,
                             })

@@ -74,7 +74,7 @@ component ToneRow inherits HorizontalLayout {
     HiFiButton {
         text: "−";
         font-size: 18px;
-        accessible-name: "Baisser " + root.label;
+        accessible-name: @tr("Baisser {}", root.label);
         enabled: root.enabled && root.known && root.value > root.minimum;
         clicked => { root.set(root.value - 1); }
     }
@@ -150,7 +150,7 @@ component ToneRow inherits HorizontalLayout {
     HiFiButton {
         text: "+";
         font-size: 18px;
-        accessible-name: "Monter " + root.label;
+        accessible-name: @tr("Monter {}", root.label);
         enabled: root.enabled && root.known && root.value < root.maximum;
         clicked => { root.set(root.value + 1); }
     }
@@ -177,11 +177,11 @@ component ToneCard inherits Rectangle {
         spacing: 10px;
         HorizontalLayout {
             spacing: 12px;
-            SectionTitle { text: "TONALITÉ"; font-size: 14px; vertical-alignment: center; }
+            SectionTitle { text: @tr("TONALITÉ"); font-size: 14px; vertical-alignment: center; }
             Text {
-                text: Amp.power != 1 ? "Ampli en veille"
-                    : Amp.tone-available == 0 ? "Sans effet dans ce mode : Direct et Pure Direct contournent les réglages de tonalité"
-                    : "Enceintes avant";
+                text: Amp.power != 1 ? @tr("Ampli en veille")
+                    : Amp.tone-available == 0 ? @tr("Sans effet dans ce mode : Direct et Pure Direct contournent les réglages de tonalité")
+                    : @tr("Enceintes avant");
                 font-size: 13px;
                 color: Amp.tone-available == 0 ? Theme.amber-text : Theme.text-dim;
                 vertical-alignment: center;
@@ -189,8 +189,8 @@ component ToneCard inherits Rectangle {
                 horizontal-stretch: 1;
             }
             HiFiButton {
-                text: "À PLAT";
-                accessible-name: "Remettre graves et aigus à zéro";
+                text: @tr("À PLAT");
+                accessible-name: @tr("Remettre graves et aigus à zéro");
                 enabled: root.usable && Amp.tone-known && (Amp.bass != 0 || Amp.treble != 0);
                 clicked => {
                     Amp.set-tone(0, 0);
@@ -199,7 +199,7 @@ component ToneCard inherits Rectangle {
             }
         }
         ToneRow {
-            label: "Graves";
+            label: @tr("Graves");
             value: Amp.bass;
             minimum: Amp.tone-min;
             maximum: Amp.tone-max;
@@ -208,7 +208,7 @@ component ToneCard inherits Rectangle {
             set(v) => { Amp.set-tone(0, v); }
         }
         ToneRow {
-            label: "Aigus";
+            label: @tr("Aigus");
             value: Amp.treble;
             minimum: Amp.tone-min;
             maximum: Amp.tone-max;
@@ -273,7 +273,7 @@ export component ModesPage inherits VerticalLayout {
                 alignment: end;
                 spacing: 8px;
                 VfdText {
-                    text: root.standby ? "VEILLE" : "MODE D'ÉCOUTE  ·  " + Amp.mode-family;
+                    text: root.standby ? @tr("VEILLE") : @tr("MODE D'ÉCOUTE  ·  {}", Amp.mode-family);
                     font-size: 15px;
                     letter-spacing: 3px;
                     color: Theme.vfd-dim;
@@ -288,7 +288,7 @@ export component ModesPage inherits VerticalLayout {
                 alignment: end;
                 padding-bottom: 4px;
                 VfdText {
-                    text: Amp.input-name != "" ? "ENTRÉE " + Amp.input-name : "";
+                    text: Amp.input-name != "" ? @tr("ENTRÉE {}", Amp.input-name) : "";
                     font-size: 14px;
                     color: Theme.vfd-dim;
                     horizontal-alignment: right;
@@ -301,7 +301,7 @@ export component ModesPage inherits VerticalLayout {
         spacing: 10px;
         alignment: start;
         Text {
-            text: "TOUCHES RAPIDES";
+            text: @tr("TOUCHES RAPIDES");
             font-family: Theme.label-font;
             font-size: 13px;
             font-weight: 600;
@@ -313,14 +313,14 @@ export component ModesPage inherits VerticalLayout {
             text: q.name;
             enabled: !root.standby;
             pending: Amp.mode-pending && root.cycling == q.id;
-            accessible-name: "Mode suivant de la famille " + q.name;
+            accessible-name: @tr("Mode suivant de la famille {}", q.name);
             clicked => {
                 root.cycling = q.id;
                 Amp.cycle-mode(q.id);
             }
         }
         Text {
-            text: "Chaque appui passe au mode suivant de la famille, comme sur la télécommande.";
+            text: @tr("Chaque appui passe au mode suivant de la famille, comme sur la télécommande.");
             font-size: 13px;
             color: Theme.text-dim;
             vertical-alignment: center;
@@ -337,14 +337,14 @@ export component ModesPage inherits VerticalLayout {
         alignment: start;
         Text {
             text: Amp.all-modes
-                ? "Tous les modes sont affichés, même ceux que le signal actuel ne permet pas."
-                : Amp.hidden-modes + (Amp.hidden-modes > 1 ? " modes masqués : " : " mode masqué : ") + "le signal reçu ne les permet pas.";
+                ? @tr("Tous les modes sont affichés, même ceux que le signal actuel ne permet pas.")
+                : @tr("{n} mode masqué : le signal reçu ne le permet pas." | "{n} modes masqués : le signal reçu ne les permet pas." % Amp.hidden-modes);
             font-size: 13px;
             color: Theme.text-dim;
             vertical-alignment: center;
         }
         HiFiButton {
-            text: Amp.all-modes ? "MASQUER LES MODES INDISPONIBLES" : "AFFICHER TOUS LES MODES";
+            text: Amp.all-modes ? @tr("MASQUER LES MODES INDISPONIBLES") : @tr("AFFICHER TOUS LES MODES");
             font-size: 12px;
             clicked => {
                 Amp.all-modes = !Amp.all-modes;

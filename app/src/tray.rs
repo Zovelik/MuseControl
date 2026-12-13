@@ -49,6 +49,14 @@ pub fn set_icon(ui: &AppWindow, on: bool) -> bool {
     true
 }
 
+/// Makes the icon's menu again, in the language now in use.
+pub fn retranslate(ui: &AppWindow) {
+    if shown() {
+        set_icon(ui, false);
+        set_icon(ui, true);
+    }
+}
+
 /// Registers the shortcuts, or removes them.
 pub fn set_hotkeys(ui: &AppWindow, hotkeys: &Hotkeys) {
     HOTKEYS.with(|h| {
@@ -122,13 +130,15 @@ fn dispatch(ui: &slint::Weak<AppWindow>, action: Action) {
     let _ = ui.upgrade_in_event_loop(move |ui| run(&ui, action));
 }
 
+use crate::i18n::tr;
+
 /// Makes the icon and its menu; `None` when the icon cannot be made.
 fn install(ui: &AppWindow) -> Option<TrayIcon> {
-    let show = MenuItem::new("Afficher / masquer", true, None);
-    let mute = MenuItem::new("Muet", true, None);
-    let pc = MenuItem::new("Son du PC sur l'ampli : marche / arrêt", true, None);
-    let outputs = Submenu::new("Sortie envoyée à l'ampli", true);
-    let quit = MenuItem::new("Quitter", true, None);
+    let show = MenuItem::new(tr("Afficher / masquer"), true, None);
+    let mute = MenuItem::new(tr("Muet"), true, None);
+    let pc = MenuItem::new(tr("Son du PC sur l'ampli : marche / arrêt"), true, None);
+    let outputs = Submenu::new(tr("Sortie envoyée à l'ampli"), true);
+    let quit = MenuItem::new(tr("Quitter"), true, None);
     let menu = Menu::new();
     menu.append_items(&[
         &show,

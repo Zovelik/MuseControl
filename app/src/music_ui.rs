@@ -17,6 +17,7 @@ use slint::{ComponentHandle, Model, ModelRc, SharedString, VecModel};
 
 use crate::browse_nav::{History, Place, Selection, TypeAhead, View};
 use crate::config::Config;
+use crate::i18n::{fill, plural, tr};
 use crate::{AlbumItem, AppWindow, GroupItem, MenuEntry, Music, QueueItem, TitleRow, TrackItem};
 
 /// How long the seek bar shows the asked position while the receiver catches up.
@@ -496,20 +497,33 @@ fn refresh(ui: &AppWindow) {
     show_titles(ui);
 }
 
+/// Everything this screen writes from Rust, written again in the language now in use.
+pub fn retranslate(ui: &AppWindow) {
+    refresh(ui);
+    show_player(ui);
+    show_outputs(ui);
+}
+
 fn chosen(groups: &[Group], name: &Option<String>) -> Option<usize> {
     let name = name.as_ref()?;
     groups.iter().position(|g| &g.name == name)
 }
 
-fn plural(n: usize, one: &str, many: &str) -> String {
-    format!("{n} {}", if n > 1 { many } else { one })
+/// A group's name as shown: the library's own names for the albums without an artist or
+/// a genre are translated, the others are the files' own.
+fn group_name(name: &str) -> String {
+    if [browse::VARIOUS, browse::UNKNOWN_ARTIST, browse::NO_GENRE].contains(&name) {
+        tr(name)
+    } else {
+        name.to_owned()
+    }
 }
 
 fn group_items(groups: &[Group]) -> Vec<GroupItem> {
     groups
         .iter()
         .map(|g| GroupItem {
-            name: g.name.clone().into(),
+            name: group_name(&g.name).into(),
             count: g.albums.len().to_string().into(),
         })
         .collect()
@@ -533,7 +547,7 @@ fn show_groups(ui: &AppWindow, query: &str) {
     music.set_group_index(group.map_or(-1, |g| g as i32));
     // "Tous les artistes" first: index 0 is the whole genre.
     let mut sub_items = vec![GroupItem {
-        name: "Tous les artistes".into(),
+        name: tr("Tous les artistes").into(),
         count: subs
             .iter()
             .map(|g| g.albums.len())
@@ -544,25 +558,26 @@ fn show_groups(ui: &AppWindow, query: &str) {
     sub_items.extend(group_items(&subs));
     music.set_sub_groups(ModelRc::new(VecModel::from(sub_items)));
     music.set_sub_index(sub.map_or(0, |s| s as i32 + 1));
-    let nothing = |what: &str| {
+    let nothing = |none: &str| {
         if query.trim().is_empty() {
-            format!("Aucun {what} dans la bibliothèque.")
+            tr(none)
         } else {
-            format!("Rien ne correspond à « {} ».", query.trim())
+            fill("Rien ne correspond à « {} ».", &[&query.trim()])
         }
     };
+    let no_album = "Aucun album dans la bibliothèque.";
     let empty = match view {
-        View::Albums if with(|ctx| ctx.visible.is_empty()) => nothing("album"),
-        View::Artists | View::Genres if groups.is_empty() => nothing("album"),
-        View::Titles if empty_titles => nothing("titre"),
+        View::Albums if with(|ctx| ctx.visible.is_empty()) => nothing(no_album),
+        View::Artists | View::Genres if groups.is_empty() => nothing(no_album),
+        View::Titles if empty_titles => nothing("Aucun titre dans la bibliothèque."),
         _ => String::new(),
     };
     music.set_empty_text(empty.into());
     music.set_note(
         if view == View::Genres && all_untagged {
-            "Vos fichiers n'indiquent aucun genre dans leurs étiquettes : tout est rangé dans « Sans genre »."
+            tr("Vos fichiers n'indiquent aucun genre dans leurs étiquettes : tout est rangé dans « Sans genre ».")
         } else {
-            ""
+            String::new()
         }
         .into(),
     );
@@ -607,11 +622,13 @@ fn show_titles(ui: &AppWindow) {
             .collect();
         let n = ctx.selection.tracks.len();
         let sel = match n {
-            0 => plural(ctx.titles.len(), "titre", "titres"),
-            _ => format!(
+            0 => plural(ctx.titles.len(), "{} titre", "{} titres"),
+            _ => fill(
                 "{} sur {}",
-                plural(n, "sélectionné", "sélectionnés"),
-                ctx.titles.len()
+                &[
+                    &plural(n, "{} sélectionné", "{} sélectionnés"),
+                    &ctx.titles.len(),
+                ],
             ),
         };
         (rows, ctx.titles.len(), ctx.sort, ctx.descending, sel)
@@ -847,8 +864,10 @@ fn show_albums(ui: &AppWindow) {
     }
     music.set_folders_text(
         format!(
-            "{albums} albums · {tracks} titres · {folders} dossier{}",
-            if folders > 1 { "s" } else { "" }
+            "{} · {} · {}",
+            plural(albums, "{} album", "{} albums"),
+            plural(tracks, "{} titre", "{} titres"),
+            plural(folders, "{} dossier", "{} dossiers"),
         )
         .into(),
     );
@@ -894,9 +913,8 @@ fn show_album(ui: &AppWindow) {
             .map(|&i| ctx.lib.tracks[i].duration_s)
             .sum();
         let info = format!(
-            "{} titre{} · {}",
-            tracks.len(),
-            if tracks.len() > 1 { "s" } else { "" },
+            "{} · {}",
+            plural(tracks.len(), "{} titre", "{} titres"),
             duration_text(total)
         );
         (item, tracks, info)
@@ -951,9 +969,9 @@ fn show_player(ui: &AppWindow) {
     let current = (!live).then(|| st.queue.current_track().cloned()).flatten();
     let t = current.as_ref();
     if live {
-        music.set_title("Son du PC".into());
-        music.set_artist("Ce que joue l'ordinateur".into());
-        music.set_album_line(format!("En direct · décalage ≈ {LIVE_DELAY}").into());
+        music.set_title(tr("Son du PC").into());
+        music.set_artist(tr("Ce que joue l'ordinateur").into());
+        music.set_album_line(fill("En direct · décalage ≈ {}", &[&LIVE_DELAY]).into());
     } else {
         music.set_title(t.map(|t| t.title.clone()).unwrap_or_default().into());
         music.set_artist(t.and_then(|t| t.artist.clone()).unwrap_or_default().into());
@@ -1021,14 +1039,14 @@ fn rescan(ui: &AppWindow) {
     }
     let music = ui.global::<Music>();
     music.set_scanning(true);
-    music.set_scan_text("Lecture des dossiers…".into());
+    music.set_scan_text(tr("Lecture des dossiers…").into());
     let weak = ui.as_weak();
     std::thread::spawn(move || {
         let progress_ui = weak.clone();
         let lib = Library::scan(&folders, &Config::cache_dir(), move |done, total| {
             let _ = progress_ui.upgrade_in_event_loop(move |ui| {
                 ui.global::<Music>()
-                    .set_scan_text(format!("Lecture : {done} / {total} fichiers").into());
+                    .set_scan_text(fill("Lecture : {} / {} fichiers", &[&done, &total]).into());
             });
         });
         let _ = weak.upgrade_in_event_loop(move |ui| {
@@ -1111,7 +1129,7 @@ mod menu_icon {
 
 fn entry(label: &str, icon: &str, action: &str, separator: bool) -> MenuEntry {
     MenuEntry {
-        label: label.into(),
+        label: tr(label).into(),
         icon: icon.into(),
         action: action.into(),
         separator,
@@ -1157,21 +1175,21 @@ fn open_menu(ui: &AppWindow, kind: &str, id: i32, sub: i32) {
             let n = ids.len();
             let (play, next, add) = if album.is_some() {
                 (
-                    "Lire l'album".to_owned(),
-                    "Lire l'album ensuite".to_owned(),
-                    "Ajouter l'album à la file".to_owned(),
+                    tr("Lire l'album"),
+                    tr("Lire l'album ensuite"),
+                    tr("Ajouter l'album à la file"),
                 )
             } else if n > 1 {
                 (
-                    format!("Lire les {n} titres"),
-                    format!("Lire les {n} titres ensuite"),
-                    format!("Ajouter les {n} titres à la file"),
+                    fill("Lire les {} titres", &[&n]),
+                    fill("Lire les {} titres ensuite", &[&n]),
+                    fill("Ajouter les {} titres à la file", &[&n]),
                 )
             } else {
                 (
-                    "Lire maintenant".to_owned(),
-                    "Lire ensuite".to_owned(),
-                    "Ajouter à la file".to_owned(),
+                    tr("Lire maintenant"),
+                    tr("Lire ensuite"),
+                    tr("Ajouter à la file"),
                 )
             };
             let mut v = vec![
@@ -1324,7 +1342,7 @@ pub fn setup(ui: &AppWindow, cfg: &Config) {
         move || {
             let Some(ui) = weak.upgrade() else { return };
             let Some(dir) = rfd::FileDialog::new()
-                .set_title("Dossier de musique")
+                .set_title(tr("Dossier de musique"))
                 .pick_folder()
             else {
                 return;
@@ -1634,7 +1652,7 @@ fn toggle_live(ui: &AppWindow) {
     }
     if with(|ctx| ctx.player.is_none()) {
         ui.global::<Music>()
-            .set_error("L'ampli n'est pas encore trouvé.".into());
+            .set_error(tr("L'ampli n'est pas encore trouvé.").into());
         return;
     }
     let chosen = with(|ctx| ctx.output.clone());
@@ -1652,7 +1670,7 @@ fn toggle_live(ui: &AppWindow) {
         }
         Err(e) => ui
             .global::<Music>()
-            .set_error(format!("Capture du son impossible : {e}").into()),
+            .set_error(fill("Capture du son impossible : {}", &[&e]).into()),
     }
 }
 
@@ -1661,7 +1679,8 @@ const OUTPUTS_EVERY: Duration = Duration::from_secs(3);
 
 fn tell_fell_back(ui: &AppWindow) {
     ui.global::<Music>().set_error(
-        "La sortie choisie n'est pas là : le son vient de la sortie par défaut de Windows.".into(),
+        tr("La sortie choisie n'est pas là : le son vient de la sortie par défaut de Windows.")
+            .into(),
     );
 }
 
@@ -1669,8 +1688,8 @@ fn tell_fell_back(ui: &AppWindow) {
 pub fn output_labels(outputs: &[pcsound::Output]) -> Vec<String> {
     let default = outputs.iter().find(|o| o.default).map(|o| o.name.as_str());
     let mut v = vec![match default {
-        Some(n) => format!("Sortie par défaut de Windows ({n})"),
-        None => "Sortie par défaut de Windows".to_owned(),
+        Some(n) => fill("Sortie par défaut de Windows ({})", &[&n]),
+        None => tr("Sortie par défaut de Windows"),
     }];
     v.extend(outputs.iter().map(|o| o.name.clone()));
     v
@@ -1740,7 +1759,7 @@ pub fn choose_output(ui: &AppWindow, index: usize) {
     match switched {
         Some(Err(e)) => ui
             .global::<Music>()
-            .set_error(format!("Changement de sortie impossible : {e}").into()),
+            .set_error(fill("Changement de sortie impossible : {}", &[&e]).into()),
         Some(Ok(())) if with(|ctx| ctx.capture.as_ref().is_some_and(|c| c.fell_back())) => {
             tell_fell_back(ui);
             with(|ctx| ctx.fell_back_told = true);

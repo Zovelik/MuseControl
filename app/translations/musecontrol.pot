@@ -1,0 +1,761 @@
+#
+msgid ""
+msgstr ""
+"Project-Id-Version: MuseControl VERSION\n"
+"PO-Revision-Date: YEAR-MO-DA HO:MI+ZONE\n"
+"Last-Translator: FULL NAME <EMAIL@ADDRESS>\n"
+"Language-Team: LANGUAGE <LL@li.org>\n"
+"Language: \n"
+"MIME-Version: 1.0\n"
+"Content-Type: text/plain; charset=UTF-8\n"
+"Content-Transfer-Encoding: 8bit\n"
+"Plural-Forms: nplurals=1; plural=0;\n"
+
+#: app/ui/app.slint:85
+msgid "Zone {}, allumée"
+msgstr ""
+
+#: app/ui/app.slint:85
+msgid "Zone {}, en veille"
+msgstr ""
+
+#: app/ui/app.slint:85
+msgid "Zone {}"
+msgstr ""
+
+#: app/ui/app.slint:122
+msgid "Volume {}, maximum {}"
+msgstr ""
+
+#: app/ui/app.slint:133 app/ui/app.slint:168
+msgid "MUET"
+msgstr ""
+
+#: app/ui/app.slint:178
+msgid "Mettre en veille"
+msgstr ""
+
+#: app/ui/app.slint:178
+msgid "Allumer"
+msgstr ""
+
+#: app/ui/app.slint:209
+msgid ""
+"Une autre application a pris la main sur l'ampli (il n'accepte qu'un client "
+"à la fois)."
+msgstr ""
+
+#: app/ui/app.slint:211
+msgid ""
+"L'ampli accepte la connexion mais ne répond pas : son module réseau semble "
+"bloqué. Nouvelle tentative automatique… S'il reste muet, éteignez-le et "
+"rallumez-le."
+msgstr ""
+
+#: app/ui/app.slint:213
+msgid ""
+"Ampli introuvable sur le réseau. Lancez l'appli avec --host <adresse IP> ou "
+"la variable RZ50_HOST."
+msgstr ""
+
+#: app/ui/app.slint:214
+msgid "Connexion perdue. Nouvelle tentative automatique…"
+msgstr ""
+
+#: app/ui/app.slint:222
+msgid "REPRENDRE LA MAIN"
+msgstr ""
+
+#: app/ui/app.slint:222
+msgid "RÉESSAYER"
+msgstr ""
+
+#: app/ui/app.slint:270
+msgid ""
+"Télécommande de bureau pour l'ampli Onkyo TX-RZ50.\nLicence MIT ou "
+"Apache-2.0. Onkyo et TX-RZ50 sont des marques de leurs propriétaires ; "
+"MuseControl n'est pas un produit Onkyo."
+msgstr ""
+
+#: app/ui/app.slint:270
+msgid "Firmware de l'ampli : {}"
+msgstr ""
+
+#: app/ui/app.slint:300
+msgid "TUNER"
+msgstr ""
+
+#: app/ui/app.slint:308
+msgid "MUSIQUE DU PC"
+msgstr ""
+
+#: app/ui/app.slint:321 app/ui/music.slint:1269
+msgid "ALBUMS"
+msgstr ""
+
+#: app/ui/app.slint:322 app/ui/music.slint:565 app/ui/music.slint:573
+#: app/ui/app.slint:322 app/ui/music.slint:565 app/ui/music.slint:573
+msgid "ARTISTES"
+msgstr ""
+
+#: app/ui/app.slint:323 app/ui/music.slint:565 app/ui/music.slint:1269
+msgid "GENRES"
+msgstr ""
+
+#: app/ui/app.slint:324
+msgid "TITRES"
+msgstr ""
+
+#: app/ui/app.slint:329
+msgid "SOURCES"
+msgstr ""
+
+#: app/ui/app.slint:335
+msgid "MODES D'ÉCOUTE"
+msgstr ""
+
+#: app/ui/app.slint:341
+msgid "RÉGLAGES"
+msgstr ""
+
+#: app/ui/app.slint:348
+msgid "À PROPOS"
+msgstr ""
+
+#: app/ui/app.slint:410
+msgid "Entrée : {}"
+msgstr ""
+
+#: app/ui/app.slint:418
+msgid "Mode : {}"
+msgstr ""
+
+#: app/ui/app.slint:435
+msgid "Firmware {}"
+msgstr ""
+
+#: app/ui/bridge.slint:103
+msgid "Recherche de l'ampli…"
+msgstr ""
+
+#: app/ui/modes.slint:77
+msgid "Baisser {}"
+msgstr ""
+
+#: app/ui/modes.slint:153 app/ui/music.slint:834
+msgid "Monter {}"
+msgstr ""
+
+#: app/ui/modes.slint:180
+msgid "TONALITÉ"
+msgstr ""
+
+#: app/ui/modes.slint:182
+msgid "Ampli en veille"
+msgstr ""
+
+#: app/ui/modes.slint:183
+msgid ""
+"Sans effet dans ce mode : Direct et Pure Direct contournent les réglages de "
+"tonalité"
+msgstr ""
+
+#: app/ui/modes.slint:184
+msgid "Enceintes avant"
+msgstr ""
+
+#: app/ui/modes.slint:192
+msgid "À PLAT"
+msgstr ""
+
+#: app/ui/modes.slint:193
+msgid "Remettre graves et aigus à zéro"
+msgstr ""
+
+#: app/ui/modes.slint:202
+msgid "Graves"
+msgstr ""
+
+#: app/ui/modes.slint:211
+msgid "Aigus"
+msgstr ""
+
+#: app/ui/modes.slint:276 app/ui/sources.slint:86 app/ui/tuner.slint:119
+msgid "VEILLE"
+msgstr ""
+
+#: app/ui/modes.slint:276
+msgid "MODE D'ÉCOUTE  ·  {}"
+msgstr ""
+
+#: app/ui/modes.slint:291
+msgid "ENTRÉE {}"
+msgstr ""
+
+#: app/ui/modes.slint:304
+msgid "TOUCHES RAPIDES"
+msgstr ""
+
+#: app/ui/modes.slint:316
+msgid "Mode suivant de la famille {}"
+msgstr ""
+
+#: app/ui/modes.slint:323
+msgid ""
+"Chaque appui passe au mode suivant de la famille, comme sur la télécommande."
+msgstr ""
+
+#: app/ui/modes.slint:340
+msgid ""
+"Tous les modes sont affichés, même ceux que le signal actuel ne permet pas."
+msgstr ""
+
+#: app/ui/modes.slint:341
+msgid "{n} mode masqué : le signal reçu ne le permet pas."
+msgid_plural "{n} modes masqués : le signal reçu ne les permet pas."
+msgstr[0] ""
+msgstr[1] ""
+
+#: app/ui/modes.slint:347
+msgid "MASQUER LES MODES INDISPONIBLES"
+msgstr ""
+
+#: app/ui/modes.slint:347
+msgid "AFFICHER TOUS LES MODES"
+msgstr ""
+
+#: app/ui/music.slint:69
+msgid "Rechercher un album, un artiste ou un titre"
+msgstr ""
+
+#: app/ui/music.slint:75
+msgid "Rechercher un album, un artiste, un titre…"
+msgstr ""
+
+#: app/ui/music.slint:169 app/ui/music.slint:279 app/ui/music.slint:710
+msgid "Ajouter {} à la file"
+msgstr ""
+
+#: app/ui/music.slint:175 app/ui/music.slint:246 app/ui/music.slint:802
+msgid "Lire {}"
+msgstr ""
+
+#: app/ui/music.slint:348
+msgid "LIRE L'ALBUM"
+msgstr ""
+
+#: app/ui/music.slint:355
+msgid "AJOUTER À LA FILE"
+msgstr ""
+
+#: app/ui/music.slint:532
+msgid "Tous les artistes du genre"
+msgstr ""
+
+#: app/ui/music.slint:593
+msgid "Trier par {}"
+msgstr ""
+
+#: app/ui/music.slint:736
+msgid "TITRE"
+msgstr ""
+
+#: app/ui/music.slint:737
+msgid "ARTISTE"
+msgstr ""
+
+#: app/ui/music.slint:738
+msgid "ALBUM"
+msgstr ""
+
+#: app/ui/music.slint:739
+msgid "GENRE"
+msgstr ""
+
+#: app/ui/music.slint:740
+msgid "ANNÉE"
+msgstr ""
+
+#: app/ui/music.slint:741
+msgid "DURÉE"
+msgstr ""
+
+#: app/ui/music.slint:787
+msgid ""
+"double-clic : lire d'ici · Maj/Ctrl+clic : choisir plusieurs titres, puis + "
+"ou glisser vers la file"
+msgstr ""
+
+#: app/ui/music.slint:840
+msgid "Descendre {}"
+msgstr ""
+
+#: app/ui/music.slint:847
+msgid "Retirer {} de la file"
+msgstr ""
+
+#: app/ui/music.slint:875
+msgid "FILE D'ATTENTE"
+msgstr ""
+
+#: app/ui/music.slint:877
+msgid "VIDER"
+msgstr ""
+
+#: app/ui/music.slint:893
+msgid "Déposez ici pour ajouter à la file."
+msgstr ""
+
+#: app/ui/music.slint:893
+msgid ""
+"Vide. Survolez un album : lecture pour l'écouter, + pour l'ajouter ici, ou "
+"glissez-le dans cette liste."
+msgstr ""
+
+#: app/ui/music.slint:956
+msgid "Position dans le morceau"
+msgstr ""
+
+#: app/ui/music.slint:1049
+msgid "Rien en lecture"
+msgstr ""
+
+#: app/ui/music.slint:1063
+msgid "Morceau précédent"
+msgstr ""
+
+#: app/ui/music.slint:1075
+msgid "Chargement sur l'ampli"
+msgstr ""
+
+#: app/ui/music.slint:1075
+msgid "Arrêter"
+msgstr ""
+
+#: app/ui/music.slint:1075
+msgid "Pause"
+msgstr ""
+
+#: app/ui/music.slint:1075
+msgid "Lecture"
+msgstr ""
+
+#: app/ui/music.slint:1086
+msgid "Morceau suivant"
+msgstr ""
+
+#: app/ui/music.slint:1098
+msgid "Connexion à l'ampli…"
+msgstr ""
+
+#: app/ui/music.slint:1099
+msgid "Tout le son de l'ordinateur, réglé au volume de l'ampli"
+msgstr ""
+
+#: app/ui/music.slint:1115
+msgid "SON DU PC"
+msgstr ""
+
+#: app/ui/music.slint:1118
+msgid "Arrêter le son du PC sur l'ampli"
+msgstr ""
+
+#: app/ui/music.slint:1118
+msgid "Écouter le son du PC sur l'ampli"
+msgstr ""
+
+#: app/ui/music.slint:1125
+msgid "Choisir la sortie son envoyée à l'ampli"
+msgstr ""
+
+#: app/ui/music.slint:1135
+msgid "Sortie par défaut de Windows"
+msgstr ""
+
+#: app/ui/music.slint:1162
+msgid "SORTIE ENVOYÉE À L'AMPLI"
+msgstr ""
+
+#: app/ui/music.slint:1217
+msgid "Écoutez sur l'ampli la musique de ce PC"
+msgstr ""
+
+#: app/ui/music.slint:1225
+msgid ""
+"Choisissez le dossier où sont vos MP3, FLAC et WAV. Il est lu sans rien y "
+"modifier ; les albums apparaissent ici avec leurs pochettes."
+msgstr ""
+
+#: app/ui/music.slint:1234
+msgid "CHOISIR UN DOSSIER DE MUSIQUE"
+msgstr ""
+
+#: app/ui/music.slint:1270
+msgid "Retour à la liste"
+msgstr ""
+
+#: app/ui/music.slint:1294
+msgid "+ DOSSIER"
+msgstr ""
+
+#: app/ui/music.slint:1295 app/ui/settings.slint:325
+msgid "Ajouter un dossier de musique"
+msgstr ""
+
+#: app/ui/music.slint:1299
+msgid "RELIRE"
+msgstr ""
+
+#: app/ui/music.slint:1300
+msgid "Relire les dossiers de musique"
+msgstr ""
+
+#: app/ui/settings.slint:11
+msgid "MARCHE"
+msgstr ""
+
+#: app/ui/settings.slint:11
+msgid "ARRÊT"
+msgstr ""
+
+#: app/ui/settings.slint:91
+msgid "{} : marche"
+msgstr ""
+
+#: app/ui/settings.slint:91
+msgid "{} : arrêt"
+msgstr ""
+
+#: app/ui/settings.slint:110
+msgid "{} : moins"
+msgstr ""
+
+#: app/ui/settings.slint:125
+msgid "{} : plus"
+msgstr ""
+
+#: app/ui/settings.slint:152
+msgid "Adresse IP de l'ampli"
+msgstr ""
+
+#: app/ui/settings.slint:173
+msgid "L'AMPLI"
+msgstr ""
+
+#: app/ui/settings.slint:175
+msgid "Les réglages de l'ampli s'affichent une fois connecté."
+msgstr ""
+
+#: app/ui/settings.slint:188
+msgid "Marche"
+msgstr ""
+
+#: app/ui/settings.slint:188
+msgid "Arrêt"
+msgstr ""
+
+#: app/ui/settings.slint:196
+msgid ""
+"Passer « {} » sur « {} » ? L'image, le son de la télé ou la commande à "
+"distance peuvent s'arrêter."
+msgstr ""
+
+#: app/ui/settings.slint:204
+msgid "CONFIRMER"
+msgstr ""
+
+#: app/ui/settings.slint:212 app/ui/tuner.slint:302
+msgid "ANNULER"
+msgstr ""
+
+#: app/ui/settings.slint:219
+msgid "CORRECTION DE SALLE"
+msgstr ""
+
+#: app/ui/settings.slint:220
+msgid ""
+"Dirac Live ne se règle pas à distance : l'ampli n'expose ni le filtre ni "
+"ses mémoires sur le réseau. Son menu à l'écran ou l'appli Onkyo "
+"Controller les règlent."
+msgstr ""
+
+#: app/ui/settings.slint:229
+msgid "L'APPLICATION"
+msgstr ""
+
+#: app/ui/settings.slint:231
+msgid "AMPLI"
+msgstr ""
+
+#: app/ui/settings.slint:232
+msgid "Adresse utilisée : {}"
+msgstr ""
+
+#: app/ui/settings.slint:232
+msgid "Trouvé sur le réseau au démarrage"
+msgstr ""
+
+#: app/ui/settings.slint:234
+msgid "Adresse"
+msgstr ""
+
+#: app/ui/settings.slint:235
+msgid "Ce n'est pas une adresse IP (exemple : 192.168.1.20)"
+msgstr ""
+
+#: app/ui/settings.slint:235
+msgid "Saisie à la main, ou choisie parmi les amplis trouvés"
+msgstr ""
+
+#: app/ui/settings.slint:241
+msgid "UTILISER"
+msgstr ""
+
+#: app/ui/settings.slint:246
+msgid "RECHERCHE…"
+msgstr ""
+
+#: app/ui/settings.slint:246
+msgid "RECHERCHER"
+msgstr ""
+
+#: app/ui/settings.slint:248
+msgid "Rechercher les amplis sur le réseau"
+msgstr ""
+
+#: app/ui/settings.slint:253
+msgid "Aucun ampli n'a répondu sur le réseau."
+msgstr ""
+
+#: app/ui/settings.slint:272
+msgid "FENÊTRE ET DÉMARRAGE"
+msgstr ""
+
+#: app/ui/settings.slint:274
+msgid "Icône dans la zone de notification"
+msgstr ""
+
+#: app/ui/settings.slint:275
+msgid ""
+"Fermer la fenêtre la masque ; « Quitter » dans le menu de l'icône arrête "
+"l'appli"
+msgstr ""
+
+#: app/ui/settings.slint:282
+msgid "Démarrer réduit"
+msgstr ""
+
+#: app/ui/settings.slint:283
+msgid "Seule l'icône apparaît au démarrage"
+msgstr ""
+
+#: app/ui/settings.slint:283
+msgid "La fenêtre démarre réduite dans la barre des tâches"
+msgstr ""
+
+#: app/ui/settings.slint:290
+msgid "Lancer avec Windows"
+msgstr ""
+
+#: app/ui/settings.slint:291
+msgid "À l'ouverture de la session"
+msgstr ""
+
+#: app/ui/settings.slint:291
+msgid "Indisponible pour cette copie de test"
+msgstr ""
+
+#: app/ui/settings.slint:299
+msgid "Raccourcis clavier"
+msgstr ""
+
+#: app/ui/settings.slint:301
+msgid "Dans toutes les applis : {} volume +, {} volume −, {} muet"
+msgstr ""
+
+#: app/ui/settings.slint:310
+msgid "DOSSIERS DE MUSIQUE"
+msgstr ""
+
+#: app/ui/settings.slint:311
+msgid "Aucun dossier : la page Musique du PC reste vide"
+msgstr ""
+
+#: app/ui/settings.slint:316
+msgid "Retirer le dossier {}"
+msgstr ""
+
+#: app/ui/settings.slint:323
+msgid "DOSSIER"
+msgstr ""
+
+#: app/ui/settings.slint:331
+msgid "LANGUE"
+msgstr ""
+
+#: app/ui/settings.slint:333
+msgid "Langue de l'interface"
+msgstr ""
+
+#: app/ui/settings.slint:334
+msgid "Automatique suit la langue du système"
+msgstr ""
+
+#. Each language by its own name, so it can be found whatever is shown.
+#: app/ui/settings.slint:338
+msgid "AUTOMATIQUE"
+msgstr ""
+
+#: app/ui/settings.slint:347
+msgid "JOURNAL"
+msgstr ""
+
+#: app/ui/settings.slint:349
+msgid "Échanges avec l'ampli"
+msgstr ""
+
+#: app/ui/settings.slint:352
+msgid "OUVRIR LE DOSSIER"
+msgstr ""
+
+#: app/ui/sources.slint:24
+msgid "Entrée {}"
+msgstr ""
+
+#: app/ui/sources.slint:80
+msgid "ENTRÉE"
+msgstr ""
+
+#: app/ui/sources.slint:80
+msgid "ZONE {}  ·  ENTRÉE"
+msgstr ""
+
+#: app/ui/sources.slint:94
+msgid "Le signal n'est décrit que pour la zone principale"
+msgstr ""
+
+#: app/ui/sources.slint:94
+msgid "SON   {}"
+msgstr ""
+
+#: app/ui/sources.slint:94
+msgid "SON   aucun signal décrit"
+msgstr ""
+
+#: app/ui/sources.slint:101
+msgid "IMAGE {}"
+msgstr ""
+
+#: app/ui/sources.slint:104
+msgid "Pas d'image"
+msgstr ""
+
+#: app/ui/sources.slint:116
+msgid "ENTRÉES"
+msgstr ""
+
+#: app/ui/sources.slint:116
+msgid "ENTRÉES DE LA ZONE {}"
+msgstr ""
+
+#: app/ui/sources.slint:121
+msgid "L'ampli est en veille"
+msgstr ""
+
+#: app/ui/sources.slint:121
+msgid "La zone {} est en veille"
+msgstr ""
+
+#: app/ui/sources.slint:121
+msgid "{n} entrée"
+msgid_plural "{n} entrées"
+msgstr[0] ""
+msgstr[1] ""
+
+#: app/ui/tuner.slint:25
+msgid "Présélection {}, {}"
+msgstr ""
+
+#: app/ui/tuner.slint:25
+msgid "Présélection {}, libre"
+msgstr ""
+
+#: app/ui/tuner.slint:54
+msgid "Mémorisation…"
+msgstr ""
+
+#: app/ui/tuner.slint:54
+msgid "Remplacer"
+msgstr ""
+
+#: app/ui/tuner.slint:54
+msgid "Mémoriser ici"
+msgstr ""
+
+#: app/ui/tuner.slint:54
+msgid "Libre"
+msgstr ""
+
+#: app/ui/tuner.slint:119
+msgid "SOURCE {}"
+msgstr ""
+
+#: app/ui/tuner.slint:126
+msgid "RECHERCHE"
+msgstr ""
+
+#: app/ui/tuner.slint:242
+msgid "Bande {}"
+msgstr ""
+
+#: app/ui/tuner.slint:250
+msgid "Reculer de 0,5 MHz"
+msgstr ""
+
+#: app/ui/tuner.slint:258
+msgid "Pas vers le bas"
+msgstr ""
+
+#: app/ui/tuner.slint:258
+msgid "Station DAB précédente"
+msgstr ""
+
+#: app/ui/tuner.slint:266
+msgid "Pas vers le haut"
+msgstr ""
+
+#: app/ui/tuner.slint:266
+msgid "Station DAB suivante"
+msgstr ""
+
+#: app/ui/tuner.slint:274
+msgid "Avancer de 0,5 MHz"
+msgstr ""
+
+#: app/ui/tuner.slint:284
+msgid "PRÉSÉLECTIONS"
+msgstr ""
+
+#: app/ui/tuner.slint:287
+msgid "Remplacer la présélection {} ({}) par la station actuelle ?"
+msgstr ""
+
+#: app/ui/tuner.slint:288
+msgid "Choisissez l'emplacement où mémoriser la station actuelle"
+msgstr ""
+
+#: app/ui/tuner.slint:289
+msgid "{} sur {} utilisées"
+msgstr ""
+
+#: app/ui/tuner.slint:297
+msgid "REMPLACER"
+msgstr ""
+
+#: app/ui/tuner.slint:309
+msgid "MÉMORISER…"
+msgstr ""
+
+#: app/ui/tuner.slint:310
+msgid "Mémoriser la station actuelle dans une présélection"
+msgstr ""

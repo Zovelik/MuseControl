@@ -1,5 +1,6 @@
 //! What the window shows, computed from the receiver's state. Free of Slint so it can be tested.
 
+use crate::i18n::{fill, tr};
 use std::collections::HashSet;
 
 use amp::{AmpState, AudioSignal, BandKind, Capabilities, InputKind, Link, ModeFamily, Zone};
@@ -127,8 +128,9 @@ pub fn audio_line(a: &AudioSignal) -> String {
         .map(|s| s.as_str())
         .filter(|s| !s.is_empty())
         .collect();
+    let decoded = crate::i18n::tr("son décodé par la source");
     if parts.len() == 1 && a.format.is_empty() {
-        parts.push("son décodé par la source");
+        parts.push(decoded.as_str());
     }
     let mut line = parts.join(" · ");
     if !a.output_channels.is_empty() {
@@ -187,11 +189,11 @@ const FAMILIES: [(&[ModeFamily], &str, usize); 6] = [
     (&[ModeFamily::Other], "Automatique et autres", 0),
 ];
 
-fn family_name(family: ModeFamily) -> &'static str {
+fn family_name(family: ModeFamily) -> String {
     FAMILIES
         .iter()
         .find(|(fs, _, _)| fs.contains(&family))
-        .map_or("", |(_, name, _)| name)
+        .map_or(String::new(), |(_, name, _)| crate::i18n::tr(name))
 }
 
 fn mhz(khz: u32) -> String {
@@ -204,9 +206,9 @@ pub fn lists(caps: &Capabilities, filter: &ModeFilter) -> Lists {
         .iter()
         .map(|z| {
             let name = if z.zone == Zone::MAIN {
-                "Principale".to_owned()
+                crate::i18n::tr("Principale")
             } else {
-                format!("Zone {}", z.zone.0)
+                crate::i18n::fill("Zone {}", &[&z.zone.0])
             };
             (z.zone.0 as i32, name)
         })
@@ -247,7 +249,7 @@ pub fn lists(caps: &Capabilities, filter: &ModeFilter) -> Lists {
             .map(|m| (m.id.clone(), m.name.clone()))
             .collect();
         if !modes.is_empty() {
-            mode_groups[column].push((title.to_string(), modes));
+            mode_groups[column].push((tr(title), modes));
         }
     }
 
@@ -288,11 +290,11 @@ pub fn volume_text(volume: i32, scale: u16) -> String {
 pub fn view(st: &AmpState, zone: Zone, host: &str) -> View {
     let caps = &st.caps;
     let (link, link_text) = match &st.link {
-        Link::Connecting => (0, format!("Connexion à {host}…")),
-        Link::Connected => (1, format!("Connecté · {host}")),
-        Link::Lost(why) => (2, format!("Connexion perdue ({why})")),
-        Link::Evicted => (3, "Une autre application a la main".to_owned()),
-        Link::NoAnswer => (5, format!("{host} ne répond pas")),
+        Link::Connecting => (0, fill("Connexion à {}…", &[&host])),
+        Link::Connected => (1, fill("Connecté · {}", &[&host])),
+        Link::Lost(why) => (2, fill("Connexion perdue ({})", &[why])),
+        Link::Evicted => (3, tr("Une autre application a la main")),
+        Link::NoAnswer => (5, fill("{} ne répond pas", &[&host])),
     };
     let z = st.zone(zone).cloned().unwrap_or_default();
     let input_id = z.input_id.clone().unwrap_or_default();
@@ -358,7 +360,7 @@ pub fn view(st: &AmpState, zone: Zone, host: &str) -> View {
             .as_ref()
             .map(|v| {
                 if v.port.eq_ignore_ascii_case("No Video") || v.resolution.is_empty() {
-                    "Pas d'image".to_owned()
+                    tr("Pas d'image")
                 } else {
                     [&v.port, &v.resolution, &v.color, &v.depth]
                         .into_iter()
@@ -380,6 +382,13 @@ pub fn view(st: &AmpState, zone: Zone, host: &str) -> View {
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    #[test]
+    fn the_family_names_are_translated() {
+        for (_, name, _) in FAMILIES {
+            assert!(crate::i18n::has_english(name), "{name}");
+        }
+    }
     use amp::{TunerState, ZoneState};
 
     fn caps() -> Capabilities {
