@@ -96,6 +96,13 @@ cargo run --release -p tx-rz50 -- --host 192.168.1.20
 - Music of the PC: albums of the chosen folders played on the receiver (DLNA),
   play or add from an album's cover, drag albums and tracks into the queue,
   reorder the queue by dragging (or with its ↑ ↓ buttons).
+  Under "Musique du PC" in the side menu: Albums, Artistes (compilations under
+  "Artistes divers", an album of several artists under each), Genres (genres from
+  the tags, `Rock; Pop` in both; Genre | Artiste | Albums when the window is wide)
+  and Titres (every track, sorted by any column; Ctrl/Shift+click to select several,
+  double-click plays from there, + or drag to the queue). The search filters the
+  view shown; letters typed in a list jump to the first matching name ("The" left
+  out); the mouse's back and forward buttons (Alt+← →) go through the places seen.
 - Son du PC: everything the PC plays (Qobuz, a browser…) sent live to the
   receiver, about 2 s late, switching it to NET; from the music page's transport bar or the
   notification icon's menu. The receiver's volume sets the level. The chevron
@@ -135,11 +142,6 @@ settings (`TX-RZ50-test`).
 Every change to the window follows [docs/UI-GUIDELINES.md](docs/UI-GUIDELINES.md):
 immediate feedback, one alignment axis per row, the window size is the user's,
 screenshots checked at three sizes.
-
-## Roadmap
-
-- Music: browse by genre and artist with column filters (genre → artist → album),
-  next to the album grid.
 
 ## Command line
 

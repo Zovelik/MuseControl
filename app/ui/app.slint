@@ -3,7 +3,7 @@
 import { AboutSlint } from "std-widgets.slint";
 import { Theme } from "theme.slint";
 import { Amp } from "bridge.slint";
-import { HiFiButton, Led, Knob, NavItem, Icons } from "widgets.slint";
+import { HiFiButton, Led, Knob, NavItem, SubNavItem, Icons } from "widgets.slint";
 import { TunerPage } from "tuner.slint";
 import { ModesPage } from "modes.slint";
 import { MusicPage } from "music.slint";
@@ -278,11 +278,28 @@ export component AppWindow inherits Window {
                             current: root.page == 0;
                             clicked => { root.page = 0; }
                         }
-                        NavItem {
-                            text: "MUSIQUE DU PC";
-                            icon: Icons.music;
-                            current: root.page == 2;
-                            clicked => { root.page = 2; }
+                        // The library's ways in unfold under it while it is shown.
+                        VerticalLayout {
+                            NavItem {
+                                text: "MUSIQUE DU PC";
+                                icon: Icons.music;
+                                current: root.page == 2;
+                                clicked => { root.page = 2; }
+                            }
+                            Rectangle {
+                                height: root.page == 2 && !Music.no-folder ? 4 * 32px + 4px : 0px;
+                                animate height { duration: 160ms; easing: ease-out; }
+                                clip: true;
+                                VerticalLayout {
+                                    y: 0px;
+                                    height: 4 * 32px + 4px;
+                                    padding-top: 4px;
+                                    SubNavItem { text: "ALBUMS"; current: Music.view == 0; clicked => { Music.show-view(0); } }
+                                    SubNavItem { text: "ARTISTES"; current: Music.view == 1; clicked => { Music.show-view(1); } }
+                                    SubNavItem { text: "GENRES"; current: Music.view == 2; clicked => { Music.show-view(2); } }
+                                    SubNavItem { text: "TITRES"; current: Music.view == 3; clicked => { Music.show-view(3); } }
+                                }
+                            }
                         }
                         NavItem {
                             text: "SOURCES";
@@ -351,7 +368,8 @@ export component AppWindow inherits Window {
                             max-width: 100000px;
                             max-height: 100000px;
                         }
-                        if root.page == 2: MusicPage { vertical-stretch: 1; }
+                        // Sidebar 220, queue 300, page padding 44.
+                        if root.page == 2: MusicPage { vertical-stretch: 1; room: root.width - 564px; }
                     }
                 }
             }

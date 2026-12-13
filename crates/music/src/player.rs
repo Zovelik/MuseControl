@@ -660,6 +660,7 @@ mod tests {
             number: None,
             disc: None,
             year: None,
+            genre: None,
             duration_s: 1.0,
             size: 1,
             modified: 0,

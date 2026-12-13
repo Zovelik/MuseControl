@@ -24,6 +24,8 @@ pub struct Config {
     /// The output whose sound "Son du PC" sends (Windows' id); none: Windows' default
     /// output, whichever it is.
     pub pc_sound_output: Option<String>,
+    /// The way through the music last used: `albums`, `artists`, `genres` or `titles`.
+    pub music_view: String,
 }
 
 /// Keyboard shortcuts that work in every application, written like
@@ -48,6 +50,7 @@ impl Default for Config {
             music_folders: Vec::new(),
             renderer: None,
             pc_sound_output: None,
+            music_view: "albums".into(),
         }
     }
 }

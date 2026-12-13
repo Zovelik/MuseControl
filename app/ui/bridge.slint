@@ -213,6 +213,27 @@ export struct TrackItem {
     duration: string,
 }
 
+// An artist or a genre in the list beside the albums.
+export struct GroupItem {
+    name: string,
+    // "3 albums · 41 titres"
+    count: string,
+}
+
+// A line of the track list: `row` is its place in the whole list, `track` the track.
+export struct TitleRow {
+    row: int,
+    track: int,
+    title: string,
+    artist: string,
+    album: string,
+    genre: string,
+    year: string,
+    duration: string,
+    selected: bool,
+    playing: bool,
+}
+
 export struct QueueItem {
     title: string,
     artist: string,
@@ -236,6 +257,29 @@ export global Music {
     in property <AlbumItem> album;
     in property <[TrackItem]> album-tracks;
     in property <string> album-info;
+
+    // Way through the library: 0 albums, 1 artists, 2 genres, 3 every track
+    in property <int> view;
+    // Artists or genres (the list left of the albums), and the chosen one
+    in property <[GroupItem]> groups;
+    in property <int> group-index: -1;
+    // The artists of the chosen genre ("Tous les artistes" first), and the chosen one
+    in property <[GroupItem]> sub-groups;
+    in property <int> sub-index;
+    // Why a list is empty, or a note above it ("" for none)
+    in property <string> empty-text;
+    in property <string> note;
+    // The track list: its length, the rows near the visible part, the sort
+    in property <int> title-count;
+    in property <[TitleRow]> title-rows;
+    in property <int> sort-column;
+    in property <bool> sort-descending;
+    in property <string> selection-text;
+    // A row to bring into view in a list (0 artists or genres, 1 a genre's artists,
+    // 2 tracks): changes of scroll-serial ask for it
+    in property <int> scroll-list;
+    in property <int> scroll-row;
+    in property <int> scroll-serial;
 
     in property <[QueueItem]> queue;
     // 0 idle, 1 loading, 2 playing, 3 paused, 4 stopped
@@ -283,7 +327,8 @@ export global Music {
     callback seek(float);
     callback jump(int);
     callback remove(int);
-    // What is being dragged ("album:3", "track:3:5", "queue:2"), "" when nothing
+    // What is being dragged ("album:3", "track:3:5", "queue:2", "title:12" or
+    // "selection" from the track list), "" when nothing
     in-out property <string> drag;
     // The dragged item dropped on the queue, before position int
     callback drop(string, int);
@@ -293,5 +338,19 @@ export global Music {
     pure callback drag-thumb(int) -> image;
     // Moves a queued track before position to (keyboard alternative to dragging)
     callback move-item(int, int);
+    // Shows a way through the library (see view)
+    callback show-view(int);
+    callback choose-group(int);
+    callback choose-sub(int);
+    // Keys in the artist, genre (list 0, 1) or track list (2): text typed, or a
+    // named key ("up", "down", "home", "end", "enter", "all")
+    callback list-key(int, string);
+    // The track list scrolled: first row shown and how many fit
+    callback titles-scrolled(int, int);
+    callback sort-titles(int);
+    // A track row clicked (row, ctrl held, shift held), double-clicked, its + pressed
+    callback title-click(int, bool, bool);
+    callback title-play(int);
+    callback title-add(int);
     callback clear-queue();
 }

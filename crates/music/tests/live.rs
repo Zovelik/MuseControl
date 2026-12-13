@@ -156,6 +156,7 @@ async fn plays_the_computer_sound_then_stops_it() {
         number: None,
         disc: None,
         year: None,
+        genre: None,
         duration_s: 100.0,
         size: 1,
         modified: 0,

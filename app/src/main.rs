@@ -6,6 +6,7 @@
 
 #![cfg_attr(not(debug_assertions), windows_subsystem = "windows")]
 
+mod browse_nav;
 mod config;
 mod desktop;
 mod intent;

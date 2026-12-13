@@ -2,6 +2,7 @@
 //! MP3, FLAC and WAV files, with tags and covers) and the player (a queue sent to the
 //! receiver's DLNA renderer).
 
+pub mod browse;
 pub mod library;
 pub mod player;
 

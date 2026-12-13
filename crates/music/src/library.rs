@@ -14,7 +14,8 @@ use lofty::prelude::*;
 use serde::{Deserialize, Serialize};
 
 pub const EXTENSIONS: [&str; 3] = ["mp3", "flac", "wav"];
-const INDEX_VERSION: u32 = 2;
+// 3: genres.
+const INDEX_VERSION: u32 = 3;
 
 #[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
 pub struct Track {
@@ -26,6 +27,9 @@ pub struct Track {
     pub number: Option<u32>,
     pub disc: Option<u32>,
     pub year: Option<u16>,
+    /// As tagged: may hold several genres (`Rock; Pop`), see [`crate::browse`].
+    #[serde(default)]
+    pub genre: Option<String>,
     pub duration_s: f64,
     pub size: u64,
     pub modified: u64,
@@ -150,6 +154,7 @@ fn read_track(path: &Path, size: u64, modified: u64, covers: &Path) -> Track {
         number: None,
         disc: None,
         year: None,
+        genre: None,
         duration_s: 0.0,
         size,
         modified,
@@ -176,6 +181,7 @@ fn read_track(path: &Path, size: u64, modified: u64, covers: &Path) -> Track {
         t.number = tag.track();
         t.disc = tag.disk();
         t.year = tag.date().map(|d| d.year);
+        t.genre = clean(tag.genre());
         let pic = tag
             .pictures()
             .iter()
@@ -430,6 +436,7 @@ mod tests {
             number: Some(n),
             disc: None,
             year: Some(2001),
+            genre: None,
             duration_s: 200.0,
             size: 1,
             modified: 1,

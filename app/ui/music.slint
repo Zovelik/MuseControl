@@ -1,7 +1,8 @@
-// "Musique du PC": the library (albums, tracks, search), the queue and the transport bar.
+// "Musique du PC": the library (by album, artist, genre, or every track; search), the
+// queue and the transport bar.
 
 import { Theme } from "theme.slint";
-import { Music, AlbumItem, TrackItem, QueueItem } from "bridge.slint";
+import { Music, AlbumItem, TrackItem, QueueItem, GroupItem, TitleRow } from "bridge.slint";
 import { HiFiButton, SectionTitle, Icons } from "widgets.slint";
 
 component Cover inherits Rectangle {
@@ -360,6 +361,405 @@ component AlbumDetail inherits VerticalLayout {
                 add => { Music.add-track(Music.open-album, i); }
             }
         }
+    }
+}
+
+// The keys every list of the library takes (docs/UI-GUIDELINES.md): arrows, Home, End,
+// Enter, Ctrl+A, and letters to jump to a name. `list` says which list, for Music.list-key.
+component ListKeys inherits FocusScope {
+    in property <int> list;
+    key-pressed(e) => {
+        if e.modifiers.alt { return reject; }
+        if e.text == Key.UpArrow { Music.list-key(root.list, "up"); return accept; }
+        if e.text == Key.DownArrow { Music.list-key(root.list, "down"); return accept; }
+        if e.text == Key.Home { Music.list-key(root.list, "home"); return accept; }
+        if e.text == Key.End { Music.list-key(root.list, "end"); return accept; }
+        if e.text == Key.Return { Music.list-key(root.list, "enter"); return accept; }
+        if e.modifiers.control {
+            if e.text == "a" || e.text == "A" { Music.list-key(root.list, "all"); return accept; }
+            return reject;
+        }
+        if e.text == "" || e.text == Key.Escape || e.text == Key.Tab { return reject; }
+        Music.list-key(root.list, e.text);
+        accept
+    }
+}
+
+component GroupRow inherits Rectangle {
+    in property <GroupItem> item;
+    in property <bool> current;
+    callback clicked();
+    border-radius: 4px;
+    background: root.current ? #2a2d32 : ta.has-hover ? #222528 : transparent;
+    accessible-role: list-item;
+    accessible-label: root.item.name + ", " + root.item.count + " albums";
+    accessible-item-selected: root.current;
+    accessible-action-default => { root.clicked(); }
+    if root.current: Rectangle {
+        x: 0px;
+        y: 8px;
+        width: 2px;
+        height: parent.height - 16px;
+        background: Theme.amber;
+    }
+    HorizontalLayout {
+        padding-left: 12px;
+        padding-right: 10px;
+        spacing: 8px;
+        Text {
+            text: root.item.name;
+            font-size: 13px;
+            font-weight: root.current ? 600 : 400;
+            color: root.current ? Theme.amber-text : Theme.text-strong;
+            vertical-alignment: center;
+            overflow: elide;
+            horizontal-stretch: 1;
+        }
+        Text {
+            text: root.item.count;
+            font-size: 12px;
+            color: Theme.text-dim;
+            vertical-alignment: center;
+        }
+    }
+    ta := TouchArea {
+        mouse-cursor: pointer;
+        clicked => { root.clicked(); }
+    }
+}
+
+// Artists or genres: one is chosen, the albums beside it are its own.
+component GroupList inherits VerticalLayout {
+    in property <int> list;
+    in property <string> heading;
+    in property <[GroupItem]> items;
+    in property <int> index;
+    callback choose(int);
+    property <length> row-h: 34px;
+    spacing: 8px;
+    // As tall as the name over the albums beside it, so both start on one line.
+    SectionTitle { text: root.heading; height: 28px; font-size: 13px; color: Theme.text-dim; vertical-alignment: center; }
+    keys := ListKeys {
+        list: root.list;
+        vertical-stretch: 1;
+        // The list asked to show a row (typed letters, arrows): it scrolls to it.
+        property <int> serial: Music.scroll-serial;
+        changed serial => {
+            if Music.scroll-list == root.list {
+                if Music.scroll-row * root.row-h + flick.content-y < 0 {
+                    flick.content-y = -Music.scroll-row * root.row-h;
+                } else if (Music.scroll-row + 1) * root.row-h + flick.content-y > flick.height {
+                    flick.content-y = flick.height - (Music.scroll-row + 1) * root.row-h;
+                }
+            }
+        }
+        Rectangle {
+            border-radius: 6px;
+            background: #131517;
+            border-width: 1px;
+            border-color: keys.has-focus ? Theme.amber-edge : Theme.groove;
+        }
+        flick := Flickable {
+            x: 4px;
+            y: 4px;
+            width: parent.width - 8px;
+            height: parent.height - 8px;
+            mouse-drag-pan-enabled: false;
+            content-height: root.items.length * root.row-h;
+            for g[i] in root.items: GroupRow {
+                y: i * root.row-h;
+                width: flick.width;
+                height: root.row-h - 2px;
+                item: g;
+                current: i == root.index;
+                clicked => {
+                    keys.focus();
+                    root.choose(i);
+                }
+            }
+        }
+    }
+}
+
+// The albums of the chosen artist or genre, with its name over them.
+component GroupAlbums inherits VerticalLayout {
+    in property <bool> narrow-genre;
+    spacing: 10px;
+    HorizontalLayout {
+        spacing: 8px;
+        height: 28px;
+        Text {
+            text: Music.group-index >= 0 ? Music.groups[Music.group-index].name : "";
+            font-family: Theme.label-font;
+            font-size: 20px;
+            font-weight: 600;
+            color: Theme.text-strong;
+            vertical-alignment: center;
+            overflow: elide;
+        }
+        // A genre's artist chosen while the window was wide: named, and removable.
+        if root.narrow-genre && Music.sub-index > 0: HorizontalLayout {
+            spacing: 4px;
+            Text {
+                text: "· " + Music.sub-groups[Music.sub-index].name;
+                font-size: 15px;
+                color: Theme.text;
+                vertical-alignment: center;
+                overflow: elide;
+            }
+            RowIcon {
+                y: 2px;
+                icon: Icons.close;
+                shown: true;
+                accessible-name: "Tous les artistes du genre";
+                clicked => { Music.choose-sub(0); }
+            }
+        }
+        Rectangle { horizontal-stretch: 1; }
+    }
+    AlbumGrid { vertical-stretch: 1; }
+}
+
+component GroupBrowser inherits VerticalLayout {
+    // The width the page gives the library (from the window's, not this layout's own,
+    // which would make a loop).
+    in property <length> room;
+    spacing: 10px;
+    if Music.note != "": Text {
+        text: Music.note;
+        font-size: 12px;
+        color: Theme.text-dim;
+        wrap: word-wrap;
+    }
+    if Music.empty-text != "": Text {
+        text: Music.empty-text;
+        font-size: 14px;
+        color: Theme.text-dim;
+    }
+    if Music.empty-text == "": panes := HorizontalLayout {
+        vertical-stretch: 1;
+        spacing: 16px;
+        // Genre | Artist | Albums when there is room, Genre | Albums when not.
+        property <bool> wide: root.room >= 980px;
+        GroupList {
+            width: 210px;
+            list: 0;
+            heading: Music.view == 1 ? "ARTISTES" : "GENRES";
+            items: Music.groups;
+            index: Music.group-index;
+            choose(i) => { Music.choose-group(i); }
+        }
+        if Music.view == 2 && panes.wide: GroupList {
+            width: 210px;
+            list: 1;
+            heading: "ARTISTES";
+            items: Music.sub-groups;
+            index: Music.sub-index;
+            choose(i) => { Music.choose-sub(i); }
+        }
+        GroupAlbums {
+            horizontal-stretch: 1;
+            narrow-genre: Music.view == 2 && !panes.wide;
+        }
+    }
+}
+
+// A column heading of the track list: a click sorts by it, again turns the order round.
+component HeaderCell inherits Rectangle {
+    in property <string> text;
+    in property <int> column;
+    in property <bool> right;
+    property <bool> sorted: Music.sort-column == root.column;
+    height: 30px;
+    accessible-role: button;
+    accessible-label: "Trier par " + root.text;
+    accessible-action-default => { Music.sort-titles(root.column); }
+    HorizontalLayout {
+        spacing: 4px;
+        alignment: root.right ? end : start;
+        Text {
+            text: root.text;
+            font-family: Theme.label-font;
+            font-size: 12px;
+            font-weight: 600;
+            letter-spacing: 1px;
+            color: root.sorted ? Theme.amber-text : hta.has-hover ? Theme.text : Theme.text-dim;
+            vertical-alignment: center;
+            overflow: elide;
+        }
+        if root.sorted: Path {
+            y: (parent.height - self.height) / 2;
+            width: 12px;
+            height: 12px;
+            viewbox-width: 24;
+            viewbox-height: 24;
+            commands: Music.sort-descending ? Icons.down : Icons.up;
+            stroke: Theme.amber-text;
+            stroke-width: 2.5px;
+            fill: transparent;
+        }
+    }
+    hta := TouchArea {
+        mouse-cursor: pointer;
+        clicked => { Music.sort-titles(root.column); }
+    }
+}
+
+// The column widths of the track list; columns that do not fit are left out.
+struct TitleColumns {
+    artist: length,
+    album: length,
+    genre: length,
+    year: length,
+}
+
+component TitleLine inherits Rectangle {
+    in property <TitleRow> item;
+    in property <TitleColumns> cols;
+    callback pressed();
+    property <bool> hover: ta.has-hover || add-icon.hovered;
+    property <bool> ctrl;
+    property <bool> shift;
+    border-radius: 4px;
+    background: root.item.selected ? (root.hover ? #3a3324 : #312b1f) : root.hover ? #24272b : Math.mod(root.item.row, 2) == 1 ? #ffffff05 : transparent;
+    accessible-role: list-item;
+    accessible-label: root.item.title + ", " + root.item.artist;
+    accessible-item-selected: root.item.selected;
+    accessible-action-default => { Music.title-play(root.item.row); }
+    DragArea {
+        allow-copy: true;
+        // A selected row carries the whole selection; any other row, itself.
+        data: Music.payload(root.item.selected ? "selection" : "title:" + root.item.track);
+        changed dragging => { Music.drag = self.dragging ? (root.item.selected ? "selection" : "title:" + root.item.track) : ""; }
+        drag-finished(a) => { Music.drag = ""; }
+        ta := TouchArea {
+            mouse-cursor: pointer;
+            // Pressing selects at once, except a row already selected: that one waits
+            // for the release, so the selection can be dragged as a whole.
+            pointer-event(e) => {
+                if e.kind == PointerEventKind.down && e.button == PointerEventButton.left {
+                    root.pressed();
+                    root.ctrl = e.modifiers.control;
+                    root.shift = e.modifiers.shift;
+                    if !root.item.selected || root.ctrl || root.shift {
+                        Music.title-click(root.item.row, root.ctrl, root.shift);
+                    }
+                }
+            }
+            clicked => {
+                if root.item.selected && !root.ctrl && !root.shift {
+                    Music.title-click(root.item.row, false, false);
+                }
+            }
+            double-clicked => { Music.title-play(root.item.row); }
+            HorizontalLayout {
+                padding-left: 10px;
+                padding-right: 6px;
+                spacing: 12px;
+                // The track playing: a small play mark, in amber.
+                Rectangle {
+                    width: 12px;
+                    if root.item.playing: Path {
+                        y: (parent.height - self.height) / 2;
+                        width: 12px;
+                        height: 12px;
+                        viewbox-width: 24;
+                        viewbox-height: 24;
+                        commands: Icons.play;
+                        fill: Theme.amber;
+                    }
+                }
+                Text { text: root.item.title; font-size: 14px; color: root.item.playing ? Theme.amber-text : Theme.text-strong; vertical-alignment: center; overflow: elide; horizontal-stretch: 1; }
+                Text { text: root.item.artist; width: root.cols.artist; font-size: 13px; color: Theme.text; vertical-alignment: center; overflow: elide; }
+                if root.cols.album > 0: Text { text: root.item.album; width: root.cols.album; font-size: 13px; color: Theme.text-dim; vertical-alignment: center; overflow: elide; }
+                if root.cols.genre > 0: Text { text: root.item.genre; width: root.cols.genre; font-size: 13px; color: Theme.text-dim; vertical-alignment: center; overflow: elide; }
+                if root.cols.year > 0: Text { text: root.item.year; width: root.cols.year; font-size: 13px; color: Theme.text-dim; vertical-alignment: center; horizontal-alignment: right; }
+                Text { text: root.item.duration; width: 48px; font-size: 13px; color: Theme.text-dim; vertical-alignment: center; horizontal-alignment: right; }
+                add-icon := RowIcon {
+                    y: (parent.height - self.height) / 2;
+                    icon: Icons.plus;
+                    shown: true;
+                    accessible-name: "Ajouter " + root.item.title + " à la file";
+                    clicked => { Music.title-add(root.item.row); }
+                }
+            }
+        }
+    }
+}
+
+// Every track, sortable by column. Only the rows near the visible part exist: the list
+// tells Music.titles-scrolled what it shows and gets those rows.
+component TitleTable inherits VerticalLayout {
+    in property <length> room;
+    property <length> row-h: 36px;
+    property <TitleColumns> cols: {
+        artist: root.room >= 1000px ? 180px : 150px,
+        album: root.room >= 820px ? 200px : 0px,
+        genre: root.room >= 1000px ? 130px : 0px,
+        year: root.room >= 600px ? 44px : 0px,
+    };
+    spacing: 4px;
+    // Same columns as the rows: the same padding, spacing and widths.
+    HorizontalLayout {
+        padding-left: 10px;
+        padding-right: 6px;
+        spacing: 12px;
+        Rectangle { width: 12px; }
+        HeaderCell { text: "TITRE"; column: 0; horizontal-stretch: 1; }
+        HeaderCell { text: "ARTISTE"; column: 1; width: root.cols.artist; }
+        if root.cols.album > 0: HeaderCell { text: "ALBUM"; column: 2; width: root.cols.album; }
+        if root.cols.genre > 0: HeaderCell { text: "GENRE"; column: 3; width: root.cols.genre; }
+        if root.cols.year > 0: HeaderCell { text: "ANNÉE"; column: 4; width: root.cols.year; right: true; }
+        HeaderCell { text: "DURÉE"; column: 5; width: 48px; right: true; }
+        Rectangle { width: 24px; }
+    }
+    Rectangle { height: 1px; background: Theme.groove; }
+    keys := ListKeys {
+        list: 2;
+        vertical-stretch: 1;
+        property <int> serial: Music.scroll-serial;
+        changed serial => {
+            if Music.scroll-list == 2 {
+                if Music.scroll-row * root.row-h + flick.content-y < 0 {
+                    flick.content-y = -Music.scroll-row * root.row-h;
+                } else if (Music.scroll-row + 1) * root.row-h + flick.content-y > flick.height {
+                    flick.content-y = flick.height - (Music.scroll-row + 1) * root.row-h;
+                }
+            }
+        }
+        if Music.empty-text != "": Text {
+            x: 10px;
+            y: 12px;
+            text: Music.empty-text;
+            font-size: 14px;
+            color: Theme.text-dim;
+        }
+        flick := Flickable {
+            min-height: 0px;
+            min-width: 0px;
+            preferred-width: 0px;
+            preferred-height: 0px;
+            max-width: 100000px;
+            max-height: 100000px;
+            mouse-drag-pan-enabled: false;
+            content-height: Music.title-count * root.row-h;
+            changed content-y => { Music.titles-scrolled(Math.floor(-self.content-y / root.row-h), Math.ceil(self.height / root.row-h)); }
+            changed height => { Music.titles-scrolled(Math.floor(-self.content-y / root.row-h), Math.ceil(self.height / root.row-h)); }
+            for r in Music.title-rows: TitleLine {
+                y: r.row * root.row-h;
+                width: flick.width;
+                height: root.row-h - 2px;
+                item: r;
+                cols: root.cols;
+                pressed => { keys.focus(); }
+            }
+        }
+    }
+    Text {
+        text: Music.selection-text + "  ·  double-clic : lire d'ici · Maj/Ctrl+clic : choisir plusieurs titres, puis + ou glisser vers la file";
+        font-size: 12px;
+        color: Theme.text-dim;
+        overflow: elide;
     }
 }
 
@@ -804,6 +1204,8 @@ component FirstRun inherits VerticalLayout {
 }
 
 export component MusicPage inherits VerticalLayout {
+    // The window's width left to the library: see GroupBrowser.
+    in property <length> room;
     if Music.no-folder: FirstRun { vertical-stretch: 1; padding: 24px; }
     if !Music.no-folder: HorizontalLayout {
         vertical-stretch: 1;
@@ -829,8 +1231,8 @@ export component MusicPage inherits VerticalLayout {
                             width: 124px;
                             icon: Icons.back;
                             icon-size: 17px;
-                            text: "ALBUMS";
-                            accessible-name: "Retour aux albums";
+                            text: Music.view == 1 ? "ARTISTES" : Music.view == 2 ? "GENRES" : "ALBUMS";
+                            accessible-name: "Retour à la liste";
                             enabled: Music.open-album >= 0;
                             clicked => { Music.close-album(); }
                         }
@@ -865,8 +1267,20 @@ export component MusicPage inherits VerticalLayout {
                     clicked => { Music.rescan(); }
                 }
             }
-            if Music.open-album < 0: AlbumGrid { vertical-stretch: 1; }
             if Music.open-album >= 0: AlbumDetail { vertical-stretch: 1; }
+            if Music.open-album < 0 && Music.view == 0: Rectangle {
+                vertical-stretch: 1;
+                AlbumGrid { width: parent.width; height: parent.height; }
+                if Music.empty-text != "": Text {
+                    x: 0px;
+                    y: 8px;
+                    text: Music.empty-text;
+                    font-size: 14px;
+                    color: Theme.text-dim;
+                }
+            }
+            if Music.open-album < 0 && (Music.view == 1 || Music.view == 2): GroupBrowser { vertical-stretch: 1; room: root.room; }
+            if Music.open-album < 0 && Music.view == 3: TitleTable { vertical-stretch: 1; room: root.room; }
             if Music.error != "": Text {
                 text: Music.error;
                 font-size: 13px;

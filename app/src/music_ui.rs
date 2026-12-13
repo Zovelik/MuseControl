@@ -9,13 +9,15 @@ use std::net::IpAddr;
 use std::path::{Path, PathBuf};
 use std::time::{Duration, Instant};
 
+use music::browse::{self, Column, Group};
 use music::{
     Library, PlayerCommand, PlayerConfig, PlayerHandle, PlayerState, Queue, Status, Track,
 };
 use slint::{ComponentHandle, Model, ModelRc, SharedString, VecModel};
 
+use crate::browse_nav::{History, Place, Selection, TypeAhead, View};
 use crate::config::Config;
-use crate::{AlbumItem, AppWindow, Music, QueueItem, TrackItem};
+use crate::{AlbumItem, AppWindow, GroupItem, Music, QueueItem, TitleRow, TrackItem};
 
 /// How long the seek bar shows the asked position while the receiver catches up.
 const SEEK_HOLD: Duration = Duration::from_secs(2);
@@ -151,15 +153,22 @@ pub fn predict_live(
     }
 }
 
-/// What is being dragged, as the screen names it: "album:3", "track:3:5", "queue:2".
+/// What is being dragged, as the screen names it: "album:3", "track:3:5", "queue:2",
+/// "title:12" (a track of the list, by its index in the library) or "selection" (the
+/// tracks selected in the list).
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 pub enum Drag {
     Album(i32),
     Track(i32, usize),
     Queued(usize),
+    Title(usize),
+    Selection,
 }
 
 pub fn parse_drag(s: &str) -> Option<Drag> {
+    if s == "selection" {
+        return Some(Drag::Selection);
+    }
     let mut p = s.split(':');
     let kind = p.next()?;
     let a: i64 = p.next()?.parse().ok()?;
@@ -171,6 +180,7 @@ pub fn parse_drag(s: &str) -> Option<Drag> {
             usize::try_from(n).ok()?,
         )),
         ("queue", None) => Some(Drag::Queued(usize::try_from(a).ok()?)),
+        ("title", None) => Some(Drag::Title(usize::try_from(a).ok()?)),
         _ => None,
     }
 }
@@ -205,8 +215,25 @@ struct Ctx {
     covers: HashMap<PathBuf, slint::Image>,
     /// Small covers for dragging, made on first use.
     thumbs: HashMap<PathBuf, slint::Image>,
-    /// The album closed last, for the mouse's forward button.
-    closed: Option<usize>,
+    /// The way through the library, and the artist or genre chosen in it (by name).
+    view: View,
+    groups: Vec<Group>,
+    group: Option<String>,
+    /// The artists of the chosen genre, and the one chosen (none: all of them).
+    subs: Vec<Group>,
+    sub: Option<String>,
+    /// The track list (indexes in `lib.tracks`) as sorted, its selection, and the rows
+    /// the window shows (first, how many).
+    titles: Vec<usize>,
+    sort: Column,
+    descending: bool,
+    selection: Selection,
+    window: (usize, usize),
+    /// The track playing when the rows were last made (to mark it).
+    playing: Option<PathBuf>,
+    history: History,
+    typed: TypeAhead,
+    scroll_serial: i32,
     /// The capture of the computer's sound, while it plays on the receiver.
     capture: Option<pcsound::Capture>,
     /// The computer's outputs, as last listed, and when.
@@ -368,28 +395,392 @@ fn drag_thumb(pos: i32) -> slint::Image {
     })
 }
 
-/// The mouse's back button or Alt+Left: from an album back to the albums.
+/// The mouse's back button or Alt+Left: the place in the library seen before.
 pub fn go_back(ui: &AppWindow) {
-    let music = ui.global::<Music>();
-    let open = music.get_open_album();
-    if ui.get_page() == 2 && open >= 0 {
-        music.invoke_close_album();
+    if ui.get_page() != 2 {
+        return;
+    }
+    if let Some(p) = with(|ctx| ctx.history.back()) {
+        go_to(ui, p);
     }
 }
 
-/// The mouse's forward button or Alt+Right: the album just closed, again.
+/// The mouse's forward button or Alt+Right: the place left by going back.
 pub fn go_forward(ui: &AppWindow) {
-    let music = ui.global::<Music>();
-    if ui.get_page() != 2 || music.get_open_album() >= 0 {
+    if ui.get_page() != 2 {
         return;
     }
-    let pos = with(|ctx| {
-        let a = ctx.closed?;
-        ctx.visible.iter().position(|&v| v == a)
-    });
-    if let Some(p) = pos {
-        music.invoke_open(p as i32);
+    if let Some(p) = with(|ctx| ctx.history.forward()) {
+        go_to(ui, p);
     }
+}
+
+fn here(ctx: &Ctx) -> Place {
+    Place {
+        view: ctx.view,
+        group: ctx.group.clone(),
+        sub: ctx.sub.clone(),
+        open: ctx.open,
+    }
+}
+
+/// Notes the place now shown, for back and forward.
+fn visited() {
+    with(|ctx| {
+        let p = here(ctx);
+        ctx.history.visit(p);
+    });
+}
+
+fn go_to(ui: &AppWindow, p: Place) {
+    with(|ctx| {
+        ctx.view = p.view;
+        ctx.group = p.group;
+        ctx.sub = p.sub;
+        ctx.open = p.open;
+    });
+    refresh(ui);
+}
+
+/// Works out what the view shows (after the search) and shows it.
+fn refresh(ui: &AppWindow) {
+    let query = ui.global::<Music>().get_query();
+    with(|ctx| {
+        let matched = ctx.lib.search(&query);
+        ctx.groups.clear();
+        ctx.subs.clear();
+        match ctx.view {
+            View::Albums | View::Titles => ctx.visible = matched,
+            View::Artists | View::Genres => {
+                ctx.groups = if ctx.view == View::Artists {
+                    ctx.lib.artists(&matched)
+                } else {
+                    ctx.lib.genres(&matched)
+                };
+                let g = chosen(&ctx.groups, &ctx.group).or((!ctx.groups.is_empty()).then_some(0));
+                ctx.group = g.map(|g| ctx.groups[g].name.clone());
+                ctx.visible = g.map(|g| ctx.groups[g].albums.clone()).unwrap_or_default();
+                if ctx.view == View::Genres && g.is_some() {
+                    ctx.subs = ctx.lib.artists(&ctx.visible);
+                    match chosen(&ctx.subs, &ctx.sub) {
+                        Some(s) => ctx.visible = ctx.subs[s].albums.clone(),
+                        None => ctx.sub = None,
+                    }
+                }
+            }
+        }
+        if ctx.view == View::Titles {
+            let mut titles = ctx.lib.search_tracks(&query);
+            ctx.lib.sort_tracks(&mut titles, ctx.sort, ctx.descending);
+            ctx.selection.keep(&titles);
+            ctx.titles = titles;
+        }
+        if ctx.open.is_some_and(|a| !ctx.visible.contains(&a)) || ctx.view == View::Titles {
+            ctx.open = None;
+        }
+    });
+    show_groups(ui, &query);
+    show_albums(ui);
+    show_album(ui);
+    show_titles(ui);
+}
+
+fn chosen(groups: &[Group], name: &Option<String>) -> Option<usize> {
+    let name = name.as_ref()?;
+    groups.iter().position(|g| &g.name == name)
+}
+
+fn plural(n: usize, one: &str, many: &str) -> String {
+    format!("{n} {}", if n > 1 { many } else { one })
+}
+
+fn group_items(groups: &[Group]) -> Vec<GroupItem> {
+    groups
+        .iter()
+        .map(|g| GroupItem {
+            name: g.name.clone().into(),
+            count: g.albums.len().to_string().into(),
+        })
+        .collect()
+}
+
+fn show_groups(ui: &AppWindow, query: &str) {
+    let music = ui.global::<Music>();
+    let (view, groups, group, subs, sub, all_untagged, empty_titles) = with(|ctx| {
+        (
+            ctx.view,
+            group_items(&ctx.groups),
+            chosen(&ctx.groups, &ctx.group),
+            ctx.subs.clone(),
+            chosen(&ctx.subs, &ctx.sub),
+            !ctx.groups.is_empty() && ctx.groups.iter().all(|g| g.name == browse::NO_GENRE),
+            ctx.titles.is_empty(),
+        )
+    });
+    music.set_view(view.index());
+    music.set_groups(ModelRc::new(VecModel::from(groups.clone())));
+    music.set_group_index(group.map_or(-1, |g| g as i32));
+    // "Tous les artistes" first: index 0 is the whole genre.
+    let mut sub_items = vec![GroupItem {
+        name: "Tous les artistes".into(),
+        count: subs
+            .iter()
+            .map(|g| g.albums.len())
+            .sum::<usize>()
+            .to_string()
+            .into(),
+    }];
+    sub_items.extend(group_items(&subs));
+    music.set_sub_groups(ModelRc::new(VecModel::from(sub_items)));
+    music.set_sub_index(sub.map_or(0, |s| s as i32 + 1));
+    let nothing = |what: &str| {
+        if query.trim().is_empty() {
+            format!("Aucun {what} dans la bibliothèque.")
+        } else {
+            format!("Rien ne correspond à « {} ».", query.trim())
+        }
+    };
+    let empty = match view {
+        View::Albums if with(|ctx| ctx.visible.is_empty()) => nothing("album"),
+        View::Artists | View::Genres if groups.is_empty() => nothing("album"),
+        View::Titles if empty_titles => nothing("titre"),
+        _ => String::new(),
+    };
+    music.set_empty_text(empty.into());
+    music.set_note(
+        if view == View::Genres && all_untagged {
+            "Vos fichiers n'indiquent aucun genre dans leurs étiquettes : tout est rangé dans « Sans genre »."
+        } else {
+            ""
+        }
+        .into(),
+    );
+}
+
+/// Rows a little past the visible part, so a short scroll shows no gap.
+const SPARE_ROWS: usize = 12;
+
+fn show_titles(ui: &AppWindow) {
+    let music = ui.global::<Music>();
+    let (rows, count, sort, desc, sel) = with(|ctx| {
+        let (first, shown) = ctx.window;
+        let from = first.saturating_sub(SPARE_ROWS);
+        let to = (first + shown.max(30) + SPARE_ROWS).min(ctx.titles.len());
+        let playing = (!ctx.last.live)
+            .then(|| ctx.last.queue.current_track().map(|t| t.path.clone()))
+            .flatten();
+        ctx.playing = playing.clone();
+        let lib = &ctx.lib;
+        let rows: Vec<TitleRow> = (from..to.max(from))
+            .map(|row| {
+                let i = ctx.titles[row];
+                let t = &lib.tracks[i];
+                TitleRow {
+                    row: row as i32,
+                    track: i as i32,
+                    title: t.title.clone().into(),
+                    artist: lib.cell(i, Column::Artist).into(),
+                    album: t.album_title().into(),
+                    genre: t
+                        .genre
+                        .as_deref()
+                        .map(|g| browse::split_genres(g).join(", "))
+                        .unwrap_or_default()
+                        .into(),
+                    year: t.year.map(|y| y.to_string()).unwrap_or_default().into(),
+                    duration: duration_text(t.duration_s).into(),
+                    selected: ctx.selection.tracks.contains(&i),
+                    playing: playing.as_ref() == Some(&t.path),
+                }
+            })
+            .collect();
+        let n = ctx.selection.tracks.len();
+        let sel = match n {
+            0 => plural(ctx.titles.len(), "titre", "titres"),
+            _ => format!(
+                "{} sur {}",
+                plural(n, "sélectionné", "sélectionnés"),
+                ctx.titles.len()
+            ),
+        };
+        (rows, ctx.titles.len(), ctx.sort, ctx.descending, sel)
+    });
+    music.set_title_count(count as i32);
+    music.set_title_rows(ModelRc::new(VecModel::from(rows)));
+    music.set_sort_column(sort.index());
+    music.set_sort_descending(desc);
+    music.set_selection_text(sel.into());
+}
+
+/// Brings a row of a list into view.
+fn scroll_to(ui: &AppWindow, list: i32, row: usize) {
+    let serial = with(|ctx| {
+        ctx.scroll_serial += 1;
+        ctx.scroll_serial
+    });
+    let music = ui.global::<Music>();
+    music.set_scroll_list(list);
+    music.set_scroll_row(row as i32);
+    music.set_scroll_serial(serial);
+}
+
+/// Shows another way through the library, remembered for the next start.
+fn show_view(ui: &AppWindow, view: View) {
+    with(|ctx| {
+        if ctx.view != view {
+            ctx.view = view;
+            ctx.open = None;
+            ctx.window = (0, 0);
+        }
+    });
+    Config::update(|c| c.music_view = view.key().to_owned());
+    refresh(ui);
+    visited();
+}
+
+fn choose_group(ui: &AppWindow, i: usize, sub: bool) {
+    with(|ctx| {
+        if sub {
+            // Index 0 is "Tous les artistes".
+            ctx.sub = i
+                .checked_sub(1)
+                .and_then(|s| ctx.subs.get(s))
+                .map(|g| g.name.clone());
+        } else if let Some(g) = ctx.groups.get(i) {
+            ctx.group = Some(g.name.clone());
+            ctx.sub = None;
+        }
+        ctx.open = None;
+    });
+    refresh(ui);
+}
+
+/// The tracks a row of the list stands for: the selection when the row is part of a
+/// selection of several, else that row's track.
+fn row_tracks(row: usize) -> Vec<usize> {
+    with(|ctx| {
+        let Some(&t) = ctx.titles.get(row) else {
+            return Vec::new();
+        };
+        if ctx.selection.tracks.len() > 1 && ctx.selection.tracks.contains(&t) {
+            ctx.selection.in_order(&ctx.titles)
+        } else {
+            vec![t]
+        }
+    })
+}
+
+fn tracks_of(ids: &[usize]) -> Vec<Track> {
+    with(|ctx| {
+        ids.iter()
+            .filter_map(|&i| ctx.lib.tracks.get(i).cloned())
+            .collect()
+    })
+}
+
+/// Plays from a row of the list: the selection from that track when the row is part of
+/// one, else the list from that row on.
+fn play_row(row: usize) {
+    let (tracks, start) = with(|ctx| {
+        let Some(&t) = ctx.titles.get(row) else {
+            return (Vec::new(), 0);
+        };
+        if ctx.selection.tracks.len() > 1 && ctx.selection.tracks.contains(&t) {
+            let sel = ctx.selection.in_order(&ctx.titles);
+            let start = sel.iter().position(|&s| s == t).unwrap_or(0);
+            (sel, start)
+        } else {
+            (ctx.titles[row..].to_vec(), 0)
+        }
+    });
+    let tracks = tracks_of(&tracks);
+    if !tracks.is_empty() {
+        send(PlayerCommand::Play { tracks, start });
+    }
+}
+
+/// Keys in a list: arrows, Home and End move, Enter plays, Ctrl+A selects every track,
+/// letters jump to the first name that starts with them.
+fn list_key(ui: &AppWindow, list: i32, key: &str) {
+    let len = with(|ctx| match list {
+        0 => ctx.groups.len(),
+        1 => ctx.subs.len() + 1,
+        _ => ctx.titles.len(),
+    });
+    if len == 0 {
+        return;
+    }
+    let current = with(|ctx| match list {
+        0 => chosen(&ctx.groups, &ctx.group),
+        1 => Some(chosen(&ctx.subs, &ctx.sub).map_or(0, |s| s + 1)),
+        _ => ctx.selection.anchor,
+    });
+    let target = match key {
+        "up" => Some(current.map_or(0, |c| c.saturating_sub(1))),
+        "down" => Some(current.map_or(0, |c| (c + 1).min(len - 1))),
+        "home" => Some(0),
+        "end" => Some(len - 1),
+        "enter" => {
+            if list == 2
+                && let Some(c) = current
+            {
+                play_row(c);
+            }
+            None
+        }
+        "all" => {
+            if list == 2 {
+                with(|ctx| {
+                    let titles = ctx.titles.clone();
+                    ctx.selection.all(&titles);
+                });
+                show_titles(ui);
+            }
+            None
+        }
+        // Letters, digits and the like; not the keys Slint names with private codes.
+        text if text.is_empty()
+            || text
+                .chars()
+                .any(|c| c.is_control() || ('\u{e000}'..='\u{f8ff}').contains(&c)) =>
+        {
+            None
+        }
+        text => with(|ctx| {
+            let typed = ctx.typed.push(text, Instant::now()).to_owned();
+            match list {
+                0 => browse::type_ahead(ctx.groups.iter().map(|g| g.name.as_str()), &typed),
+                1 => browse::type_ahead(ctx.subs.iter().map(|g| g.name.as_str()), &typed)
+                    .map(|s| s + 1),
+                _ => {
+                    let column = match ctx.sort {
+                        Column::Year | Column::Duration => Column::Title,
+                        c => c,
+                    };
+                    let cells: Vec<String> = ctx
+                        .titles
+                        .iter()
+                        .map(|&t| ctx.lib.cell(t, column))
+                        .collect();
+                    browse::type_ahead(cells.iter().map(String::as_str), &typed)
+                }
+            }
+        }),
+    };
+    let Some(target) = target else {
+        return;
+    };
+    match list {
+        0 | 1 => choose_group(ui, target, list == 1),
+        _ => {
+            with(|ctx| {
+                let titles = ctx.titles.clone();
+                ctx.selection.click(&titles, target, false, false);
+            });
+            show_titles(ui);
+        }
+    }
+    scroll_to(ui, list, target);
 }
 
 fn album_item(ctx: &mut Ctx, a: usize) -> AlbumItem {
@@ -571,6 +962,12 @@ fn show_player(ui: &AppWindow) {
         })
         .collect();
     music.set_queue(ModelRc::new(VecModel::from(queue)));
+    let playing = (!st.live)
+        .then(|| st.queue.current_track().map(|t| t.path.clone()))
+        .flatten();
+    if with(|ctx| ctx.view == View::Titles && ctx.playing != playing) {
+        show_titles(ui);
+    }
 }
 
 fn set_library(ui: &AppWindow, lib: Library) {
@@ -587,10 +984,7 @@ fn set_library(ui: &AppWindow, lib: Library) {
                 .position(|a| a.title == t && a.artist == ar)
         });
     });
-    let query = ui.global::<Music>().get_query();
-    with(|ctx| ctx.visible = ctx.lib.search(&query));
-    show_albums(ui);
-    show_album(ui);
+    refresh(ui);
 }
 
 /// Scans the folders on a thread of its own; the window shows the progress.
@@ -681,8 +1075,10 @@ pub fn setup(ui: &AppWindow, cfg: &Config) {
     with(|ctx| {
         ctx.folders = cfg.music_folders.clone();
         ctx.output = cfg.pc_sound_output.clone();
+        ctx.view = View::from_key(&cfg.music_view);
     });
     set_library(ui, lib);
+    visited();
 
     rescan(ui);
 
@@ -745,12 +1141,12 @@ pub fn setup(ui: &AppWindow, cfg: &Config) {
         let weak = ui.as_weak();
         move |q| {
             let Some(ui) = weak.upgrade() else { return };
+            let _ = q;
             with(|ctx| {
-                ctx.visible = ctx.lib.search(&q);
                 ctx.open = None;
+                ctx.window = (0, 0);
             });
-            show_albums(&ui);
-            show_album(&ui);
+            refresh(&ui);
         }
     });
     music.on_open({
@@ -763,14 +1159,16 @@ pub fn setup(ui: &AppWindow, cfg: &Config) {
                     .and_then(|p| ctx.visible.get(p).copied());
             });
             show_album(&ui);
+            visited();
         }
     });
     music.on_close_album({
         let weak = ui.as_weak();
         move || {
             let Some(ui) = weak.upgrade() else { return };
-            with(|ctx| ctx.closed = ctx.open.take());
+            with(|ctx| ctx.open = None);
             show_album(&ui);
+            visited();
         }
     });
     music.on_play_album(|pos, start| {
@@ -828,6 +1226,17 @@ pub fn setup(ui: &AppWindow, cfg: &Config) {
                 }
             }
             Some(Drag::Queued(from)) => send(PlayerCommand::Move { from, to: at }),
+            Some(Drag::Title(t)) => send(PlayerCommand::Insert {
+                at,
+                tracks: tracks_of(&[t]),
+            }),
+            Some(Drag::Selection) => {
+                let ids = with(|ctx| ctx.selection.in_order(&ctx.titles));
+                send(PlayerCommand::Insert {
+                    at,
+                    tracks: tracks_of(&ids),
+                });
+            }
             None => {}
         }
     });
@@ -838,6 +1247,91 @@ pub fn setup(ui: &AppWindow, cfg: &Config) {
         })
     });
     music.on_clear_queue(|| send(PlayerCommand::Clear));
+    music.on_show_view({
+        let weak = ui.as_weak();
+        move |v| {
+            if let Some(ui) = weak.upgrade() {
+                show_view(&ui, View::from_index(v));
+            }
+        }
+    });
+    for sub in [false, true] {
+        let weak = ui.as_weak();
+        let choose = move |i: i32| {
+            if let Some(ui) = weak.upgrade() {
+                choose_group(&ui, i.max(0) as usize, sub);
+                visited();
+            }
+        };
+        if sub {
+            music.on_choose_sub(choose);
+        } else {
+            music.on_choose_group(choose);
+        }
+    }
+    music.on_list_key({
+        let weak = ui.as_weak();
+        move |list, key| {
+            if let Some(ui) = weak.upgrade() {
+                list_key(&ui, list, &key);
+            }
+        }
+    });
+    music.on_titles_scrolled({
+        let weak = ui.as_weak();
+        move |first, shown| {
+            let Some(ui) = weak.upgrade() else { return };
+            let window = (first.max(0) as usize, shown.max(0) as usize);
+            // New rows only when the shown part nears the edge of those made.
+            let remake = with(|ctx| {
+                let (old, old_shown) = ctx.window;
+                let moved = window.0.abs_diff(old) >= SPARE_ROWS / 2 || window.1 > old_shown;
+                if moved {
+                    ctx.window = window;
+                }
+                moved
+            });
+            if remake {
+                show_titles(&ui);
+            }
+        }
+    });
+    music.on_sort_titles({
+        let weak = ui.as_weak();
+        move |c| {
+            let Some(ui) = weak.upgrade() else { return };
+            with(|ctx| {
+                let column = Column::from_index(c);
+                // The same column again turns the order around.
+                ctx.descending = ctx.sort == column && !ctx.descending;
+                ctx.sort = column;
+                let mut titles = std::mem::take(&mut ctx.titles);
+                ctx.lib.sort_tracks(&mut titles, ctx.sort, ctx.descending);
+                ctx.titles = titles;
+                ctx.selection.anchor = None;
+            });
+            show_titles(&ui);
+        }
+    });
+    music.on_title_click({
+        let weak = ui.as_weak();
+        move |row, ctrl, shift| {
+            let Some(ui) = weak.upgrade() else { return };
+            with(|ctx| {
+                let titles = ctx.titles.clone();
+                ctx.selection
+                    .click(&titles, row.max(0) as usize, ctrl, shift);
+            });
+            show_titles(&ui);
+        }
+    });
+    music.on_title_play(|row| play_row(row.max(0) as usize));
+    music.on_title_add(|row| {
+        let tracks = tracks_of(&row_tracks(row.max(0) as usize));
+        if !tracks.is_empty() {
+            send(PlayerCommand::Add(tracks));
+        }
+    });
     music.on_seek({
         let weak = ui.as_weak();
         move |s| {
@@ -1053,6 +1547,7 @@ mod tests {
             number: None,
             disc: None,
             year: None,
+            genre: None,
             duration_s: 100.0,
             size: 1,
             modified: 0,
@@ -1100,6 +1595,8 @@ mod tests {
         assert_eq!(parse_drag("album:3"), Some(Drag::Album(3)));
         assert_eq!(parse_drag("track:3:5"), Some(Drag::Track(3, 5)));
         assert_eq!(parse_drag("queue:0"), Some(Drag::Queued(0)));
+        assert_eq!(parse_drag("title:12"), Some(Drag::Title(12)));
+        assert_eq!(parse_drag("selection"), Some(Drag::Selection));
         assert_eq!(parse_drag(""), None);
         assert_eq!(parse_drag("queue:-1"), None);
         assert_eq!(parse_drag("album:1:2"), None);
