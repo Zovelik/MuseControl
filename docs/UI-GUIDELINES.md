@@ -26,6 +26,9 @@ every change; a change that breaks one is not done.
   Centre with the layout (`alignment`, fixed heights), never with hand-computed `y`.
 - Text never changes the size of its container: fixed or flexible widths with `elide`.
   A longer title, a notice or an error appearing must not move other controls.
+- The window is drawn by Slint's software renderer (chosen in `main`). The GPU renderer
+  (femtovg) sometimes showed letters from its glyph cache corrupted, as in "NET" with a
+  broken N. Check text in the screenshots letter by letter at 2x or more.
 - One font per row of text: the display font (Share Tech Mono) has its own line box and
   sits higher or lower than Barlow at the same size. It is for the VFD displays and
   readouts only; list rows (numbers, titles, durations) use the interface font, so

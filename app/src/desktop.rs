@@ -130,14 +130,23 @@ mod imp {
     };
     use windows::core::{PCWSTR, w};
 
-    const SHOW_EVENT: PCWSTR = w!("Local\\TX-RZ50-Zovelik.show");
+    /// The name shared by the instances. `TX_RZ50_INSTANCE` gives a separate one, so a
+    /// test copy (on the simulated receiver) can run beside the everyday window.
+    fn show_event() -> Vec<u16> {
+        let tag = std::env::var("TX_RZ50_INSTANCE").unwrap_or_default();
+        format!("Local\\TX-RZ50-Zovelik.show{tag}")
+            .encode_utf16()
+            .chain([0])
+            .collect()
+    }
 
     /// True for the first instance. A later one asks the first to come to the front and
     /// returns false: it should then end.
     pub fn single_instance(ui: &AppWindow) -> bool {
         // SAFETY: plain Win32 calls on handles this function owns.
         unsafe {
-            let Ok(event) = CreateEventW(None, false, false, SHOW_EVENT) else {
+            let name = show_event();
+            let Ok(event) = CreateEventW(None, false, false, PCWSTR(name.as_ptr())) else {
                 return true;
             };
             if GetLastError() == ERROR_ALREADY_EXISTS {

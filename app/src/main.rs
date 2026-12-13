@@ -70,6 +70,14 @@ fn main() -> Result<()> {
     let mut args = Args::parse();
     let cfg = config::Config::load();
     args.host = args.host.or(cfg.host);
+    // The software renderer: the default GPU one (femtovg) sometimes draws a letter
+    // from its glyph cache corrupted ("NET" with a broken N). SLINT_BACKEND still wins.
+    if std::env::var_os("SLINT_BACKEND").is_none() {
+        slint::BackendSelector::new()
+            .backend_name("winit".into())
+            .renderer_name("software".into())
+            .select()?;
+    }
     let ui = AppWindow::new()?;
     // Started again (the icon clicked while it runs, even minimized or in the
     // notification area): the running window comes to the front instead.
