@@ -145,6 +145,42 @@ async fn plays_the_computer_sound_then_stops_it() {
     let client = reqwest::Client::new();
     assert_eq!(client.head(&url).send().await.unwrap().status(), 200);
 
+    // Editing the queue leaves it playing: nothing is sent to the renderer.
+    let sent = seen.lock().unwrap().len();
+    let t = music::Track {
+        path: "x.flac".into(),
+        title: "x".into(),
+        artist: None,
+        album: None,
+        album_artist: None,
+        number: None,
+        disc: None,
+        year: None,
+        duration_s: 100.0,
+        size: 1,
+        modified: 0,
+        cover: None,
+    };
+    p.send(PlayerCommand::Add(vec![t.clone(), t.clone()]));
+    p.send(PlayerCommand::Insert {
+        at: 0,
+        tracks: vec![t.clone()],
+    });
+    p.send(PlayerCommand::Move { from: 0, to: 2 });
+    p.send(PlayerCommand::Remove(0));
+    p.send(PlayerCommand::Next);
+    p.send(PlayerCommand::Clear);
+    let st = wait(&mut state, |s| s.queue.tracks.is_empty()).await;
+    assert!(st.live && st.status == Status::Playing, "{st:?}");
+    tokio::time::sleep(Duration::from_millis(300)).await;
+    let after: Vec<String> = seen.lock().unwrap()[sent..]
+        .iter()
+        .map(|(a, _)| a.clone())
+        .filter(|a| !a.starts_with("Get"))
+        .collect();
+    assert!(after.is_empty(), "sent to the renderer: {after:?}");
+    assert_eq!(client.head(&url).send().await.unwrap().status(), 200);
+
     // The play/pause button stops it; the stream is gone.
     p.send(PlayerCommand::TogglePause);
     wait(&mut state, |s| !s.live).await;

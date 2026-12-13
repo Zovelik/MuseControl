@@ -467,6 +467,18 @@ impl Player {
             // The stream has no pause: the button stops it.
             PlayerCommand::TogglePause if self.st.live => self.stop().await,
             PlayerCommand::Seek(_) if self.st.live => {}
+            // While the computer's sound plays, the queue is only edited: nothing starts,
+            // stops or is announced to the renderer (it plays the stream).
+            PlayerCommand::Add(tracks) if self.st.live => self.st.queue.add(tracks),
+            PlayerCommand::Insert { at, tracks } if self.st.live => {
+                // Into an empty queue: no track becomes current, none is playing.
+                if self.st.queue.insert(at, tracks) {
+                    self.st.queue.current = None;
+                }
+            }
+            PlayerCommand::Move { from, to } if self.st.live => self.st.queue.move_track(from, to),
+            PlayerCommand::Remove(i) if self.st.live => self.st.queue.remove(i),
+            PlayerCommand::Clear if self.st.live => self.st.queue.clear(),
             PlayerCommand::Play { tracks, start } => {
                 self.st.queue.play(tracks, start);
                 self.start_current().await;

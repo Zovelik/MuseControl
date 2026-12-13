@@ -14,6 +14,7 @@ pub enum Symbol {
     Play,
     Pause,
     Next,
+    Stop,
 }
 
 impl Symbol {
@@ -32,6 +33,7 @@ impl Symbol {
                 &[(1.0, 4.0), (12.0, 12.0), (1.0, 20.0)],
                 &[(12.0, 4.0), (23.0, 12.0), (12.0, 20.0)],
             ],
+            Symbol::Stop => &[&[(5.0, 5.0), (19.0, 5.0), (19.0, 19.0), (5.0, 19.0)]],
         }
     }
 }
@@ -76,13 +78,14 @@ pub fn coverage(symbol: Symbol, side: u32) -> Vec<u8> {
     out
 }
 
-/// What the preview buttons show: playing (pause offered) and whether anything is queued.
-fn transport_state(ui: &AppWindow) -> (bool, bool) {
+/// What the preview buttons show: playing (pause offered), whether anything is queued,
+/// and whether the computer's sound plays (only its stop button then, as in the window).
+fn transport_state(ui: &AppWindow) -> (bool, bool, bool) {
     let music = ui.global::<Music>();
     // Loading counts as playing: the press was taken (optimistic, as the transport bar).
     let playing = matches!(music.get_status(), 1 | 2);
     let queued = slint::Model::row_count(&music.get_queue()) > 0;
-    (playing, queued)
+    (playing, queued, music.get_live())
 }
 
 #[cfg(windows)]
@@ -206,11 +209,11 @@ mod imp {
     struct Bar {
         hwnd: HWND,
         list: ITaskbarList3,
-        /// Previous, Play, Pause, Next
-        icons: [HICON; 4],
+        /// Previous, Play, Pause, Next, Stop
+        icons: [HICON; 5],
         added: bool,
-        /// What the buttons show now (playing, queued); None forces an update.
-        shown: Option<(bool, bool)>,
+        /// What the buttons show now (playing, queued, live); None forces an update.
+        shown: Option<(bool, bool, bool)>,
         created_msg: u32,
         ui: slint::Weak<AppWindow>,
     }
@@ -237,8 +240,14 @@ mod imp {
                 return;
             }
             let side = GetSystemMetrics(SM_CXSMICON).clamp(16, 64) as u32;
-            let icons = [Symbol::Previous, Symbol::Play, Symbol::Pause, Symbol::Next]
-                .map(|s| icon(&coverage(s, side), side));
+            let icons = [
+                Symbol::Previous,
+                Symbol::Play,
+                Symbol::Pause,
+                Symbol::Next,
+                Symbol::Stop,
+            ]
+            .map(|s| icon(&coverage(s, side), side));
             let created_msg = RegisterWindowMessageW(w!("TaskbarButtonCreated"));
             BAR.with(|b| {
                 *b.borrow_mut() = Some(Bar {
@@ -286,23 +295,40 @@ mod imp {
         });
     }
 
-    fn buttons(bar: &Bar, (playing, queued): (bool, bool)) -> [THUMBBUTTON; 3] {
+    fn buttons(bar: &Bar, (playing, queued, live): (bool, bool, bool)) -> [THUMBBUTTON; 3] {
         let tips = [
             "Précédent",
-            if playing { "Pause" } else { "Lecture" },
+            if live {
+                "Arrêter le son du PC"
+            } else if playing {
+                "Pause"
+            } else {
+                "Lecture"
+            },
             "Suivant",
         ];
         let icons = [
             bar.icons[0],
-            bar.icons[if playing { 2 } else { 1 }],
+            bar.icons[if live {
+                4
+            } else if playing {
+                2
+            } else {
+                1
+            }],
             bar.icons[3],
         ];
+        let enabled = [queued && !live, queued || live, queued && !live];
         std::array::from_fn(|i| {
             let mut b = THUMBBUTTON {
                 dwMask: THB_ICON | THB_TOOLTIP | THB_FLAGS,
                 iId: IDS[i],
                 hIcon: icons[i],
-                dwFlags: if queued { THBF_ENABLED } else { THBF_DISABLED },
+                dwFlags: if enabled[i] {
+                    THBF_ENABLED
+                } else {
+                    THBF_DISABLED
+                },
                 ..Default::default()
             };
             for (d, s) in b.szTip.iter_mut().zip(tips[i].encode_utf16()) {

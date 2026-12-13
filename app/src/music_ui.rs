@@ -127,6 +127,21 @@ pub fn predict_live(
         PlayerCommand::Next | PlayerCommand::Previous | PlayerCommand::Seek(_) if live => {
             (shown.clone(), None, true)
         }
+        // Queue edits only edit the queue while it plays.
+        PlayerCommand::Add(_)
+        | PlayerCommand::Insert { .. }
+        | PlayerCommand::Move { .. }
+        | PlayerCommand::Remove(_)
+        | PlayerCommand::Clear
+            if live =>
+        {
+            let (mut q, _) = predict(shown, status, position, c);
+            // Adding to an empty queue picks no track to play.
+            if shown.current.is_none() {
+                q.current = None;
+            }
+            (q, None, true)
+        }
         _ => {
             let (q, t) = predict(shown, status, position, c);
             // Anything that starts the queue, or stops, ends the stream.
@@ -1112,6 +1127,29 @@ mod tests {
         assert!(!predict_live(&q, Status::Playing, true, 0.0, &jump).2);
         let mv = PlayerCommand::Move { from: 0, to: 0 };
         assert!(predict_live(&q, Status::Playing, true, 0.0, &mv).2);
+        // Queue edits leave it playing.
+        for edit in [
+            PlayerCommand::Clear,
+            PlayerCommand::Remove(0),
+            PlayerCommand::Add(vec![track("b")]),
+            PlayerCommand::Insert {
+                at: 0,
+                tracks: vec![track("c")],
+            },
+        ] {
+            let (_, t, l) = predict_live(&q, Status::Playing, true, 0.0, &edit);
+            assert_eq!((t, l), (None, true), "{edit:?}");
+        }
+        let (qc, _, _) = predict_live(&q, Status::Playing, true, 0.0, &PlayerCommand::Clear);
+        assert!(qc.tracks.is_empty());
+        let (qa, _, _) = predict_live(
+            &Queue::default(),
+            Status::Playing,
+            true,
+            0.0,
+            &PlayerCommand::Add(vec![track("b")]),
+        );
+        assert_eq!((qa.tracks.len(), qa.current), (1, None));
         // With nothing queued, stopping it leaves the player idle.
         let empty = Queue::default();
         let (_, t4, _) = predict_live(&empty, Status::Playing, true, 0.0, &PlayerCommand::Stop);
