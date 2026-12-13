@@ -22,7 +22,7 @@ pub enum Error {
 pub fn http() -> reqwest::Client {
     reqwest::Client::builder()
         .timeout(Duration::from_secs(6))
-        .user_agent("tx-rz50/0 UPnP/1.1 DLNADOC/1.50")
+        .user_agent("MuseControl/0.1 UPnP/1.1 DLNADOC/1.50")
         .build()
         .expect("HTTP client")
 }

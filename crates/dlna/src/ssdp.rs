@@ -19,7 +19,7 @@ pub struct Reply {
 
 pub fn search_request(st: &str, host: &str) -> String {
     format!(
-        "M-SEARCH * HTTP/1.1\r\nHOST: {host}\r\nMAN: \"ssdp:discover\"\r\nMX: 2\r\nST: {st}\r\nUSER-AGENT: tx-rz50/0 UPnP/1.1\r\n\r\n"
+        "M-SEARCH * HTTP/1.1\r\nHOST: {host}\r\nMAN: \"ssdp:discover\"\r\nMX: 2\r\nST: {st}\r\nUSER-AGENT: MuseControl/0.1 UPnP/1.1\r\n\r\n"
     )
 }
 

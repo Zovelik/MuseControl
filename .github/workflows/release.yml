@@ -1,10 +1,14 @@
-# Builds the installers when a GitHub release is published, and attaches them to it:
+# Builds the installers when a version tag (v1.2.3) is pushed or a GitHub release is
+# published, and attaches them to the release (created from the tag's message when
+# there is none yet):
 # Windows .msi and portable .zip, Linux AppImage and .tar.gz, the source archive (for
 # packaging/arch/PKGBUILD) and SHA256SUMS.txt. The tag (v1.2.3) must match the version
 # in Cargo.toml. Run it again by hand for an existing release with "Run workflow".
 name: release
 
 on:
+  push:
+    tags: ['v*']
   release:
     types: [published]
   workflow_dispatch:
@@ -17,7 +21,7 @@ permissions:
   contents: write
 
 env:
-  TAG: ${{ github.event.release.tag_name || inputs.tag }}
+  TAG: ${{ github.event.release.tag_name || inputs.tag || github.ref_name }}
   GH_TOKEN: ${{ github.token }}
 
 jobs:
@@ -33,12 +37,17 @@ jobs:
         name: Tag and Cargo version agree
         run: |
           version=$(cargo metadata --format-version 1 --no-deps \
-            | jq -r '.packages[] | select(.name == "tx-rz50") | .version')
+            | jq -r '.packages[] | select(.name == "musecontrol") | .version')
           if [ "v$version" != "$TAG" ]; then
             echo "::error::tag $TAG does not match the Cargo version $version"
             exit 1
           fi
           echo "version=$version" >> "$GITHUB_OUTPUT"
+      - name: The release exists
+        run: |
+          git fetch --force origin "refs/tags/$TAG:refs/tags/$TAG"
+          gh release view "$TAG" > /dev/null 2>&1 ||
+            gh release create "$TAG" --verify-tag --notes-from-tag --title "MuseControl $TAG"
 
   windows:
     needs: version
@@ -83,7 +92,7 @@ jobs:
         run: sh packaging/linux/build.sh
       - name: Source archive
         run: |
-          name="TX-RZ50-${{ needs.version.outputs.version }}"
+          name="MuseControl-${{ needs.version.outputs.version }}"
           git archive --format=tar.gz --prefix="$name/" -o "dist/$name-src.tar.gz" HEAD
       - name: Attach to the release
         run: gh release upload "$TAG" dist/*.AppImage dist/*.tar.gz --clobber
@@ -95,7 +104,7 @@ jobs:
       - name: SHA-256 of every file attached
         run: |
           mkdir assets && cd assets
-          gh release download "$TAG" --repo "$GITHUB_REPOSITORY" --pattern 'TX-RZ50-*'
-          sha256sum TX-RZ50-* > SHA256SUMS.txt
+          gh release download "$TAG" --repo "$GITHUB_REPOSITORY" --pattern 'MuseControl-*'
+          sha256sum MuseControl-* > SHA256SUMS.txt
           cat SHA256SUMS.txt
           gh release upload "$TAG" SHA256SUMS.txt --repo "$GITHUB_REPOSITORY" --clobber

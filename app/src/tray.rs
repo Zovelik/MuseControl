@@ -147,7 +147,7 @@ fn install(ui: &AppWindow) -> Option<TrayIcon> {
     ];
 
     let icon = TrayIconBuilder::new()
-        .with_tooltip("TX-RZ50")
+        .with_tooltip("MuseControl")
         .with_icon(icon())
         .with_menu(Box::new(menu))
         .with_menu_on_left_click(false)
@@ -206,7 +206,7 @@ fn register(ui: &AppWindow, hotkeys: &Hotkeys) -> Option<GlobalHotKeyManager> {
     Some(manager)
 }
 
-/// The program's own icon (its resource 1, from assets/icon/tx-rz50.ico), at the size
+/// The program's own icon (its resource 1, from assets/icon/musecontrol.ico), at the size
 /// of the notification area; the knob drawn plainly if it cannot be read.
 fn icon() -> Icon {
     // SAFETY: a plain system metric query.

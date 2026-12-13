@@ -1,4 +1,4 @@
-# TX-RZ50
+# MuseControl
 
 A native remote control for the Onkyo TX-RZ50 receiver, for Windows and Linux:
 every function of the receiver over the network (eISCP), and your own music
@@ -8,25 +8,25 @@ Rust, with a [Slint](https://slint.dev) user interface.
 
 ## Status
 
-Phase 2: the desktop application, with its first two screens (Tuner and
-Listening modes). Phase 0 (reconnaissance of the real receiver) and phase 1
-(the core, the TX-RZ50 module and the command line) are done.
+Version 0.1.0, the first release: tuner, music of the PC (by album, artist,
+genre or track), the PC's own sound, inputs and zones, listening modes and the
+receiver's settings. See `CHANGELOG.md`.
 
 ## Install
 
 From the assets of a [release](../../releases):
 
-- **Windows, installer**: `TX-RZ50-<version>-x64.msi`. It installs for all users in
-  Program Files (or for you only: `msiexec /i TX-RZ50-<version>-x64.msi
-  MSIINSTALLPERUSER=1`), adds TX-RZ50 to the Start menu and, if chosen, to the
+- **Windows, installer**: `MuseControl-<version>-x64.msi`. It installs for all users in
+  Program Files (or for you only: `msiexec /i MuseControl-<version>-x64.msi
+  MSIINSTALLPERUSER=1`), adds MuseControl to the Start menu and, if chosen, to the
   desktop; Apps & features removes it. A newer installer replaces the older version
   (closing the program first). The programs are not signed yet: Windows SmartScreen
   warns on first run ("More info", then "Run anyway").
-- **Windows, portable**: `TX-RZ50-<version>-x64-portable.zip`, unzip anywhere and run
-  `tx-rz50.exe`. Settings live in `%APPDATA%\TX-RZ50` either way; "Lancer avec
+- **Windows, portable**: `MuseControl-<version>-x64-portable.zip`, unzip anywhere and run
+  `musecontrol.exe`. Settings live in `%APPDATA%\MuseControl` either way; "Lancer avec
   Windows" is in the application's Réglages.
-- **Linux, AppImage**: `TX-RZ50-<version>-x86_64.AppImage`, make it executable and run.
-- **Linux, archive**: `TX-RZ50-<version>-x86_64-linux.tar.gz`, a `bin` and `share`
+- **Linux, AppImage**: `MuseControl-<version>-x86_64.AppImage`, make it executable and run.
+- **Linux, archive**: `MuseControl-<version>-x86_64-linux.tar.gz`, a `bin` and `share`
   tree to copy under `/usr/local` or `~/.local`.
 - **Arch Linux**: `packaging/arch/PKGBUILD` builds the release's source archive
   (`makepkg -si` in a folder holding it).
@@ -46,13 +46,13 @@ From the assets of a [release](../../releases):
 
 ### Cutting a release
 
-1. Set the new version in `Cargo.toml` (`[workspace.package] version`), commit.
-2. Tag it `v<version>` and push the tag.
-3. Publish a GitHub release for that tag. The `release` workflow checks that the tag
-   matches the version, builds on Windows and Linux, and attaches the installers,
-   the archives, the source archive and `SHA256SUMS.txt` to the release (run it again
-   from the Actions tab with the tag if needed). In `packaging/arch/PKGBUILD`, set
-   `pkgver` (and `url`, once the repository is public).
+1. Set the new version in `Cargo.toml` (`[workspace.package] version`) and
+   `pkgver` in `packaging/arch/PKGBUILD`; add its section to `CHANGELOG.md`; commit.
+2. Tag it with its notes as the message (`git tag -a v<version> -F notes.md`) and
+   push the tag. The `release` workflow checks that the tag matches the version,
+   creates the GitHub release from the tag's message, builds on Windows and Linux,
+   and attaches the installers, the archives, the source archive and
+   `SHA256SUMS.txt` (run it again from the Actions tab with the tag if needed).
 
 ## Layout
 
@@ -77,8 +77,8 @@ From the assets of a [release](../../releases):
 ## Application
 
 ```sh
-cargo run --release -p tx-rz50                       # last receiver used, else found on the network
-cargo run --release -p tx-rz50 -- --host 192.168.1.20
+cargo run --release -p musecontrol                       # last receiver used, else found on the network
+cargo run --release -p musecontrol -- --host 192.168.1.20
 ```
 
 - Header: link state, zone (main, 2, 3; a lamp on each zone that is on),
@@ -120,7 +120,8 @@ cargo run --release -p tx-rz50 -- --host 192.168.1.20
   closing the window hides it. Shortcuts that work in every application:
   Ctrl+Alt+↑ / ↓ for the volume, Ctrl+Alt+M for mute.
 
-Settings live in `%APPDATA%\TX-RZ50\config.toml` (`~/.config/TX-RZ50/` on Linux):
+Settings live in `%APPDATA%\MuseControl\config.toml` (`~/.config/MuseControl/` on Linux;
+those of the versions named TX-RZ50 are moved there at the first start):
 
 ```toml
 host = "192.168.1.20"   # remembered after each connection
@@ -135,9 +136,9 @@ volume_down = "ctrl+alt+ArrowDown"
 mute = "ctrl+alt+KeyM"
 ```
 
-Without the receiver: `fake-rz50` then `tx-rz50 --host 127.0.0.1`. A test copy
-started with `TX_RZ50_INSTANCE=test` runs beside the everyday one, with its own
-settings (`TX-RZ50-test`).
+Without the receiver: `fake-rz50` then `musecontrol --host 127.0.0.1`. A test copy
+started with `MUSECONTROL_INSTANCE=test` runs beside the everyday one, with its own
+settings (`MuseControl-test`).
 
 Every change to the window follows [docs/UI-GUIDELINES.md](docs/UI-GUIDELINES.md):
 immediate feedback, one alignment axis per row, the window size is the user's,
@@ -185,3 +186,7 @@ firewall the first time: the receiver fetches the music from the PC over HTTP.
 ## License
 
 MIT or Apache-2.0, at your option. See `THIRD-PARTY-NOTICES.md`.
+
+Onkyo and TX-RZ50 are trademarks of their respective owners. MuseControl is an
+independent project, not made, endorsed or supported by Onkyo; the names only say
+which receiver it controls.

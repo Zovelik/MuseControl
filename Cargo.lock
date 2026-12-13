@@ -163,7 +163,7 @@ checksum = "57b212daf2e827b1ccdd778b7eb48ba433e58cb0e4f27b43cd6b7a608425a014"
 
 [[package]]
 name = "amp"
-version = "0.0.1"
+version = "0.1.0"
 dependencies = [
  "tokio",
 ]
@@ -1185,7 +1185,7 @@ dependencies = [
 
 [[package]]
 name = "dlna"
-version = "0.0.1"
+version = "0.1.0"
 dependencies = [
  "anyhow",
  "reqwest",
@@ -1264,7 +1264,7 @@ checksum = "edf234dd1594d6dd434a8fb8cada51ddbbc593e40e4a01556a0b31c62da2775b"
 
 [[package]]
 name = "eiscp"
-version = "0.0.1"
+version = "0.1.0"
 dependencies = [
  "socket2",
  "thiserror 2.0.21",
@@ -1371,7 +1371,7 @@ dependencies = [
 
 [[package]]
 name = "fake-rz50"
-version = "0.0.1"
+version = "0.1.0"
 dependencies = [
  "clap",
  "onkyo",
@@ -2538,7 +2538,7 @@ dependencies = [
 
 [[package]]
 name = "icon"
-version = "0.0.1"
+version = "0.1.0"
 dependencies = [
  "anyhow",
  "resvg",
@@ -3323,8 +3323,34 @@ dependencies = [
 ]
 
 [[package]]
+name = "musecontrol"
+version = "0.1.0"
+dependencies = [
+ "amp",
+ "anyhow",
+ "clap",
+ "dirs 6.0.0",
+ "dlna",
+ "eiscp",
+ "embed-resource",
+ "global-hotkey",
+ "i-slint-backend-testing",
+ "music",
+ "onkyo",
+ "pcsound",
+ "rfd",
+ "serde",
+ "slint",
+ "slint-build",
+ "tokio",
+ "toml",
+ "tray-icon",
+ "windows",
+]
+
+[[package]]
 name = "music"
-version = "0.0.1"
+version = "0.1.0"
 dependencies = [
  "anyhow",
  "dlna",
@@ -3825,7 +3851,7 @@ checksum = "384b8ab6d37215f3c5301a95a4accb5d64aa607f1fcb26a11b5303878451b4fe"
 
 [[package]]
 name = "onkyo"
-version = "0.0.1"
+version = "0.1.0"
 dependencies = [
  "amp",
  "eiscp",
@@ -4002,7 +4028,7 @@ checksum = "2ee67f1008b1ba2321834326597b8e186293b049a023cdef258527550b9935b4"
 
 [[package]]
 name = "pcsound"
-version = "0.0.1"
+version = "0.1.0"
 dependencies = [
  "anyhow",
  "dlna",
@@ -4584,7 +4610,7 @@ checksum = "cf54715a573b99ac80df0bc206da022bcd442c974952c7b9720069370852e21f"
 
 [[package]]
 name = "rz50"
-version = "0.0.1"
+version = "0.1.0"
 dependencies = [
  "amp",
  "anyhow",
@@ -4596,7 +4622,7 @@ dependencies = [
 
 [[package]]
 name = "rz50-recon"
-version = "0.0.1"
+version = "0.1.0"
 dependencies = [
  "anyhow",
  "chrono",
@@ -5554,32 +5580,6 @@ name = "ttf-parser"
 version = "0.25.1"
 source = "registry+https://github.com/rust-lang/crates.io-index"
 checksum = "d2df906b07856748fa3f6e0ad0cbaa047052d4a7dd609e231c4f72cee8c36f31"
-
-[[package]]
-name = "tx-rz50"
-version = "0.0.1"
-dependencies = [
- "amp",
- "anyhow",
- "clap",
- "dirs 6.0.0",
- "dlna",
- "eiscp",
- "embed-resource",
- "global-hotkey",
- "i-slint-backend-testing",
- "music",
- "onkyo",
- "pcsound",
- "rfd",
- "serde",
- "slint",
- "slint-build",
- "tokio",
- "toml",
- "tray-icon",
- "windows",
-]
 
 [[package]]
 name = "typed-index-collections"

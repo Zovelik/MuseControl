@@ -136,11 +136,11 @@ mod imp {
     };
     use windows::core::{PCWSTR, w};
 
-    /// The name shared by the instances. `TX_RZ50_INSTANCE` gives a separate one, so a
+    /// The name shared by the instances. `MUSECONTROL_INSTANCE` gives a separate one, so a
     /// test copy (on the simulated receiver) can run beside the everyday window.
     fn show_event() -> Vec<u16> {
-        let tag = std::env::var("TX_RZ50_INSTANCE").unwrap_or_default();
-        format!("Local\\TX-RZ50-Zovelik.show{tag}")
+        let tag = std::env::var("MUSECONTROL_INSTANCE").unwrap_or_default();
+        format!("Local\\MuseControl-Zovelik.show{tag}")
             .encode_utf16()
             .chain([0])
             .collect()

@@ -1,6 +1,6 @@
 # Third-party notices
 
-TX-RZ50 is distributed under the MIT License or the Apache License 2.0, at
+MuseControl is distributed under the MIT License or the Apache License 2.0, at
 your option (see `LICENSE-MIT` and `LICENSE-APACHE`). It uses the following
 resources, each under its own license. Rust crates and their licenses are
 listed by `cargo tree` and `Cargo.lock`.

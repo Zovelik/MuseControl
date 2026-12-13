@@ -69,7 +69,7 @@ pub fn log_path() -> std::path::PathBuf {
             text.strip_prefix(r"\\?\").map(std::path::PathBuf::from)
         })
         .unwrap_or(dir);
-    dir.join("tx-rz50.log")
+    dir.join("musecontrol.log")
 }
 
 pub fn setup(ui: &AppWindow, cfg: &Config, host_tx: watch::Sender<Option<IpAddr>>) {
@@ -89,6 +89,7 @@ pub fn setup(ui: &AppWindow, cfg: &Config, host_tx: watch::Sender<Option<IpAddr>
     .map(|k| shortcut_text(k).into())
     .collect();
     p.set_hotkey_texts(ModelRc::new(VecModel::from(keys)));
+    autostart::migrate();
     p.set_can_autostart(autostart::available());
     p.set_autostart(autostart::enabled());
     p.set_log_path(log_path().display().to_string().into());
@@ -218,11 +219,37 @@ mod autostart {
         use windows::core::{HSTRING, w};
 
         const KEY: windows::core::PCWSTR = w!("Software\\Microsoft\\Windows\\CurrentVersion\\Run");
-        const NAME: windows::core::PCWSTR = w!("TX-RZ50");
+        const NAME: windows::core::PCWSTR = w!("MuseControl");
 
-        /// A test copy (TX_RZ50_INSTANCE) never touches it.
+        /// A test copy (MUSECONTROL_INSTANCE) never touches it.
         pub fn available() -> bool {
-            std::env::var_os("TX_RZ50_INSTANCE").is_none_or(|v| v.is_empty())
+            std::env::var_os("MUSECONTROL_INSTANCE").is_none_or(|v| v.is_empty())
+        }
+
+        /// The value of the versions named TX-RZ50 becomes this one's, once.
+        pub fn migrate() {
+            const OLD: windows::core::PCWSTR = w!("TX-RZ50");
+            if !available() {
+                return;
+            }
+            let mut size = 0u32;
+            // SAFETY: only the size is asked; the pointers are valid for the call.
+            let old = unsafe {
+                RegGetValueW(
+                    HKEY_CURRENT_USER,
+                    KEY,
+                    OLD,
+                    RRF_RT_REG_SZ,
+                    None,
+                    None,
+                    Some(&mut size),
+                )
+            };
+            if old.is_ok() {
+                // SAFETY: constant, NUL-terminated names.
+                let _ = unsafe { RegDeleteKeyValueW(HKEY_CURRENT_USER, KEY, OLD) };
+                set(true);
+            }
         }
 
         pub fn enabled() -> bool {
@@ -279,9 +306,10 @@ mod autostart {
             false
         }
         pub fn set(_on: bool) {}
+        pub fn migrate() {}
     }
 
-    pub use imp::{available, enabled, set};
+    pub use imp::{available, enabled, migrate, set};
 }
 
 #[cfg(test)]

@@ -41,7 +41,7 @@ component Header inherits Rectangle {
                 vertical-alignment: center;
             }
             Text {
-                text: "ONKYO · CONTRÔLE";
+                text: "MUSECONTROL";
                 font-family: Theme.label-font;
                 font-size: 12px;
                 font-weight: 500;
@@ -202,7 +202,7 @@ component LinkBanner inherits Rectangle {
 }
 
 export component AppWindow inherits Window {
-    title: "TX-RZ50";
+    title: "MuseControl";
     icon: @image-url("../../assets/icon/png/256.png");
     preferred-width: 1280px;
     preferred-height: 900px;
@@ -235,7 +235,7 @@ export component AppWindow inherits Window {
                 padding: 24px;
                 spacing: 12px;
                 Text {
-                    text: "TX-RZ50 · Zovelik";
+                    text: "MuseControl · Zovelik";
                     font-family: Theme.label-font;
                     font-size: 20px;
                     font-weight: 600;
@@ -243,7 +243,7 @@ export component AppWindow inherits Window {
                     color: Theme.text-strong;
                 }
                 Text {
-                    text: "Télécommande de bureau pour l'Onkyo TX-RZ50.\nLicence MIT ou Apache-2.0." + (Amp.firmware != "" ? "\nFirmware de l'ampli : " + Amp.firmware : "");
+                    text: "Télécommande de bureau pour l'ampli Onkyo TX-RZ50.\nLicence MIT ou Apache-2.0. Onkyo et TX-RZ50 sont des marques de leurs propriétaires ; MuseControl n'est pas un produit Onkyo." + (Amp.firmware != "" ? "\nFirmware de l'ampli : " + Amp.firmware : "");
                     color: Theme.text;
                     wrap: word-wrap;
                 }

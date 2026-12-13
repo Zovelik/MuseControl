@@ -1,13 +1,13 @@
 [Desktop Entry]
 Type=Application
-Name=TX-RZ50
+Name=MuseControl
 GenericName=Receiver remote
 GenericName[fr]=Télécommande d'ampli
 Comment=Remote for the Onkyo TX-RZ50 receiver
 Comment[fr]=Télécommande pour l'ampli Onkyo TX-RZ50
-Exec=tx-rz50
-Icon=tx-rz50
+Exec=musecontrol
+Icon=musecontrol
 Terminal=false
 Categories=AudioVideo;Audio;Player;
-Keywords=Onkyo;receiver;amplifier;eISCP;DLNA;
-StartupWMClass=tx-rz50
+Keywords=MuseControl;Onkyo;TX-RZ50;receiver;amplifier;eISCP;DLNA;
+StartupWMClass=musecontrol

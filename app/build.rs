@@ -13,7 +13,8 @@ fn main() {
 /// The program's icon (resource 1: Explorer, the taskbar, the tray) and its version
 /// details (Properties > Details), compiled into the .exe.
 fn windows_resources() {
-    let ico = std::path::Path::new(env!("CARGO_MANIFEST_DIR")).join("../assets/icon/tx-rz50.ico");
+    let ico =
+        std::path::Path::new(env!("CARGO_MANIFEST_DIR")).join("../assets/icon/musecontrol.ico");
     println!("cargo:rerun-if-changed={}", ico.display());
     let version = env!("CARGO_PKG_VERSION");
     let mut parts: Vec<u16> = version
@@ -38,12 +39,12 @@ BEGIN
     BLOCK "040904B0"
     BEGIN
       VALUE "CompanyName", "Zovelik"
-      VALUE "FileDescription", "TX-RZ50 remote"
+      VALUE "FileDescription", "MuseControl, remote for the Onkyo TX-RZ50"
       VALUE "FileVersion", "{version}"
-      VALUE "InternalName", "tx-rz50"
+      VALUE "InternalName", "musecontrol"
       VALUE "LegalCopyright", "Copyright (c) Zovelik. MIT or Apache-2.0."
-      VALUE "OriginalFilename", "tx-rz50.exe"
-      VALUE "ProductName", "TX-RZ50"
+      VALUE "OriginalFilename", "musecontrol.exe"
+      VALUE "ProductName", "MuseControl"
       VALUE "ProductVersion", "{version}"
     END
   END
@@ -55,7 +56,7 @@ END
 "#,
         ico = ico.display().to_string().replace('\\', "/"),
     );
-    let out = std::path::PathBuf::from(std::env::var("OUT_DIR").unwrap()).join("tx-rz50.rc");
+    let out = std::path::PathBuf::from(std::env::var("OUT_DIR").unwrap()).join("musecontrol.rc");
     std::fs::write(&out, rc).unwrap();
     embed_resource::compile(&out, embed_resource::NONE)
         .manifest_required()

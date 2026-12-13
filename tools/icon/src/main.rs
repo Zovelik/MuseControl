@@ -1,7 +1,7 @@
 //! Renders the icon: `cargo run -p icon` writes, from `assets/icon/icon.svg` (and
 //! `icon-small.svg` below 32 px):
 //! - `assets/icon/png/<size>.png`, 16 to 1024 px (Linux's hicolor theme, the window);
-//! - `assets/icon/tx-rz50.ico`, 16 to 256 px (the program, the installer, the tray).
+//! - `assets/icon/musecontrol.ico`, 16 to 256 px (the program, the installer, the tray).
 
 use std::path::{Path, PathBuf};
 
@@ -26,7 +26,7 @@ fn main() -> Result<()> {
             ico.push((size, png));
         }
     }
-    std::fs::write(dir.join("tx-rz50.ico"), ico_file(&ico))?;
+    std::fs::write(dir.join("musecontrol.ico"), ico_file(&ico))?;
     println!("icon written in {}", dir.display());
     Ok(())
 }

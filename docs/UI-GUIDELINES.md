@@ -61,7 +61,7 @@ every change; a change that breaks one is not done.
   name or notice must not raise the window's minimum width.
 - Resizing works from every edge and corner, down to the minimum size; pages scroll
   inside the area between the header and the status line.
-- The app logs `## content minimum WxH` in `%TEMP%\tx-rz50.log` whenever the
+- The app logs `## content minimum WxH` in `%TEMP%\musecontrol.log` whenever the
   content's minimum size changes: after start-up it must stay the same whatever is
   shown.
 

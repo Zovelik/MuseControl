@@ -1,4 +1,4 @@
-//! TX-RZ50: desktop remote for the Onkyo TX-RZ50.
+//! MuseControl: desktop remote for the Onkyo TX-RZ50.
 //!
 //! The window (Slint) runs on the main thread. The receiver module runs on a Tokio
 //! runtime in the background; each state change is turned into a [`view::View`] and
@@ -36,7 +36,7 @@ slint::include_modules!();
 
 #[derive(Parser)]
 #[command(
-    name = "tx-rz50",
+    name = "musecontrol",
     version,
     about = "Desktop remote for the Onkyo TX-RZ50"
 )]
@@ -79,6 +79,7 @@ type SharedRef = Arc<Mutex<Shared>>;
 
 fn main() -> Result<()> {
     let mut args = Args::parse();
+    config::migrate();
     let cfg = config::Config::load();
     args.host = args.host.or(cfg.host);
     // The software renderer: the default GPU one (femtovg) sometimes draws a letter
@@ -283,7 +284,7 @@ async fn send_tone(
     }
 }
 
-/// Writes the traffic with the receiver to %TEMP%\tx-rz50.log (UTC times), and notices
+/// Writes the traffic with the receiver to %TEMP%\musecontrol.log (UTC times), and notices
 /// when the receiver refuses a listening mode.
 /// The mouse's back and forward buttons, and Alt+Left / Alt+Right, anywhere in the
 /// window: they reach every control first, so they are caught before Slint sees them.
@@ -337,7 +338,7 @@ fn log_line(line: &str) {
     if let Ok(mut f) = std::fs::OpenOptions::new()
         .create(true)
         .append(true)
-        .open(std::env::temp_dir().join("tx-rz50.log"))
+        .open(std::env::temp_dir().join("musecontrol.log"))
     {
         let _ = writeln!(f, "{} {line}", clock());
     }
@@ -345,7 +346,7 @@ fn log_line(line: &str) {
 
 async fn log_events(mut events: tokio::sync::broadcast::Receiver<Event>, shared: SharedRef) {
     use std::io::Write;
-    let path = std::env::temp_dir().join("tx-rz50.log");
+    let path = std::env::temp_dir().join("musecontrol.log");
     let mut file = std::fs::OpenOptions::new()
         .create(true)
         .append(true)

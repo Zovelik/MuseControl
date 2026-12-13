@@ -1,5 +1,6 @@
-//! Settings kept between runs in a small TOML file (`%APPDATA%\TX-RZ50\config.toml` on
-//! Windows, `~/.config/TX-RZ50/config.toml` on Linux).
+//! Settings kept between runs in a small TOML file (`%APPDATA%\MuseControl\config.toml`
+//! on Windows, `~/.config/MuseControl/config.toml` on Linux). Versions before the
+//! name MuseControl kept them under `TX-RZ50`: [`migrate`] moves them over once.
 
 use std::fs;
 use std::net::IpAddr;
@@ -124,12 +125,33 @@ impl Config {
     }
 }
 
-/// `TX-RZ50`, or `TX-RZ50-<name>` for a test copy started with `TX_RZ50_INSTANCE`
+/// `MuseControl`, or `MuseControl-<name>` for a test copy started with `MUSECONTROL_INSTANCE`
 /// (its settings and cache stay apart from the everyday ones).
 fn folder() -> String {
-    match std::env::var("TX_RZ50_INSTANCE") {
-        Ok(name) if !name.is_empty() => format!("TX-RZ50-{name}"),
-        _ => "TX-RZ50".to_owned(),
+    match std::env::var("MUSECONTROL_INSTANCE") {
+        Ok(name) if !name.is_empty() => format!("MuseControl-{name}"),
+        _ => "MuseControl".to_owned(),
+    }
+}
+
+/// Moves the settings and the music cache of the versions named TX-RZ50 to the
+/// MuseControl folders, once: only when the new folder does not exist yet.
+pub fn migrate() {
+    let new = folder();
+    let Some(old) = new
+        .strip_prefix("MuseControl")
+        .map(|rest| format!("TX-RZ50{rest}"))
+    else {
+        return;
+    };
+    for base in [dirs::config_dir(), dirs::cache_dir()]
+        .into_iter()
+        .flatten()
+    {
+        let (from, to) = (base.join(&old), base.join(&new));
+        if from.is_dir() && !to.exists() {
+            let _ = fs::rename(&from, &to);
+        }
     }
 }
 
