@@ -1,4 +1,5 @@
-//! The computer's sound, for the receiver: what Windows plays on its default output is
+//! The computer's sound, for the receiver: what Windows plays on an output (the default
+//! one, or one chosen from [`outputs`]) is
 //! captured (WASAPI loopback), turned into stereo 16-bit PCM and kept in a short
 //! buffer that a live stream ([`dlna::live`]) takes from.
 //!
@@ -27,6 +28,11 @@ pub struct Feed {
 }
 
 impl Feed {
+    /// The stream's rate; it stays the same when the captured output changes.
+    pub fn rate(&self) -> u32 {
+        self.rate
+    }
+
     pub fn new(rate: u32) -> Self {
         Self {
             rate,
@@ -70,27 +76,80 @@ impl dlna::PcmSource for Feed {
     }
 }
 
+/// An output device of the computer (speakers, headphones, HDMI…).
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub struct Output {
+    /// Windows' id for it, kept in the settings.
+    pub id: String,
+    /// The name Windows shows.
+    pub name: String,
+    /// Windows' default output.
+    pub default: bool,
+}
+
+/// The active output devices, Windows' default one first (empty where the capture is
+/// not available).
+pub fn outputs() -> Vec<Output> {
+    #[cfg(windows)]
+    {
+        wasapi::outputs().unwrap_or_default()
+    }
+    #[cfg(not(windows))]
+    {
+        Vec::new()
+    }
+}
+
 /// A running capture; it stops when dropped.
 pub struct Capture {
     feed: Arc<Feed>,
     #[cfg(windows)]
-    _inner: wasapi::Loopback,
+    inner: wasapi::Loopback,
 }
 
 impl Capture {
-    /// Starts capturing what the default output plays.
-    pub fn start() -> anyhow::Result<Self> {
+    /// Starts capturing what an output plays (`None`: Windows' default output).
+    pub fn start(device_id: Option<&str>) -> anyhow::Result<Self> {
         #[cfg(windows)]
         {
-            let (inner, feed) = wasapi::Loopback::start()?;
-            Ok(Self {
-                feed,
-                _inner: inner,
-            })
+            let (inner, feed) = wasapi::Loopback::start(device_id.map(str::to_owned), None)?;
+            Ok(Self { feed, inner })
         }
         #[cfg(not(windows))]
         {
+            let _ = device_id;
             anyhow::bail!("la capture du son n'est pas encore disponible sur ce système")
+        }
+    }
+
+    /// Captures another output into the same feed: the stream goes on (with a moment
+    /// of silence at most).
+    pub fn switch(&mut self, device_id: Option<&str>) -> anyhow::Result<()> {
+        #[cfg(windows)]
+        {
+            let (inner, _) =
+                wasapi::Loopback::start(device_id.map(str::to_owned), Some(self.feed.clone()))?;
+            // The old capture stops once the new one runs.
+            self.inner = inner;
+            Ok(())
+        }
+        #[cfg(not(windows))]
+        {
+            let _ = device_id;
+            anyhow::bail!("la capture du son n'est pas encore disponible sur ce système")
+        }
+    }
+
+    /// True when the chosen output was not there and Windows' default one is captured
+    /// instead.
+    pub fn fell_back(&self) -> bool {
+        #[cfg(windows)]
+        {
+            self.inner.fell_back()
+        }
+        #[cfg(not(windows))]
+        {
+            false
         }
     }
 
@@ -135,7 +194,22 @@ mod device_tests {
     #[test]
     #[ignore]
     fn captures_the_default_output() {
-        let c = super::Capture::start().expect("capture starts");
+        let outputs = super::outputs();
+        for o in &outputs {
+            eprintln!("{}{}", o.name, if o.default { " (défaut)" } else { "" });
+        }
+        assert!(outputs.first().is_some_and(|o| o.default));
+        // Each one opens (the last one chosen by its id), and the capture moves from
+        // one to another on the same feed.
+        let last = outputs.last().unwrap();
+        let mut c = super::Capture::start(Some(&last.id)).expect("chosen output");
+        assert!(!c.fell_back());
+        let feed = c.feed();
+        c.switch(None).expect("switch to the default output");
+        assert!(std::sync::Arc::ptr_eq(&feed, &c.feed()));
+        let gone = super::Capture::start(Some("{not-a-device}")).expect("falls back");
+        assert!(gone.fell_back());
+        drop(gone);
         std::thread::sleep(std::time::Duration::from_millis(500));
         let f = c.feed();
         eprintln!(

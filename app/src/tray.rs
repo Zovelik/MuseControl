@@ -6,11 +6,50 @@
 use global_hotkey::hotkey::HotKey;
 use global_hotkey::{GlobalHotKeyEvent, GlobalHotKeyManager, HotKeyState};
 use slint::ComponentHandle;
-use tray_icon::menu::{Menu, MenuEvent, MenuItem, PredefinedMenuItem};
+use std::cell::RefCell;
+use std::sync::Mutex;
+
+use tray_icon::menu::{
+    CheckMenuItem, Menu, MenuEvent, MenuId, MenuItem, PredefinedMenuItem, Submenu,
+};
 use tray_icon::{Icon, MouseButton, MouseButtonState, TrayIcon, TrayIconBuilder, TrayIconEvent};
 
 use crate::config::Hotkeys;
 use crate::{Amp, AppWindow};
+
+thread_local! {
+    /// The outputs submenu and its lines, rebuilt when the outputs change.
+    static OUTPUTS: RefCell<Option<(Submenu, Vec<CheckMenuItem>)>> = const { RefCell::new(None) };
+}
+
+/// The menu ids of the outputs' lines, in order (read by the menu's event handler).
+static OUTPUT_IDS: Mutex<Vec<MenuId>> = Mutex::new(Vec::new());
+
+/// Shows these outputs in the icon's menu, the chosen one ticked.
+pub fn set_outputs(labels: &[String], chosen: usize) {
+    OUTPUTS.with(|o| {
+        let mut o = o.borrow_mut();
+        let Some((menu, items)) = o.as_mut() else {
+            return;
+        };
+        let same =
+            items.len() == labels.len() && items.iter().zip(labels).all(|(i, l)| i.text() == *l);
+        if !same {
+            for i in items.drain(..) {
+                let _ = menu.remove(&i);
+            }
+            for l in labels {
+                let item = CheckMenuItem::new(l, true, false, None);
+                let _ = menu.append(&item);
+                items.push(item);
+            }
+            *OUTPUT_IDS.lock().unwrap() = items.iter().map(|i| i.id().clone()).collect();
+        }
+        for (n, i) in items.iter().enumerate() {
+            i.set_checked(n == chosen);
+        }
+    });
+}
 
 /// Keeps the icon and the shortcuts alive.
 pub struct Tray {
@@ -59,10 +98,18 @@ pub fn install(ui: &AppWindow, hotkeys: &Hotkeys) -> Option<Tray> {
     let show = MenuItem::new("Afficher / masquer", true, None);
     let mute = MenuItem::new("Muet", true, None);
     let pc = MenuItem::new("Son du PC sur l'ampli : marche / arrêt", true, None);
+    let outputs = Submenu::new("Sortie envoyée à l'ampli", true);
     let quit = MenuItem::new("Quitter", true, None);
     let menu = Menu::new();
-    menu.append_items(&[&show, &mute, &pc, &PredefinedMenuItem::separator(), &quit])
-        .ok()?;
+    menu.append_items(&[
+        &show,
+        &mute,
+        &pc,
+        &outputs,
+        &PredefinedMenuItem::separator(),
+        &quit,
+    ])
+    .ok()?;
     let items = [
         (show.id().clone(), Action::ShowHide),
         (mute.id().clone(), Action::Mute),
@@ -78,10 +125,15 @@ pub fn install(ui: &AppWindow, hotkeys: &Hotkeys) -> Option<Tray> {
         .build()
         .ok()?;
 
+    OUTPUTS.with(|o| *o.borrow_mut() = Some((outputs, Vec::new())));
     let weak = ui.as_weak();
     MenuEvent::set_event_handler(Some(std::sync::Arc::new(move |e: MenuEvent| {
         if let Some((_, action)) = items.iter().find(|(id, _)| *id == e.id) {
             dispatch(&weak, *action);
+        } else if let Some(n) = OUTPUT_IDS.lock().unwrap().iter().position(|id| *id == e.id) {
+            let _ = weak.upgrade_in_event_loop(move |ui| {
+                crate::music_ui::choose_output(&ui, n);
+            });
         }
     })));
     let weak = ui.as_weak();

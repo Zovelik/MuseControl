@@ -46,7 +46,9 @@ cargo run --release -p tx-rz50 -- --host 192.168.1.20
   reorder the queue by dragging (or with its ↑ ↓ buttons).
 - Son du PC: everything the PC plays (Qobuz, a browser…) sent live to the
   receiver, about 2 s late, switching it to NET; from the music page's transport bar or the
-  notification icon's menu. The receiver's volume sets the level.
+  notification icon's menu. The receiver's volume sets the level. The chevron
+  beside the button (or the icon's menu) chooses which output of the PC is sent:
+  Windows' default one, followed when it changes, or a given one.
 - Windows: an icon in the notification area (show/hide, mute, the PC's sound, quit);
   closing the window hides it. Shortcuts that work in every application:
   Ctrl+Alt+↑ / ↓ for the volume, Ctrl+Alt+M for mute.
@@ -56,6 +58,7 @@ Settings live in `%APPDATA%\TX-RZ50\config.toml` (`~/.config/TX-RZ50/` on Linux)
 ```toml
 host = "192.168.1.20"   # remembered after each connection
 tray = true             # false: no icon, closing the window quits
+pc_sound_output = "{0.0.0.00000000}.{…}"  # output sent by "Son du PC"; left out: Windows' default
 
 [hotkeys]
 enabled = true

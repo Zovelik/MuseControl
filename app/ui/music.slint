@@ -667,15 +667,107 @@ component TransportBar inherits Rectangle {
             vertical-alignment: center;
             overflow: elide;
         }
-        // The computer's sound instead of the queue (and back).
-        HiFiButton {
-            icon: Icons.computer;
-            icon-size: 17px;
-            text: "SON DU PC";
-            active: Music.live;
-            pending: Music.live && Music.pending;
-            accessible-name: Music.live ? "Arrêter le son du PC sur l'ampli" : "Écouter le son du PC sur l'ampli";
-            clicked => { Music.toggle-live(); }
+        // The computer's sound instead of the queue (and back), with the output it
+        // comes from: named under the button, chosen in the list the chevron opens.
+        VerticalLayout {
+            alignment: center;
+            spacing: 4px;
+            pc := HorizontalLayout {
+                spacing: 4px;
+                HiFiButton {
+                    icon: Icons.computer;
+                    icon-size: 17px;
+                    text: "SON DU PC";
+                    active: Music.live;
+                    pending: Music.live && Music.pending;
+                    accessible-name: Music.live ? "Arrêter le son du PC sur l'ampli" : "Écouter le son du PC sur l'ampli";
+                    clicked => { Music.toggle-live(); }
+                }
+                HiFiButton {
+                    width: 34px;
+                    icon: Icons.chevron-up;
+                    icon-size: 16px;
+                    accessible-name: "Choisir la sortie son envoyée à l'ampli";
+                    enabled: Music.outputs.length > 0;
+                    clicked => { outputs.show(); }
+                }
+            }
+            Text {
+                text: Music.output-name;
+                height: Music.output-name != "" ? 14px : 0px;
+                width: pc.preferred-width;
+                font-size: 11px;
+                color: Theme.text-dim;
+                horizontal-alignment: center;
+                overflow: elide;
+            }
+        }
+        outputs := PopupWindow {
+            // Above the bar, its right edge on the bar's padding.
+            width: 420px;
+            height: Music.outputs.length * 40px + 52px;
+            x: root.width - self.width - 24px;
+            y: -self.height - 8px;
+            close-policy: close-on-click-outside;
+            Rectangle {
+                background: #1b1d20;
+                border-radius: 10px;
+                border-width: 1px;
+                border-color: Theme.edge;
+                drop-shadow-color: #000000c0;
+                drop-shadow-blur: 24px;
+                VerticalLayout {
+                    padding: 8px;
+                    Text {
+                        height: 36px;
+                        width: parent.width - 28px;
+                        text: "SORTIE ENVOYÉE À L'AMPLI";
+                        font-family: Theme.label-font;
+                        font-size: 12px;
+                        font-weight: 600;
+                        letter-spacing: 1px;
+                        color: Theme.text-dim;
+                        vertical-alignment: center;
+                        x: 12px;
+                    }
+                    for name[i] in Music.outputs: Rectangle {
+                        height: 40px;
+                        border-radius: 6px;
+                        background: row.has-hover ? Theme.button : transparent;
+                        property <bool> chosen: i == Music.output-index;
+                        Path {
+                            x: 12px;
+                            width: 16px;
+                            height: 16px;
+                            viewbox-width: 24;
+                            viewbox-height: 24;
+                            commands: Icons.check;
+                            fill: transparent;
+                            stroke: parent.chosen ? Theme.amber-text : transparent;
+                            stroke-width: 2.5px;
+                        }
+                        Text {
+                            x: 40px;
+                            width: parent.width - 52px;
+                            text: name;
+                            font-size: 13px;
+                            color: parent.chosen ? Theme.amber-text : Theme.text-strong;
+                            vertical-alignment: center;
+                            overflow: elide;
+                        }
+                        row := TouchArea {
+                            mouse-cursor: pointer;
+                            clicked => {
+                                Music.choose-output(i);
+                                outputs.close();
+                            }
+                        }
+                        accessible-role: button;
+                        accessible-label: name;
+                        accessible-checked: self.chosen;
+                    }
+                }
+            }
         }
     }
 }

@@ -194,6 +194,13 @@ struct Ctx {
     closed: Option<usize>,
     /// The capture of the computer's sound, while it plays on the receiver.
     capture: Option<pcsound::Capture>,
+    /// The computer's outputs, as last listed, and when.
+    outputs: Vec<pcsound::Output>,
+    outputs_at: Option<Instant>,
+    /// The output chosen for the receiver (`None`: Windows' default one).
+    output: Option<String>,
+    /// The capture's fall back to the default output was told.
+    fell_back_told: bool,
     player: Option<PlayerHandle>,
     last: PlayerState,
     seek: Option<(f64, Instant)>,
@@ -647,8 +654,12 @@ fn album_tracks(pos: i32) -> Vec<Track> {
 pub fn setup(ui: &AppWindow, cfg: &Config) {
     UI.with(|u| *u.borrow_mut() = ui.as_weak());
     let lib = Library::load(&Config::cache_dir());
-    with(|ctx| ctx.folders = cfg.music_folders.clone());
+    with(|ctx| {
+        ctx.folders = cfg.music_folders.clone();
+        ctx.output = cfg.pc_sound_output.clone();
+    });
     set_library(ui, lib);
+
     rescan(ui);
 
     let music = ui.global::<Music>();
@@ -737,6 +748,14 @@ pub fn setup(ui: &AppWindow, cfg: &Config) {
         }
     });
     music.on_toggle_pause(|| send(PlayerCommand::TogglePause));
+    music.on_choose_output({
+        let weak = ui.as_weak();
+        move |i| {
+            if let Some(ui) = weak.upgrade() {
+                choose_output(&ui, i.max(0) as usize);
+            }
+        }
+    });
     music.on_toggle_live({
         let weak = ui.as_weak();
         move || {
@@ -831,10 +850,17 @@ fn toggle_live(ui: &AppWindow) {
             .set_error("L'ampli n'est pas encore trouvé.".into());
         return;
     }
-    match pcsound::Capture::start() {
+    let chosen = with(|ctx| ctx.output.clone());
+    match pcsound::Capture::start(chosen.as_deref()) {
         Ok(c) => {
             let feed = c.feed();
-            with(|ctx| ctx.capture = Some(c));
+            if c.fell_back() {
+                tell_fell_back(ui);
+            }
+            with(|ctx| {
+                ctx.fell_back_told = c.fell_back();
+                ctx.capture = Some(c);
+            });
             send(PlayerCommand::Live(music::LiveSource(feed)));
         }
         Err(e) => ui
@@ -843,8 +869,116 @@ fn toggle_live(ui: &AppWindow) {
     }
 }
 
+/// How often the list of outputs is read again (outputs plugged in or removed).
+const OUTPUTS_EVERY: Duration = Duration::from_secs(3);
+
+fn tell_fell_back(ui: &AppWindow) {
+    ui.global::<Music>().set_error(
+        "La sortie choisie n'est pas là : le son vient de la sortie par défaut de Windows.".into(),
+    );
+}
+
+/// The selector's lines: Windows' default output first, then each output by name.
+pub fn output_labels(outputs: &[pcsound::Output]) -> Vec<String> {
+    let default = outputs.iter().find(|o| o.default).map(|o| o.name.as_str());
+    let mut v = vec![match default {
+        Some(n) => format!("Sortie par défaut de Windows ({n})"),
+        None => "Sortie par défaut de Windows".to_owned(),
+    }];
+    v.extend(outputs.iter().map(|o| o.name.clone()));
+    v
+}
+
+/// The selector's line for the chosen output (0, the default one, when it is not
+/// there).
+pub fn output_index(outputs: &[pcsound::Output], chosen: Option<&str>) -> usize {
+    chosen
+        .and_then(|id| outputs.iter().position(|o| o.id == id))
+        .map_or(0, |i| i + 1)
+}
+
+/// Reads the outputs again; the selector and the icon's menu follow.
+fn refresh_outputs(ui: &AppWindow) {
+    let list = pcsound::outputs();
+    let changed = with(|ctx| {
+        ctx.outputs_at = Some(Instant::now());
+        let changed = ctx.outputs != list;
+        ctx.outputs = list;
+        changed
+    });
+    if changed {
+        show_outputs(ui);
+    }
+}
+
+fn show_outputs(ui: &AppWindow) {
+    let (labels, index, name) = with(|ctx| {
+        let labels = output_labels(&ctx.outputs);
+        let index = output_index(&ctx.outputs, ctx.output.as_deref());
+        // The name of what is captured: the chosen output, else the default one.
+        let name = match index {
+            0 => ctx
+                .outputs
+                .iter()
+                .find(|o| o.default)
+                .map(|o| o.name.clone())
+                .unwrap_or_default(),
+            i => ctx.outputs[i - 1].name.clone(),
+        };
+        (labels, index, name)
+    });
+    let music = ui.global::<Music>();
+    let items: Vec<slint::SharedString> = labels.iter().map(|l| l.into()).collect();
+    music.set_outputs(ModelRc::new(VecModel::from(items)));
+    music.set_output_index(index as i32);
+    music.set_output_name(name.into());
+    #[cfg(windows)]
+    crate::tray::set_outputs(&labels, index);
+}
+
+/// The output chosen in the selector or the icon's menu (0: Windows' default one).
+pub fn choose_output(ui: &AppWindow, index: usize) {
+    let id = with(|ctx| match index {
+        0 => Some(None),
+        i => ctx.outputs.get(i - 1).map(|o| Some(o.id.clone())),
+    });
+    let Some(id) = id else { return };
+    let saved = id.clone();
+    Config::update(|c| c.pc_sound_output = saved);
+    let switched = with(|ctx| {
+        ctx.output = id.clone();
+        ctx.fell_back_told = false;
+        ctx.capture.as_mut().map(|c| c.switch(id.as_deref()))
+    });
+    match switched {
+        Some(Err(e)) => ui
+            .global::<Music>()
+            .set_error(format!("Changement de sortie impossible : {e}").into()),
+        Some(Ok(())) if with(|ctx| ctx.capture.as_ref().is_some_and(|c| c.fell_back())) => {
+            tell_fell_back(ui);
+            with(|ctx| ctx.fell_back_told = true);
+        }
+        _ => {}
+    }
+    show_outputs(ui);
+}
+
 /// Keeps the screen's own state (the seek target) moving between player updates.
 pub fn tick(ui: &AppWindow) {
+    if with(|ctx| ctx.outputs_at.is_none_or(|t| t.elapsed() >= OUTPUTS_EVERY)) {
+        refresh_outputs(ui);
+    }
+    // A chosen output unplugged while its sound plays: said once.
+    let fell = with(|ctx| {
+        let fell = !ctx.fell_back_told && ctx.capture.as_ref().is_some_and(|c| c.fell_back());
+        if fell {
+            ctx.fell_back_told = true;
+        }
+        fell
+    });
+    if fell {
+        tell_fell_back(ui);
+    }
     // The capture runs only while the sound plays (or starts) on the receiver.
     with(|ctx| {
         let live = ctx.pending.as_ref().map_or(ctx.last.live, |p| p.live);
@@ -928,6 +1062,28 @@ mod tests {
         assert_eq!(parse_drag(""), None);
         assert_eq!(parse_drag("queue:-1"), None);
         assert_eq!(parse_drag("album:1:2"), None);
+    }
+
+    #[test]
+    fn outputs_listed_default_first_and_chosen_by_id() {
+        let o = |id: &str, name: &str, default| pcsound::Output {
+            id: id.into(),
+            name: name.into(),
+            default,
+        };
+        let list = [o("a", "Casque", true), o("b", "HDMI", false)];
+        assert_eq!(
+            output_labels(&list),
+            ["Sortie par défaut de Windows (Casque)", "Casque", "HDMI"]
+        );
+        assert_eq!(output_index(&list, None), 0);
+        assert_eq!(output_index(&list, Some("b")), 2);
+        assert_eq!(
+            output_index(&list, Some("gone")),
+            0,
+            "unplugged: the default"
+        );
+        assert_eq!(output_labels(&[]), ["Sortie par défaut de Windows"]);
     }
 
     #[test]

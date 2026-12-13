@@ -19,6 +19,9 @@ pub struct Config {
     pub music_folders: Vec<PathBuf>,
     /// Description address of the receiver's DLNA renderer, once found.
     pub renderer: Option<String>,
+    /// The output whose sound "Son du PC" sends (Windows' id); none: Windows' default
+    /// output, whichever it is.
+    pub pc_sound_output: Option<String>,
 }
 
 /// Keyboard shortcuts that work in every application, written like
@@ -41,6 +44,7 @@ impl Default for Config {
             hotkeys: Hotkeys::default(),
             music_folders: Vec::new(),
             renderer: None,
+            pc_sound_output: None,
         }
     }
 }
