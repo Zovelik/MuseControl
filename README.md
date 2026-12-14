@@ -6,6 +6,8 @@ every function of the receiver over the network (eISCP), and your own music
 
 Rust, with a [Slint](https://slint.dev) user interface.
 
+Site: <https://zovelik.github.io/MuseControl/> (the `gh-pages` branch).
+
 ## Status
 
 Version 0.2.0: tuner, music of the PC (by album, artist, genre or track), the

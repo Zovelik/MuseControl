@@ -11,6 +11,7 @@
   its SHA-256, installs it and starts again; otherwise the download page opens.
   Réglages > Mises à jour: the check at start on or off, and "Vérifier" now.
   Offline or with GitHub out of reach, nothing shows and nothing waits.
+- A site: <https://zovelik.github.io/MuseControl/>, from the `gh-pages` branch.
 
 ## 0.2.0 (2026-12-13)
 
