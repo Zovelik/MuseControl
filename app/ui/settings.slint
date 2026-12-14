@@ -2,7 +2,7 @@
 // the application's own.
 
 import { Theme } from "theme.slint";
-import { Amp, Music, Prefs, SettingItem, SettingGroup } from "bridge.slint";
+import { Amp, Music, Prefs, SettingItem, SettingGroup, Update } from "bridge.slint";
 import { HiFiButton, Led, SectionTitle, Icons, Dropdown } from "widgets.slint";
 
 // Every setting's control has this width, so they line up on one edge and one size.
@@ -330,6 +330,29 @@ component AppPart inherits VerticalLayout {
                 icon: Icons.plus;
                 accessible-name: @tr("Ajouter un dossier de musique");
                 clicked => { Music.choose-folder(); }
+            }
+        }
+    }
+    Card {
+        title: @tr("MISES À JOUR");
+        subtitle: @tr("Version installée : {}", Update.current);
+        Row {
+            title: @tr("Vérifier au démarrage");
+            note: @tr("Demande à GitHub, une fois par jour au plus, s'il existe une version plus récente");
+            Toggle {
+                on: Prefs.check-updates;
+                clicked => { Prefs.set-check-updates(!self.on); }
+            }
+        }
+        Row {
+            title: @tr("Dernière vérification");
+            note: Update.status;
+            HiFiButton {
+                min-width: Controls.width;
+                text: Update.checking ? @tr("VÉRIFICATION…") : @tr("VÉRIFIER");
+                pending: Update.checking;
+                accessible-name: @tr("Vérifier maintenant s'il existe une version plus récente");
+                clicked => { if !Update.checking { Update.check-now(); } }
             }
         }
     }

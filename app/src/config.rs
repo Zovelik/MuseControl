@@ -29,6 +29,12 @@ pub struct Config {
     pub music_view: String,
     /// Language of the interface: `auto` (the system's), `fr` or `en`.
     pub language: String,
+    /// Looks for a newer version on GitHub at start (at most once a day).
+    pub check_updates: bool,
+    /// When it last looked (seconds since 1970).
+    pub update_checked_at: Option<u64>,
+    /// A version the user chose to skip: not offered again.
+    pub update_skip: Option<String>,
 }
 
 /// Keyboard shortcuts that work in every application, written like
@@ -55,6 +61,9 @@ impl Default for Config {
             pc_sound_output: None,
             music_view: "albums".into(),
             language: "auto".into(),
+            check_updates: true,
+            update_checked_at: None,
+            update_skip: None,
         }
     }
 }

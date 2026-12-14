@@ -62,6 +62,27 @@ export struct FoundReceiver {
 }
 
 // The application's own settings.
+// A newer version of the application, found on GitHub.
+export global Update {
+    // 0 nothing to show, 1 a newer version, 2 downloading, 3 installing (the application
+    // ends and starts again), 4 failed
+    in property <int> state;
+    in property <string> version;
+    in property <float> progress;
+    in property <string> error;
+    // False: this copy cannot update itself; the button opens the download page.
+    in property <bool> can-install;
+    // Réglages: a check in progress, and what the last one found.
+    in property <bool> checking;
+    in property <string> status;
+    in property <string> current;
+    callback install();
+    callback notes();
+    callback later();
+    callback skip();
+    callback check-now();
+}
+
 export global Prefs {
     // The receiver's address in use
     in property <string> host;
@@ -77,6 +98,8 @@ export global Prefs {
     in property <bool> can-autostart;
     in property <bool> autostart;
     in property <string> log-path;
+    in property <bool> check-updates;
+    callback set-check-updates(bool);
     // Language: 0 automatic (the system's), 1 French, 2 English
     in property <int> language;
     callback set-language(int);

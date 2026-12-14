@@ -18,6 +18,8 @@ mod settings;
 mod tray;
 #[cfg(test)]
 mod ui_tests;
+mod update;
+mod update_ui;
 mod view;
 
 use std::collections::{HashMap, HashSet};
@@ -128,6 +130,8 @@ fn main() -> Result<()> {
         }
     });
     runtime.spawn(run_receiver(args, shared.clone(), ui.as_weak(), host_rx));
+    update_ui::setup(&ui, &cfg, runtime.handle().clone());
+    update_ui::check_at_start(&ui, &cfg, runtime.handle());
 
     // While a target or a notice is waiting to expire, refresh the window regularly.
     let last_limits = std::cell::Cell::new((0.0f32, 0.0f32));

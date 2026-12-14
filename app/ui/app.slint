@@ -9,9 +9,9 @@ import { ModesPage } from "modes.slint";
 import { MusicPage, ContextMenu } from "music.slint";
 import { SourcesPage } from "sources.slint";
 import { SettingsPage } from "settings.slint";
-import { Music, Prefs } from "bridge.slint";
+import { Music, Prefs, Update } from "bridge.slint";
 
-export { Amp, Music, Prefs }
+export { Amp, Music, Prefs, Update }
 
 component Header inherits Rectangle {
     background: Theme.header;
@@ -226,6 +226,68 @@ component LinkBanner inherits Rectangle {
     }
 }
 
+// A newer version: what it is, and the choice to install it now, later or never.
+component UpdateBanner inherits Rectangle {
+    background: #15191b;
+    border-radius: Theme.radius;
+    border-width: 1px;
+    border-color: Update.state == 4 ? Theme.amber-edge : #2c4a49;
+    min-height: Theme.touch + 20px;
+    HorizontalLayout {
+        padding: 10px;
+        padding-left: 16px;
+        spacing: 10px;
+        Led {
+            y: (parent.height - self.height) / 2;
+            lit: Update.state == 4 ? Theme.led-error : Theme.vfd;
+            on: true;
+        }
+        Text {
+            text: Update.state == 2 ? @tr("Téléchargement de la version {}… {} %", Update.version, Math.round(Update.progress * 100))
+                : Update.state == 3 ? @tr("Installation de la version {} : l'application redémarre…", Update.version)
+                : Update.state == 4 ? @tr("Mise à jour impossible : {}", Update.error)
+                : @tr("La version {} de MuseControl est disponible.", Update.version);
+            color: Update.state == 4 ? Theme.amber-text : Theme.text-strong;
+            font-size: 14px;
+            wrap: word-wrap;
+            vertical-alignment: center;
+            horizontal-stretch: 1;
+        }
+        if Update.state == 2: Rectangle {
+            width: 160px;
+            height: 6px;
+            y: (parent.height - self.height) / 2;
+            border-radius: 3px;
+            background: Theme.groove;
+            Rectangle {
+                x: 0px;
+                width: parent.width * Update.progress;
+                height: parent.height;
+                border-radius: 3px;
+                background: Theme.vfd-dim;
+            }
+        }
+        if Update.state == 1 || Update.state == 4: HiFiButton {
+            text: Update.can-install ? @tr("METTRE À JOUR") : @tr("TÉLÉCHARGER");
+            active: true;
+            clicked => { Update.install(); }
+        }
+        if Update.state == 1: HiFiButton {
+            text: @tr("NOTES");
+            accessible-name: @tr("Voir les nouveautés de la version {}", Update.version);
+            clicked => { Update.notes(); }
+        }
+        if Update.state == 1 || Update.state == 4: HiFiButton {
+            text: @tr("PLUS TARD");
+            clicked => { Update.later(); }
+        }
+        if Update.state == 1: HiFiButton {
+            text: @tr("IGNORER CETTE VERSION");
+            clicked => { Update.skip(); }
+        }
+    }
+}
+
 export component AppWindow inherits Window {
     title: "MuseControl";
     icon: @image-url("../../assets/icon/png/256.png");
@@ -380,6 +442,7 @@ export component AppWindow inherits Window {
                         padding-bottom: root.page == 2 ? 0px : 24px;
                         spacing: 16px;
                         if Amp.link >= 2: LinkBanner { }
+                        if Update.state > 0: UpdateBanner { }
                         if root.page == 0: TunerPage { vertical-stretch: 1; }
                         if root.page == 1: ModesPage { vertical-stretch: 1; }
                         if root.page == 3: SourcesPage { vertical-stretch: 1; }

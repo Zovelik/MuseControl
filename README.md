@@ -123,6 +123,13 @@ cargo run --release -p musecontrol -- --host 192.168.1.20
 - Language: French or English. At first the system's language decides (French
   for a French Windows or `LANG=fr…`, English otherwise); Réglages > Langue
   chooses Automatique, Français or English, applied at once.
+- Updates: at start, at most once a day, the application asks GitHub for the latest
+  release; when it is newer, a banner offers it (update, notes, later, skip this
+  version). Installed with the .msi, the update downloads the new package, checks it
+  against the release's `SHA256SUMS.txt`, installs it (same place, for you only or
+  for all) and starts the application again; an AppImage is replaced; any other copy
+  opens the download page. Without a network nothing shows. Réglages > Mises à jour
+  turns the check off or runs it at once.
 
 Settings live in `%APPDATA%\MuseControl\config.toml` (`~/.config/MuseControl/` on Linux;
 those of the versions named TX-RZ50 are moved there at the first start):

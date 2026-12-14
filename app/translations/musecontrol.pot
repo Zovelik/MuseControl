@@ -70,71 +70,111 @@ msgstr ""
 msgid "RÉESSAYER"
 msgstr ""
 
+#: app/ui/app.slint:246
+msgid "Téléchargement de la version {}… {} %"
+msgstr ""
+
+#: app/ui/app.slint:247
+msgid "Installation de la version {} : l'application redémarre…"
+msgstr ""
+
+#: app/ui/app.slint:248
+msgid "Mise à jour impossible : {}"
+msgstr ""
+
+#: app/ui/app.slint:249
+msgid "La version {} de MuseControl est disponible."
+msgstr ""
+
 #: app/ui/app.slint:271
+msgid "METTRE À JOUR"
+msgstr ""
+
+#: app/ui/app.slint:271
+msgid "TÉLÉCHARGER"
+msgstr ""
+
+#: app/ui/app.slint:276
+msgid "NOTES"
+msgstr ""
+
+#: app/ui/app.slint:277
+msgid "Voir les nouveautés de la version {}"
+msgstr ""
+
+#: app/ui/app.slint:281
+msgid "PLUS TARD"
+msgstr ""
+
+#: app/ui/app.slint:285
+msgid "IGNORER CETTE VERSION"
+msgstr ""
+
+#: app/ui/app.slint:333
 msgid ""
 "Télécommande de bureau pour l'ampli Onkyo TX-RZ50.\nLicence MIT ou "
 "Apache-2.0. Onkyo et TX-RZ50 sont des marques de leurs propriétaires ; "
 "MuseControl n'est pas un produit Onkyo."
 msgstr ""
 
-#: app/ui/app.slint:271
+#: app/ui/app.slint:333
 msgid "Firmware de l'ampli : {}"
 msgstr ""
 
-#: app/ui/app.slint:301
+#: app/ui/app.slint:363
 msgid "TUNER"
 msgstr ""
 
-#: app/ui/app.slint:309
+#: app/ui/app.slint:371
 msgid "MUSIQUE DU PC"
 msgstr ""
 
-#: app/ui/app.slint:322 app/ui/music.slint:1269
+#: app/ui/app.slint:384 app/ui/music.slint:1269
 msgid "ALBUMS"
 msgstr ""
 
-#: app/ui/app.slint:323 app/ui/music.slint:565 app/ui/music.slint:573
-#: app/ui/app.slint:323 app/ui/music.slint:565 app/ui/music.slint:573
+#: app/ui/app.slint:385 app/ui/music.slint:565 app/ui/music.slint:573
+#: app/ui/app.slint:385 app/ui/music.slint:565 app/ui/music.slint:573
 msgid "ARTISTES"
 msgstr ""
 
-#: app/ui/app.slint:324 app/ui/music.slint:565 app/ui/music.slint:1269
+#: app/ui/app.slint:386 app/ui/music.slint:565 app/ui/music.slint:1269
 msgid "GENRES"
 msgstr ""
 
-#: app/ui/app.slint:325
+#: app/ui/app.slint:387
 msgid "TITRES"
 msgstr ""
 
-#: app/ui/app.slint:330
+#: app/ui/app.slint:392
 msgid "SOURCES"
 msgstr ""
 
-#: app/ui/app.slint:336
+#: app/ui/app.slint:398
 msgid "MODES D'ÉCOUTE"
 msgstr ""
 
-#: app/ui/app.slint:342
+#: app/ui/app.slint:404
 msgid "RÉGLAGES"
 msgstr ""
 
-#: app/ui/app.slint:349
+#: app/ui/app.slint:411
 msgid "À PROPOS"
 msgstr ""
 
-#: app/ui/app.slint:411
+#: app/ui/app.slint:474
 msgid "Entrée : {}"
 msgstr ""
 
-#: app/ui/app.slint:419
+#: app/ui/app.slint:482
 msgid "Mode : {}"
 msgstr ""
 
-#: app/ui/app.slint:436
+#: app/ui/app.slint:499
 msgid "Firmware {}"
 msgstr ""
 
-#: app/ui/bridge.slint:103
+#: app/ui/bridge.slint:126
 msgid "Recherche de l'ampli…"
 msgstr ""
 
@@ -590,31 +630,65 @@ msgid "DOSSIER"
 msgstr ""
 
 #: app/ui/settings.slint:337
-msgid "LANGUE"
+msgid "MISES À JOUR"
 msgstr ""
 
-#: app/ui/settings.slint:339 app/ui/settings.slint:346
-msgid "Langue de l'interface"
+#: app/ui/settings.slint:338
+msgid "Version installée : {}"
 msgstr ""
 
 #: app/ui/settings.slint:340
+msgid "Vérifier au démarrage"
+msgstr ""
+
+#: app/ui/settings.slint:341
+msgid ""
+"Demande à GitHub, une fois par jour au plus, s'il existe une version plus "
+"récente"
+msgstr ""
+
+#: app/ui/settings.slint:348
+msgid "Dernière vérification"
+msgstr ""
+
+#: app/ui/settings.slint:352
+msgid "VÉRIFICATION…"
+msgstr ""
+
+#: app/ui/settings.slint:352
+msgid "VÉRIFIER"
+msgstr ""
+
+#: app/ui/settings.slint:354
+msgid "Vérifier maintenant s'il existe une version plus récente"
+msgstr ""
+
+#: app/ui/settings.slint:360
+msgid "LANGUE"
+msgstr ""
+
+#: app/ui/settings.slint:362 app/ui/settings.slint:369
+msgid "Langue de l'interface"
+msgstr ""
+
+#: app/ui/settings.slint:363
 msgid "Automatique suit la langue du système"
 msgstr ""
 
 #. Each language by its own name, so it can be found whatever is shown.
-#: app/ui/settings.slint:344
+#: app/ui/settings.slint:367
 msgid "Automatique"
 msgstr ""
 
-#: app/ui/settings.slint:352
+#: app/ui/settings.slint:375
 msgid "JOURNAL"
 msgstr ""
 
-#: app/ui/settings.slint:354
+#: app/ui/settings.slint:377
 msgid "Échanges avec l'ampli"
 msgstr ""
 
-#: app/ui/settings.slint:357
+#: app/ui/settings.slint:380
 msgid "OUVRIR LE DOSSIER"
 msgstr ""
 

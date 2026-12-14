@@ -6,6 +6,11 @@
   keyboard), every control the same width on one edge; in a wide window the two
   columns are exactly as wide as each other.
 - Header: the mute button as far from the volume as from the power button.
+- Updates: a newer release on GitHub is offered at start (once a day at most) in a
+  banner; installed with the .msi or as an AppImage, MuseControl downloads it, checks
+  its SHA-256, installs it and starts again; otherwise the download page opens.
+  Réglages > Mises à jour: the check at start on or off, and "Vérifier" now.
+  Offline or with GitHub out of reach, nothing shows and nothing waits.
 
 ## 0.2.0 (2026-12-13)
 
