@@ -10,9 +10,9 @@ Site: <https://zovelik.github.io/MuseControl/> (the `gh-pages` branch).
 
 ## Status
 
-Version 0.2.0: tuner, music of the PC (by album, artist, genre or track), the
+Version 0.3.0: tuner, music of the PC (by album, artist, genre or track), the
 PC's own sound, inputs and zones, listening modes and the receiver's settings,
-in French or English. See `CHANGELOG.md`.
+in French or English, updated from the application itself. See `CHANGELOG.md`.
 
 ## Install
 
@@ -74,7 +74,7 @@ From the assets of a [release](../../releases):
 | `tools/icon` | renders the icon (`assets/icon/*.svg`) to PNG and .ico |
 | `assets/icon` | the icon: SVG sources and their renderings |
 | `packaging` | Windows installer (WiX), Linux AppImage and archive, Arch PKGBUILD |
-| `.github/workflows` | the checks, run by hand; the release builds (on a version tag) |
+| `.github/workflows` | the checks (each push and pull request); the release builds (on a version tag) |
 | `data/eiscp-commands.yaml` | command catalogue from the 2014 Onkyo documents |
 
 ## Application

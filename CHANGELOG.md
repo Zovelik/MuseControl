@@ -1,6 +1,6 @@
 # Changelog
 
-## Unreleased
+## 0.3.0 (2026-12-14)
 
 - Réglages: the settings with several values are drop-down lists (mouse or
   keyboard), every control the same width on one edge; in a wide window the two
