@@ -397,7 +397,12 @@ mod tests {
             Some("MuseControl-0.3.0-x86_64.AppImage")
         );
         assert_eq!(name(Install::Other), None);
+    }
 
+    /// Windows paths: read as such only on Windows.
+    #[cfg(windows)]
+    #[test]
+    fn the_installers_folders_are_recognised() {
         let local = Path::new(r"C:\Users\u\AppData\Local");
         let of = |exe: &str| Install::of(Path::new(exe), Some(local));
         assert_eq!(
