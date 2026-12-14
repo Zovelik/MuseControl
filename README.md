@@ -49,12 +49,16 @@ From the assets of a [release](../../releases):
 ### Cutting a release
 
 1. Set the new version in `Cargo.toml` (`[workspace.package] version`) and
-   `pkgver` in `packaging/arch/PKGBUILD`; add its section to `CHANGELOG.md`; commit.
-2. Tag it with its notes as the message (`git tag -a v<version> -F notes.md`) and
-   push the tag. The `release` workflow checks that the tag matches the version,
-   creates the GitHub release from the tag's message, builds on Windows and Linux,
-   and attaches the installers, the archives, the source archive and
-   `SHA256SUMS.txt` (run it again from the Actions tab with the tag if needed).
+   `pkgver` in `packaging/arch/PKGBUILD`; add its section to `CHANGELOG.md`; write
+   the release's text in `docs/release-notes/v<version>.md` (the same headings as
+   the others: a sentence, Highlights, New, Improved, Fixed, Downloads, install and
+   update notes, checksums); commit.
+2. Tag it (`git tag -a v<version> -m "MuseControl <version>"`) and push the tag. The
+   `release` workflow checks that the tag matches the version, creates the GitHub
+   release with that text, builds on Windows and Linux, and attaches the
+   installers, the archives, the source archive and `SHA256SUMS.txt` (run it again
+   from the Actions tab with the tag if needed). The `release-notes` workflow, run
+   by hand, rewrites the text of existing releases from their files.
 
 ## Layout
 
@@ -74,7 +78,8 @@ From the assets of a [release](../../releases):
 | `tools/icon` | renders the icon (`assets/icon/*.svg`) to PNG and .ico |
 | `assets/icon` | the icon: SVG sources and their renderings |
 | `packaging` | Windows installer (WiX), Linux AppImage and archive, Arch PKGBUILD |
-| `.github/workflows` | the checks (each push and pull request); the release builds (on a version tag) |
+| `.github/workflows` | the checks (each push and pull request); the release builds (on a version tag); release texts |
+| `docs/release-notes` | the text of each GitHub release |
 | `data/eiscp-commands.yaml` | command catalogue from the 2014 Onkyo documents |
 
 ## Application

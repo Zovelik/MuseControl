@@ -1,0 +1,35 @@
+# Rewrites the text of existing releases from docs/release-notes/<tag>.md (as on
+# master), by hand only: "Run workflow" in the Actions tab, with one tag or "all".
+name: release-notes
+
+on:
+  workflow_dispatch:
+    inputs:
+      tag:
+        description: Tag of the release (v1.2.3), or "all"
+        required: true
+        default: all
+
+permissions:
+  contents: write
+
+jobs:
+  notes:
+    runs-on: ubuntu-latest
+    env:
+      GH_TOKEN: ${{ github.token }}
+      TAG: ${{ inputs.tag }}
+    steps:
+      - uses: actions/checkout@v4
+      - name: Release texts
+        run: |
+          if [ "$TAG" = all ]; then files=(docs/release-notes/v*.md); else files=("docs/release-notes/$TAG.md"); fi
+          for f in "${files[@]}"; do
+            t=$(basename "$f" .md)
+            if gh release view "$t" > /dev/null 2>&1; then
+              gh release edit "$t" --notes-file "$f" --title "MuseControl ${t#v}"
+              echo "$t: text rewritten"
+            else
+              echo "$t: no such release"
+            fi
+          done

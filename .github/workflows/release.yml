@@ -3,7 +3,8 @@
 # there is none yet):
 # Windows .msi and portable .zip, Linux AppImage and .tar.gz, the source archive (for
 # packaging/arch/PKGBUILD) and SHA256SUMS.txt. The tag (v1.2.3) must match the version
-# in Cargo.toml. Run it again by hand for an existing release with "Run workflow".
+# in Cargo.toml. The release's text is docs/release-notes/<tag>.md when it exists. Run
+# it again by hand for an existing release with "Run workflow".
 name: release
 
 on:
@@ -44,10 +45,13 @@ jobs:
           fi
           echo "version=$version" >> "$GITHUB_OUTPUT"
       - name: The release exists
+        # Its text from docs/release-notes/<tag>.md, else the tag's message.
         run: |
           git fetch --force origin "refs/tags/$TAG:refs/tags/$TAG"
+          notes="docs/release-notes/$TAG.md"
+          if [ -f "$notes" ]; then from=(--notes-file "$notes"); else from=(--notes-from-tag); fi
           gh release view "$TAG" > /dev/null 2>&1 ||
-            gh release create "$TAG" --verify-tag --notes-from-tag --title "MuseControl $TAG"
+            gh release create "$TAG" --verify-tag "${from[@]}" --title "MuseControl ${TAG#v}"
 
   windows:
     needs: version
