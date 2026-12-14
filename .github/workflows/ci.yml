@@ -1,9 +1,13 @@
-# Format, lints and tests on Windows and Linux, run by hand only ("Run workflow" in the
-# Actions tab): pushes build nothing, to spare the runners' minutes. The same checks
-# run locally before each push; the release workflow builds the installers.
+# Format, lints and tests on Windows and Linux, for each push and pull request to
+# master (free on a public repository), or by hand ("Run workflow" in the Actions tab).
+# The release workflow builds the installers.
 name: ci
 
 on:
+  push:
+    branches: [master]
+  pull_request:
+    branches: [master]
   workflow_dispatch:
 
 permissions:
