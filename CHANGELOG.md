@@ -1,6 +1,6 @@
 # Changelog
 
-## Unreleased
+## 0.3.1 (2026-12-14)
 
 - Windows installer: the Start menu and desktop shortcuts show the application's
   icon again (it was blank).
