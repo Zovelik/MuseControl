@@ -318,8 +318,169 @@ export global Icons {
     out property <string> down: "M 12 5 L 12 19 M 6 13 L 12 19 L 18 13";
     // A chevron opening upwards: a list that opens above
     out property <string> chevron-up: "M 6 15 L 12 9 L 18 15";
+    // A chevron opening downwards: a list that opens below
+    out property <string> chevron-down: "M 6 9 L 12 15 L 18 9";
     out property <string> check: "M 5 12 L 10 17 L 19 7";
     out property <string> plus: "M 12 5 L 12 19 M 5 12 L 19 12";
     out property <string> minus: "M 5 12 L 19 12";
     out property <string> close: "M 7 7 L 17 17 M 17 7 L 7 17";
+}
+
+// A drop-down list: the chosen value and a chevron; the list opens below it (or where
+// the window leaves room) and is driven by the mouse or the keyboard.
+export component Dropdown inherits Rectangle {
+    in property <[string]> labels;
+    // The chosen line, -1 when the value is none of them (then `text` is shown).
+    in property <int> index;
+    in property <string> text;
+    in property <bool> enabled: true;
+    // Chosen, the receiver has not confirmed yet: the edge pulses (UI-GUIDELINES rule 1).
+    in property <bool> pending;
+    in property <string> accessible-name;
+    callback chosen(int);
+    property <bool> pulse: root.pending && Math.mod(animation-tick() / 1ms, 700) < 350;
+    property <length> line: 36px;
+
+    min-height: Theme.touch;
+    max-height: Theme.touch;
+    horizontal-stretch: 0;
+    vertical-stretch: 0;
+    border-radius: Theme.radius;
+    border-width: 1px;
+    border-color: !root.enabled ? Theme.edge : root.pulse ? Theme.amber : root.pending ? Theme.amber-edge : keys.has-focus || ta.has-hover ? Theme.button-edge-hover : Theme.button-edge;
+    background: ta.pressed ? Theme.button-down : Theme.button;
+    drop-shadow-color: ta.pressed ? transparent : #00000080;
+    drop-shadow-offset-y: 2px;
+    drop-shadow-blur: 3px;
+    opacity: root.enabled ? 1 : 0.45;
+    accessible-role: combobox;
+    accessible-label: root.accessible-name;
+    accessible-value: root.index >= 0 && root.index < root.labels.length ? root.labels[root.index] : root.text;
+    accessible-enabled: root.enabled;
+    accessible-action-default => { if root.enabled { list.show(); } }
+
+    function choose(i: int) {
+        list.close();
+        // The keyboard stays on the list once closed.
+        keys.focus();
+        if i != root.index && i >= 0 && i < root.labels.length {
+            root.chosen(i);
+        }
+    }
+
+    // Top highlight of the bevel
+    Rectangle {
+        x: 4px;
+        y: 1px;
+        width: parent.width - 8px;
+        height: 1px;
+        background: ta.pressed ? transparent : Theme.highlight;
+    }
+    Text {
+        x: 14px;
+        width: parent.width - 48px;
+        height: parent.height;
+        text: root.index >= 0 && root.index < root.labels.length ? root.labels[root.index] : root.text != "" ? root.text : "—";
+        font-size: 14px;
+        font-weight: 600;
+        color: root.pending ? Theme.amber-text : Theme.text-strong;
+        vertical-alignment: center;
+        overflow: elide;
+    }
+    Path {
+        x: parent.width - 30px;
+        y: (parent.height - self.height) / 2;
+        width: 16px;
+        height: 16px;
+        viewbox-width: 24;
+        viewbox-height: 24;
+        commands: Icons.chevron-down;
+        fill: transparent;
+        stroke: ta.has-hover ? Theme.text-strong : Theme.text;
+        stroke-width: 2px;
+    }
+    ta := TouchArea {
+        enabled: root.enabled;
+        mouse-cursor: pointer;
+        clicked => {
+            keys.focus();
+            list.show();
+        }
+    }
+    keys := FocusScope {
+        enabled: root.enabled;
+        key-pressed(e) => {
+            if e.text == " " || e.text == Key.Return || (e.text == Key.DownArrow && e.modifiers.alt) {
+                list.show();
+                return accept;
+            }
+            // Arrows change the value at once, like a native list.
+            if e.text == Key.UpArrow { root.choose(root.index - 1); return accept; }
+            if e.text == Key.DownArrow { root.choose(root.index + 1); return accept; }
+            reject
+        }
+    }
+    list := PopupWindow {
+        x: 0px;
+        y: root.height + 4px;
+        width: root.width;
+        height: root.labels.length * root.line + 12px;
+        close-policy: close-on-click-outside;
+        property <int> hot: root.index;
+        Rectangle {
+            background: #1b1d20;
+            border-radius: 8px;
+            border-width: 1px;
+            border-color: Theme.edge;
+            drop-shadow-color: #000000c0;
+            drop-shadow-blur: 20px;
+            VerticalLayout {
+                padding: 6px;
+                for label[i] in root.labels: Rectangle {
+                    height: root.line;
+                    border-radius: 5px;
+                    background: row.has-hover || i == list.hot ? Theme.button : transparent;
+                    property <bool> picked: i == root.index;
+                    Path {
+                        x: 10px;
+                        y: (parent.height - self.height) / 2;
+                        width: 14px;
+                        height: 14px;
+                        viewbox-width: 24;
+                        viewbox-height: 24;
+                        commands: Icons.check;
+                        fill: transparent;
+                        stroke: parent.picked ? Theme.amber-text : transparent;
+                        stroke-width: 2.5px;
+                    }
+                    Text {
+                        x: 32px;
+                        width: parent.width - 40px;
+                        text: label;
+                        font-size: 14px;
+                        color: parent.picked ? Theme.amber-text : Theme.text-strong;
+                        vertical-alignment: center;
+                        overflow: elide;
+                    }
+                    row := TouchArea {
+                        mouse-cursor: pointer;
+                        clicked => { root.choose(i); }
+                    }
+                    accessible-role: list-item;
+                    accessible-label: label;
+                    accessible-checked: self.picked;
+                }
+            }
+            FocusScope {
+                init => { self.focus(); }
+                key-pressed(e) => {
+                    if e.text == Key.Escape { list.close(); keys.focus(); return accept; }
+                    if e.text == Key.UpArrow { list.hot = max(0, list.hot - 1); return accept; }
+                    if e.text == Key.DownArrow { list.hot = min(root.labels.length - 1, list.hot + 1); return accept; }
+                    if e.text == Key.Return || e.text == " " { root.choose(list.hot); return accept; }
+                    reject
+                }
+            }
+        }
+    }
 }

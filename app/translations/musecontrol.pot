@@ -27,110 +27,110 @@ msgstr ""
 msgid "Volume {}, maximum {}"
 msgstr ""
 
-#: app/ui/app.slint:133 app/ui/app.slint:168
+#: app/ui/app.slint:133 app/ui/app.slint:170
 msgid "MUET"
 msgstr ""
 
-#: app/ui/app.slint:178
+#: app/ui/app.slint:179
 msgid "Mettre en veille"
 msgstr ""
 
-#: app/ui/app.slint:178
+#: app/ui/app.slint:179
 msgid "Allumer"
 msgstr ""
 
-#: app/ui/app.slint:209
+#: app/ui/app.slint:210
 msgid ""
 "Une autre application a pris la main sur l'ampli (il n'accepte qu'un client "
 "à la fois)."
 msgstr ""
 
-#: app/ui/app.slint:211
+#: app/ui/app.slint:212
 msgid ""
 "L'ampli accepte la connexion mais ne répond pas : son module réseau semble "
 "bloqué. Nouvelle tentative automatique… S'il reste muet, éteignez-le et "
 "rallumez-le."
 msgstr ""
 
-#: app/ui/app.slint:213
+#: app/ui/app.slint:214
 msgid ""
 "Ampli introuvable sur le réseau. Lancez l'appli avec --host <adresse IP> ou "
 "la variable RZ50_HOST."
 msgstr ""
 
-#: app/ui/app.slint:214
+#: app/ui/app.slint:215
 msgid "Connexion perdue. Nouvelle tentative automatique…"
 msgstr ""
 
-#: app/ui/app.slint:222
+#: app/ui/app.slint:223
 msgid "REPRENDRE LA MAIN"
 msgstr ""
 
-#: app/ui/app.slint:222
+#: app/ui/app.slint:223
 msgid "RÉESSAYER"
 msgstr ""
 
-#: app/ui/app.slint:270
+#: app/ui/app.slint:271
 msgid ""
 "Télécommande de bureau pour l'ampli Onkyo TX-RZ50.\nLicence MIT ou "
 "Apache-2.0. Onkyo et TX-RZ50 sont des marques de leurs propriétaires ; "
 "MuseControl n'est pas un produit Onkyo."
 msgstr ""
 
-#: app/ui/app.slint:270
+#: app/ui/app.slint:271
 msgid "Firmware de l'ampli : {}"
 msgstr ""
 
-#: app/ui/app.slint:300
+#: app/ui/app.slint:301
 msgid "TUNER"
 msgstr ""
 
-#: app/ui/app.slint:308
+#: app/ui/app.slint:309
 msgid "MUSIQUE DU PC"
 msgstr ""
 
-#: app/ui/app.slint:321 app/ui/music.slint:1269
+#: app/ui/app.slint:322 app/ui/music.slint:1269
 msgid "ALBUMS"
 msgstr ""
 
-#: app/ui/app.slint:322 app/ui/music.slint:565 app/ui/music.slint:573
-#: app/ui/app.slint:322 app/ui/music.slint:565 app/ui/music.slint:573
+#: app/ui/app.slint:323 app/ui/music.slint:565 app/ui/music.slint:573
+#: app/ui/app.slint:323 app/ui/music.slint:565 app/ui/music.slint:573
 msgid "ARTISTES"
 msgstr ""
 
-#: app/ui/app.slint:323 app/ui/music.slint:565 app/ui/music.slint:1269
+#: app/ui/app.slint:324 app/ui/music.slint:565 app/ui/music.slint:1269
 msgid "GENRES"
 msgstr ""
 
-#: app/ui/app.slint:324
+#: app/ui/app.slint:325
 msgid "TITRES"
 msgstr ""
 
-#: app/ui/app.slint:329
+#: app/ui/app.slint:330
 msgid "SOURCES"
 msgstr ""
 
-#: app/ui/app.slint:335
+#: app/ui/app.slint:336
 msgid "MODES D'ÉCOUTE"
 msgstr ""
 
-#: app/ui/app.slint:341
+#: app/ui/app.slint:342
 msgid "RÉGLAGES"
 msgstr ""
 
-#: app/ui/app.slint:348
+#: app/ui/app.slint:349
 msgid "À PROPOS"
 msgstr ""
 
-#: app/ui/app.slint:410
+#: app/ui/app.slint:411
 msgid "Entrée : {}"
 msgstr ""
 
-#: app/ui/app.slint:418
+#: app/ui/app.slint:419
 msgid "Mode : {}"
 msgstr ""
 
-#: app/ui/app.slint:435
+#: app/ui/app.slint:436
 msgid "Firmware {}"
 msgstr ""
 
@@ -398,7 +398,7 @@ msgstr ""
 msgid "+ DOSSIER"
 msgstr ""
 
-#: app/ui/music.slint:1295 app/ui/settings.slint:325
+#: app/ui/music.slint:1295 app/ui/settings.slint:331
 msgid "Ajouter un dossier de musique"
 msgstr ""
 
@@ -410,211 +410,211 @@ msgstr ""
 msgid "Relire les dossiers de musique"
 msgstr ""
 
-#: app/ui/settings.slint:11
+#: app/ui/settings.slint:16
 msgid "MARCHE"
 msgstr ""
 
-#: app/ui/settings.slint:11
+#: app/ui/settings.slint:16
 msgid "ARRÊT"
 msgstr ""
 
-#: app/ui/settings.slint:91
+#: app/ui/settings.slint:97
 msgid "{} : marche"
 msgstr ""
 
-#: app/ui/settings.slint:91
+#: app/ui/settings.slint:97
 msgid "{} : arrêt"
 msgstr ""
 
-#: app/ui/settings.slint:110
+#: app/ui/settings.slint:116
 msgid "{} : moins"
 msgstr ""
 
-#: app/ui/settings.slint:125
+#: app/ui/settings.slint:131
 msgid "{} : plus"
 msgstr ""
 
-#: app/ui/settings.slint:152
+#: app/ui/settings.slint:158
 msgid "Adresse IP de l'ampli"
 msgstr ""
 
-#: app/ui/settings.slint:173
+#: app/ui/settings.slint:179
 msgid "L'AMPLI"
 msgstr ""
 
-#: app/ui/settings.slint:175
+#: app/ui/settings.slint:181
 msgid "Les réglages de l'ampli s'affichent une fois connecté."
 msgstr ""
 
-#: app/ui/settings.slint:188
+#: app/ui/settings.slint:194
 msgid "Marche"
 msgstr ""
 
-#: app/ui/settings.slint:188
+#: app/ui/settings.slint:194
 msgid "Arrêt"
 msgstr ""
 
-#: app/ui/settings.slint:196
+#: app/ui/settings.slint:202
 msgid ""
 "Passer « {} » sur « {} » ? L'image, le son de la télé ou la commande à "
 "distance peuvent s'arrêter."
 msgstr ""
 
-#: app/ui/settings.slint:204
+#: app/ui/settings.slint:210
 msgid "CONFIRMER"
 msgstr ""
 
-#: app/ui/settings.slint:212 app/ui/tuner.slint:302
+#: app/ui/settings.slint:218 app/ui/tuner.slint:302
 msgid "ANNULER"
 msgstr ""
 
-#: app/ui/settings.slint:219
+#: app/ui/settings.slint:225
 msgid "CORRECTION DE SALLE"
 msgstr ""
 
-#: app/ui/settings.slint:220
+#: app/ui/settings.slint:226
 msgid ""
 "Dirac Live ne se règle pas à distance : l'ampli n'expose ni le filtre ni "
 "ses mémoires sur le réseau. Son menu à l'écran ou l'appli Onkyo "
 "Controller les règlent."
 msgstr ""
 
-#: app/ui/settings.slint:229
+#: app/ui/settings.slint:235
 msgid "L'APPLICATION"
 msgstr ""
 
-#: app/ui/settings.slint:231
+#: app/ui/settings.slint:237
 msgid "AMPLI"
 msgstr ""
 
-#: app/ui/settings.slint:232
+#: app/ui/settings.slint:238
 msgid "Adresse utilisée : {}"
 msgstr ""
 
-#: app/ui/settings.slint:232
+#: app/ui/settings.slint:238
 msgid "Trouvé sur le réseau au démarrage"
 msgstr ""
 
-#: app/ui/settings.slint:234
+#: app/ui/settings.slint:240
 msgid "Adresse"
 msgstr ""
 
-#: app/ui/settings.slint:235
+#: app/ui/settings.slint:241
 msgid "Ce n'est pas une adresse IP (exemple : 192.168.1.20)"
 msgstr ""
 
-#: app/ui/settings.slint:235
+#: app/ui/settings.slint:241
 msgid "Saisie à la main, ou choisie parmi les amplis trouvés"
 msgstr ""
 
-#: app/ui/settings.slint:241
+#: app/ui/settings.slint:247
 msgid "UTILISER"
 msgstr ""
 
-#: app/ui/settings.slint:246
+#: app/ui/settings.slint:252
 msgid "RECHERCHE…"
 msgstr ""
 
-#: app/ui/settings.slint:246
+#: app/ui/settings.slint:252
 msgid "RECHERCHER"
 msgstr ""
 
-#: app/ui/settings.slint:248
+#: app/ui/settings.slint:254
 msgid "Rechercher les amplis sur le réseau"
 msgstr ""
 
-#: app/ui/settings.slint:253
+#: app/ui/settings.slint:259
 msgid "Aucun ampli n'a répondu sur le réseau."
 msgstr ""
 
-#: app/ui/settings.slint:272
+#: app/ui/settings.slint:278
 msgid "FENÊTRE ET DÉMARRAGE"
 msgstr ""
 
-#: app/ui/settings.slint:274
+#: app/ui/settings.slint:280
 msgid "Icône dans la zone de notification"
 msgstr ""
 
-#: app/ui/settings.slint:275
+#: app/ui/settings.slint:281
 msgid ""
 "Fermer la fenêtre la masque ; « Quitter » dans le menu de l'icône arrête "
 "l'appli"
 msgstr ""
 
-#: app/ui/settings.slint:282
+#: app/ui/settings.slint:288
 msgid "Démarrer réduit"
 msgstr ""
 
-#: app/ui/settings.slint:283
+#: app/ui/settings.slint:289
 msgid "Seule l'icône apparaît au démarrage"
 msgstr ""
 
-#: app/ui/settings.slint:283
+#: app/ui/settings.slint:289
 msgid "La fenêtre démarre réduite dans la barre des tâches"
 msgstr ""
 
-#: app/ui/settings.slint:290
+#: app/ui/settings.slint:296
 msgid "Lancer avec Windows"
 msgstr ""
 
-#: app/ui/settings.slint:291
+#: app/ui/settings.slint:297
 msgid "À l'ouverture de la session"
 msgstr ""
 
-#: app/ui/settings.slint:291
+#: app/ui/settings.slint:297
 msgid "Indisponible pour cette copie de test"
 msgstr ""
 
-#: app/ui/settings.slint:299
+#: app/ui/settings.slint:305
 msgid "Raccourcis clavier"
 msgstr ""
 
-#: app/ui/settings.slint:301
+#: app/ui/settings.slint:307
 msgid "Dans toutes les applis : {} volume +, {} volume −, {} muet"
 msgstr ""
 
-#: app/ui/settings.slint:310
+#: app/ui/settings.slint:316
 msgid "DOSSIERS DE MUSIQUE"
 msgstr ""
 
-#: app/ui/settings.slint:311
+#: app/ui/settings.slint:317
 msgid "Aucun dossier : la page Musique du PC reste vide"
 msgstr ""
 
-#: app/ui/settings.slint:316
+#: app/ui/settings.slint:322
 msgid "Retirer le dossier {}"
 msgstr ""
 
-#: app/ui/settings.slint:323
+#: app/ui/settings.slint:329
 msgid "DOSSIER"
 msgstr ""
 
-#: app/ui/settings.slint:331
+#: app/ui/settings.slint:337
 msgid "LANGUE"
 msgstr ""
 
-#: app/ui/settings.slint:333
+#: app/ui/settings.slint:339 app/ui/settings.slint:346
 msgid "Langue de l'interface"
 msgstr ""
 
-#: app/ui/settings.slint:334
+#: app/ui/settings.slint:340
 msgid "Automatique suit la langue du système"
 msgstr ""
 
 #. Each language by its own name, so it can be found whatever is shown.
-#: app/ui/settings.slint:338
-msgid "AUTOMATIQUE"
-msgstr ""
-
-#: app/ui/settings.slint:347
-msgid "JOURNAL"
-msgstr ""
-
-#: app/ui/settings.slint:349
-msgid "Échanges avec l'ampli"
+#: app/ui/settings.slint:344
+msgid "Automatique"
 msgstr ""
 
 #: app/ui/settings.slint:352
+msgid "JOURNAL"
+msgstr ""
+
+#: app/ui/settings.slint:354
+msgid "Échanges avec l'ampli"
+msgstr ""
+
+#: app/ui/settings.slint:357
 msgid "OUVRIR LE DOSSIER"
 msgstr ""
 

@@ -23,100 +23,100 @@ msgstr "Zone {}"
 msgid "Volume {}, maximum {}"
 msgstr "Volume {}, maximum {}"
 
-#: app/ui/app.slint:133 app/ui/app.slint:168
+#: app/ui/app.slint:133 app/ui/app.slint:170
 msgid "MUET"
 msgstr "MUTED"
 
-#: app/ui/app.slint:178
+#: app/ui/app.slint:179
 msgid "Mettre en veille"
 msgstr "Standby"
 
-#: app/ui/app.slint:178
+#: app/ui/app.slint:179
 msgid "Allumer"
 msgstr "Power on"
 
-#: app/ui/app.slint:209
+#: app/ui/app.slint:210
 msgid "Une autre application a pris la main sur l'ampli (il n'accepte qu'un client à la fois)."
 msgstr "Another application took over the receiver (it accepts only one client at a time)."
 
-#: app/ui/app.slint:211
+#: app/ui/app.slint:212
 msgid "L'ampli accepte la connexion mais ne répond pas : son module réseau semble bloqué. Nouvelle tentative automatique… S'il reste muet, éteignez-le et rallumez-le."
 msgstr "The receiver accepts the connection but does not answer: its network module seems stuck. Retrying automatically… If it stays silent, switch it off and on again."
 
-#: app/ui/app.slint:213
+#: app/ui/app.slint:214
 msgid "Ampli introuvable sur le réseau. Lancez l'appli avec --host <adresse IP> ou la variable RZ50_HOST."
 msgstr "Receiver not found on the network. Start the app with --host <IP address> or the RZ50_HOST variable."
 
-#: app/ui/app.slint:214
+#: app/ui/app.slint:215
 msgid "Connexion perdue. Nouvelle tentative automatique…"
 msgstr "Connection lost. Retrying automatically…"
 
-#: app/ui/app.slint:222
+#: app/ui/app.slint:223
 msgid "REPRENDRE LA MAIN"
 msgstr "TAKE OVER"
 
-#: app/ui/app.slint:222
+#: app/ui/app.slint:223
 msgid "RÉESSAYER"
 msgstr "RETRY"
 
-#: app/ui/app.slint:270
+#: app/ui/app.slint:271
 msgid "Télécommande de bureau pour l'ampli Onkyo TX-RZ50.\nLicence MIT ou Apache-2.0. Onkyo et TX-RZ50 sont des marques de leurs propriétaires ; MuseControl n'est pas un produit Onkyo."
 msgstr "Desktop remote for the Onkyo TX-RZ50 receiver.\nMIT or Apache-2.0 license. Onkyo and TX-RZ50 are trademarks of their owners; MuseControl is not an Onkyo product."
 
-#: app/ui/app.slint:270
+#: app/ui/app.slint:271
 msgid "Firmware de l'ampli : {}"
 msgstr "Receiver firmware: {}"
 
-#: app/ui/app.slint:300
+#: app/ui/app.slint:301
 msgid "TUNER"
 msgstr "TUNER"
 
-#: app/ui/app.slint:308
+#: app/ui/app.slint:309
 msgid "MUSIQUE DU PC"
 msgstr "PC MUSIC"
 
-#: app/ui/app.slint:321 app/ui/music.slint:1269
+#: app/ui/app.slint:322 app/ui/music.slint:1269
 msgid "ALBUMS"
 msgstr "ALBUMS"
 
-#: app/ui/app.slint:322 app/ui/music.slint:565 app/ui/music.slint:573
-#: app/ui/app.slint:322 app/ui/music.slint:565 app/ui/music.slint:573
+#: app/ui/app.slint:323 app/ui/music.slint:565 app/ui/music.slint:573
+#: app/ui/app.slint:323 app/ui/music.slint:565 app/ui/music.slint:573
 msgid "ARTISTES"
 msgstr "ARTISTS"
 
-#: app/ui/app.slint:323 app/ui/music.slint:565 app/ui/music.slint:1269
+#: app/ui/app.slint:324 app/ui/music.slint:565 app/ui/music.slint:1269
 msgid "GENRES"
 msgstr "GENRES"
 
-#: app/ui/app.slint:324
+#: app/ui/app.slint:325
 msgid "TITRES"
 msgstr "TRACKS"
 
-#: app/ui/app.slint:329
+#: app/ui/app.slint:330
 msgid "SOURCES"
 msgstr "SOURCES"
 
-#: app/ui/app.slint:335
+#: app/ui/app.slint:336
 msgid "MODES D'ÉCOUTE"
 msgstr "LISTENING MODES"
 
-#: app/ui/app.slint:341
+#: app/ui/app.slint:342
 msgid "RÉGLAGES"
 msgstr "SETTINGS"
 
-#: app/ui/app.slint:348
+#: app/ui/app.slint:349
 msgid "À PROPOS"
 msgstr "ABOUT"
 
-#: app/ui/app.slint:410
+#: app/ui/app.slint:411
 msgid "Entrée : {}"
 msgstr "Input: {}"
 
-#: app/ui/app.slint:418
+#: app/ui/app.slint:419
 msgid "Mode : {}"
 msgstr "Mode: {}"
 
-#: app/ui/app.slint:435
+#: app/ui/app.slint:436
 msgid "Firmware {}"
 msgstr "Firmware {}"
 
@@ -374,7 +374,7 @@ msgstr "Back to the list"
 msgid "+ DOSSIER"
 msgstr "+ FOLDER"
 
-#: app/ui/music.slint:1295 app/ui/settings.slint:325
+#: app/ui/music.slint:1295 app/ui/settings.slint:331
 msgid "Ajouter un dossier de musique"
 msgstr "Add a music folder"
 
@@ -386,204 +386,204 @@ msgstr "RESCAN"
 msgid "Relire les dossiers de musique"
 msgstr "Rescan the music folders"
 
-#: app/ui/settings.slint:11
+#: app/ui/settings.slint:16
 msgid "MARCHE"
 msgstr "ON"
 
-#: app/ui/settings.slint:11
+#: app/ui/settings.slint:16
 msgid "ARRÊT"
 msgstr "OFF"
 
-#: app/ui/settings.slint:91
+#: app/ui/settings.slint:97
 msgid "{} : marche"
 msgstr "{}: on"
 
-#: app/ui/settings.slint:91
+#: app/ui/settings.slint:97
 msgid "{} : arrêt"
 msgstr "{}: off"
 
-#: app/ui/settings.slint:110
+#: app/ui/settings.slint:116
 msgid "{} : moins"
 msgstr "{}: less"
 
-#: app/ui/settings.slint:125
+#: app/ui/settings.slint:131
 msgid "{} : plus"
 msgstr "{}: more"
 
-#: app/ui/settings.slint:152
+#: app/ui/settings.slint:158
 msgid "Adresse IP de l'ampli"
 msgstr "Receiver's IP address"
 
-#: app/ui/settings.slint:173
+#: app/ui/settings.slint:179
 msgid "L'AMPLI"
 msgstr "THE RECEIVER"
 
-#: app/ui/settings.slint:175
+#: app/ui/settings.slint:181
 msgid "Les réglages de l'ampli s'affichent une fois connecté."
 msgstr "The receiver's settings show up once connected."
 
-#: app/ui/settings.slint:188
+#: app/ui/settings.slint:194
 msgid "Marche"
 msgstr "On"
 
-#: app/ui/settings.slint:188
+#: app/ui/settings.slint:194
 msgid "Arrêt"
 msgstr "Off"
 
-#: app/ui/settings.slint:196
+#: app/ui/settings.slint:202
 msgid "Passer « {} » sur « {} » ? L'image, le son de la télé ou la commande à distance peuvent s'arrêter."
 msgstr "Set “{}” to “{}”? The picture, the TV sound or remote control may stop."
 
-#: app/ui/settings.slint:204
+#: app/ui/settings.slint:210
 msgid "CONFIRMER"
 msgstr "CONFIRM"
 
-#: app/ui/settings.slint:212 app/ui/tuner.slint:302
+#: app/ui/settings.slint:218 app/ui/tuner.slint:302
 msgid "ANNULER"
 msgstr "CANCEL"
 
-#: app/ui/settings.slint:219
+#: app/ui/settings.slint:225
 msgid "CORRECTION DE SALLE"
 msgstr "ROOM CORRECTION"
 
-#: app/ui/settings.slint:220
+#: app/ui/settings.slint:226
 msgid "Dirac Live ne se règle pas à distance : l'ampli n'expose ni le filtre ni ses mémoires sur le réseau. Son menu à l'écran ou l'appli Onkyo Controller les règlent."
 msgstr "Dirac Live cannot be set remotely: the receiver exposes neither the filter nor its memories on the network. Its on-screen menu or the Onkyo Controller app set them."
 
-#: app/ui/settings.slint:229
+#: app/ui/settings.slint:235
 msgid "L'APPLICATION"
 msgstr "THE APPLICATION"
 
-#: app/ui/settings.slint:231
+#: app/ui/settings.slint:237
 msgid "AMPLI"
 msgstr "RECEIVER"
 
-#: app/ui/settings.slint:232
+#: app/ui/settings.slint:238
 msgid "Adresse utilisée : {}"
 msgstr "Address in use: {}"
 
-#: app/ui/settings.slint:232
+#: app/ui/settings.slint:238
 msgid "Trouvé sur le réseau au démarrage"
 msgstr "Found on the network at startup"
 
-#: app/ui/settings.slint:234
+#: app/ui/settings.slint:240
 msgid "Adresse"
 msgstr "Address"
 
-#: app/ui/settings.slint:235
+#: app/ui/settings.slint:241
 msgid "Ce n'est pas une adresse IP (exemple : 192.168.1.20)"
 msgstr "This is not an IP address (example: 192.168.1.20)"
 
-#: app/ui/settings.slint:235
+#: app/ui/settings.slint:241
 msgid "Saisie à la main, ou choisie parmi les amplis trouvés"
 msgstr "Typed in, or chosen among the receivers found"
 
-#: app/ui/settings.slint:241
+#: app/ui/settings.slint:247
 msgid "UTILISER"
 msgstr "USE"
 
-#: app/ui/settings.slint:246
+#: app/ui/settings.slint:252
 msgid "RECHERCHE…"
 msgstr "SEARCHING…"
 
-#: app/ui/settings.slint:246
+#: app/ui/settings.slint:252
 msgid "RECHERCHER"
 msgstr "SEARCH"
 
-#: app/ui/settings.slint:248
+#: app/ui/settings.slint:254
 msgid "Rechercher les amplis sur le réseau"
 msgstr "Search for receivers on the network"
 
-#: app/ui/settings.slint:253
+#: app/ui/settings.slint:259
 msgid "Aucun ampli n'a répondu sur le réseau."
 msgstr "No receiver answered on the network."
 
-#: app/ui/settings.slint:272
+#: app/ui/settings.slint:278
 msgid "FENÊTRE ET DÉMARRAGE"
 msgstr "WINDOW AND STARTUP"
 
-#: app/ui/settings.slint:274
+#: app/ui/settings.slint:280
 msgid "Icône dans la zone de notification"
 msgstr "Icon in the notification area"
 
-#: app/ui/settings.slint:275
+#: app/ui/settings.slint:281
 msgid "Fermer la fenêtre la masque ; « Quitter » dans le menu de l'icône arrête l'appli"
 msgstr "Closing the window hides it; “Quit” in the icon's menu stops the app"
 
-#: app/ui/settings.slint:282
+#: app/ui/settings.slint:288
 msgid "Démarrer réduit"
 msgstr "Start minimized"
 
-#: app/ui/settings.slint:283
+#: app/ui/settings.slint:289
 msgid "Seule l'icône apparaît au démarrage"
 msgstr "Only the icon shows at startup"
 
-#: app/ui/settings.slint:283
+#: app/ui/settings.slint:289
 msgid "La fenêtre démarre réduite dans la barre des tâches"
 msgstr "The window starts minimized in the taskbar"
 
-#: app/ui/settings.slint:290
+#: app/ui/settings.slint:296
 msgid "Lancer avec Windows"
 msgstr "Start with Windows"
 
-#: app/ui/settings.slint:291
+#: app/ui/settings.slint:297
 msgid "À l'ouverture de la session"
 msgstr "When you sign in"
 
-#: app/ui/settings.slint:291
+#: app/ui/settings.slint:297
 msgid "Indisponible pour cette copie de test"
 msgstr "Unavailable for this test copy"
 
-#: app/ui/settings.slint:299
+#: app/ui/settings.slint:305
 msgid "Raccourcis clavier"
 msgstr "Keyboard shortcuts"
 
-#: app/ui/settings.slint:301
+#: app/ui/settings.slint:307
 msgid "Dans toutes les applis : {} volume +, {} volume −, {} muet"
 msgstr "In every app: {} volume +, {} volume −, {} mute"
 
-#: app/ui/settings.slint:310
+#: app/ui/settings.slint:316
 msgid "DOSSIERS DE MUSIQUE"
 msgstr "MUSIC FOLDERS"
 
-#: app/ui/settings.slint:311
+#: app/ui/settings.slint:317
 msgid "Aucun dossier : la page Musique du PC reste vide"
 msgstr "No folder: the PC Music page stays empty"
 
-#: app/ui/settings.slint:316
+#: app/ui/settings.slint:322
 msgid "Retirer le dossier {}"
 msgstr "Remove the folder {}"
 
-#: app/ui/settings.slint:323
+#: app/ui/settings.slint:329
 msgid "DOSSIER"
 msgstr "FOLDER"
 
-#: app/ui/settings.slint:331
+#: app/ui/settings.slint:337
 msgid "LANGUE"
 msgstr "LANGUAGE"
 
-#: app/ui/settings.slint:333
+#: app/ui/settings.slint:339 app/ui/settings.slint:346
 msgid "Langue de l'interface"
 msgstr "Interface language"
 
-#: app/ui/settings.slint:334
+#: app/ui/settings.slint:340
 msgid "Automatique suit la langue du système"
 msgstr "Automatic follows the system's language"
 
 #. Each language by its own name, so it can be found whatever is shown.
-#: app/ui/settings.slint:338
-msgid "AUTOMATIQUE"
-msgstr "AUTOMATIC"
+#: app/ui/settings.slint:344
+msgid "Automatique"
+msgstr "Automatic"
 
-#: app/ui/settings.slint:347
+#: app/ui/settings.slint:352
 msgid "JOURNAL"
 msgstr "LOG"
 
-#: app/ui/settings.slint:349
+#: app/ui/settings.slint:354
 msgid "Échanges avec l'ampli"
 msgstr "Exchanges with the receiver"
 
-#: app/ui/settings.slint:352
+#: app/ui/settings.slint:357
 msgid "OUVRIR LE DOSSIER"
 msgstr "OPEN FOLDER"
 
@@ -728,6 +728,10 @@ msgstr "STORE…"
 #: app/ui/tuner.slint:310
 msgid "Mémoriser la station actuelle dans une présélection"
 msgstr "Store the current station in a preset"
+
+#. Rust
+msgid "AUTOMATIQUE"
+msgstr "AUTOMATIC"
 
 #. Rust
 msgid "Précédent"

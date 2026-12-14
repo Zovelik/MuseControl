@@ -164,13 +164,14 @@ component Header inherits Rectangle {
                     }
                 }
             }
-            HiFiButton {
-                text: @tr("MUET");
-                active: Amp.muted;
-                pending: Amp.mute-pending;
-                enabled: on;
-                clicked => { Amp.toggle-mute(); }
-            }
+        }
+        // As far from the volume as from the power button.
+        HiFiButton {
+            text: @tr("MUET");
+            active: Amp.muted;
+            pending: Amp.mute-pending;
+            enabled: on;
+            clicked => { Amp.toggle-mute(); }
         }
 
         HiFiButton {

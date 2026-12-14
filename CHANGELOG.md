@@ -1,5 +1,12 @@
 # Changelog
 
+## Unreleased
+
+- Réglages: the settings with several values are drop-down lists (mouse or
+  keyboard), every control the same width on one edge; in a wide window the two
+  columns are exactly as wide as each other.
+- Header: the mute button as far from the volume as from the power button.
+
 ## 0.2.0 (2026-12-13)
 
 - English interface: French or English, chosen from the system's language at the
