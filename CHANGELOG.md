@@ -1,5 +1,10 @@
 # Changelog
 
+## Unreleased
+
+- Windows installer: the Start menu and desktop shortcuts show the application's
+  icon again (it was blank).
+
 ## 0.3.0 (2026-12-14)
 
 - Réglages: the settings with several values are drop-down lists (mouse or

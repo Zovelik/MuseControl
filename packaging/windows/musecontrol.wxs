@@ -19,8 +19,11 @@
                   DowngradeErrorMessage="Une version plus récente de MuseControl est déjà installée." />
     <MediaTemplate EmbedCab="yes" />
 
-    <Icon Id="AppIcon" SourceFile="$(var.Assets)\icon\musecontrol.ico" />
-    <Property Id="ARPPRODUCTICON" Value="AppIcon" />
+    <!-- The id keeps the file's extension: the installer stores the icon under this
+         name for the Start menu shortcut, and without ".ico" Windows cannot read it
+         (a blank icon). -->
+    <Icon Id="AppIcon.ico" SourceFile="$(var.Assets)\icon\musecontrol.ico" />
+    <Property Id="ARPPRODUCTICON" Value="AppIcon.ico" />
     <Property Id="ARPCOMMENTS" Value="Télécommande pour l'ampli Onkyo TX-RZ50" />
 
     <!-- The program must not be running while its files are replaced or removed. It is
@@ -43,7 +46,7 @@
         <File Id="MainExeFile" Source="$(var.Bin)\musecontrol.exe" KeyPath="yes">
           <Shortcut Id="StartMenuShortcut" Directory="ProgramMenuFolder" Name="MuseControl"
                     Description="Télécommande pour l'ampli Onkyo TX-RZ50"
-                    WorkingDirectory="INSTALLFOLDER" Icon="AppIcon" Advertise="yes" />
+                    WorkingDirectory="INSTALLFOLDER" Icon="AppIcon.ico" Advertise="yes" />
         </File>
       </Component>
       <Component Id="CliExe" Guid="474D8CE7-9299-415A-903B-E5DCA30C0CDA">
@@ -67,7 +70,7 @@
 
     <Component Id="DesktopShortcut" Directory="DesktopFolder" Guid="EA21BEC4-73A0-47F9-B012-9AD16110B8D9">
       <Shortcut Id="DesktopShortcutLink" Name="MuseControl" Target="[INSTALLFOLDER]musecontrol.exe"
-                WorkingDirectory="INSTALLFOLDER" Icon="AppIcon" />
+                WorkingDirectory="INSTALLFOLDER" Icon="AppIcon.ico" />
       <RegistryValue Root="HKCU" Key="Software\Zovelik\MuseControl" Name="DesktopShortcut"
                      Type="integer" Value="1" KeyPath="yes" />
     </Component>
