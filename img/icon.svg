@@ -1,0 +1,56 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="256" height="256" viewBox="0 0 256 256">
+  <!-- TX-RZ50: the volume knob of the window on a brushed dark panel, its scale lit like
+       the receiver's display (turquoise) up to the amber pointer. Small sizes use
+       icon-small.svg. -->
+  <defs>
+    <linearGradient id="plate" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0" stop-color="#3b3f45"/>
+      <stop offset="1" stop-color="#141618"/>
+    </linearGradient>
+    <linearGradient id="brush" x1="0" y1="0" x2="1" y2="0">
+      <stop offset="0" stop-color="#ffffff" stop-opacity="0"/>
+      <stop offset="0.5" stop-color="#ffffff" stop-opacity="0.06"/>
+      <stop offset="1" stop-color="#ffffff" stop-opacity="0"/>
+    </linearGradient>
+    <radialGradient id="knob" cx="0.38" cy="0.3" r="0.85">
+      <stop offset="0" stop-color="#60656d"/>
+      <stop offset="0.55" stop-color="#2d3035"/>
+      <stop offset="1" stop-color="#18191c"/>
+    </radialGradient>
+    <filter id="shadow" x="-30%" y="-30%" width="160%" height="160%">
+      <feGaussianBlur stdDeviation="6"/>
+    </filter>
+    <filter id="glow" x="-100%" y="-100%" width="300%" height="300%">
+      <feGaussianBlur stdDeviation="5"/>
+    </filter>
+  </defs>
+  <rect x="8" y="8" width="240" height="240" rx="52" fill="url(#plate)"/>
+  <rect x="8" y="8" width="240" height="240" rx="52" fill="url(#brush)"/>
+  <rect x="9" y="9" width="238" height="238" rx="51" fill="none" stroke="#ffffff" stroke-opacity="0.10" stroke-width="2"/>
+  <g>
+    <line x1="60.1" y1="195.9" x2="50.2" y2="205.8" stroke="#6ee6e1" stroke-width="6" stroke-linecap="round"/>
+    <line x1="42.3" y1="177.5" x2="35.3" y2="181.5" stroke="#6ee6e1" stroke-width="4" stroke-linecap="round"/>
+    <line x1="32.4" y1="153.6" x2="24.6" y2="155.7" stroke="#6ee6e1" stroke-width="4" stroke-linecap="round"/>
+    <line x1="32.0" y1="128.0" x2="18.0" y2="128.0" stroke="#6ee6e1" stroke-width="6" stroke-linecap="round"/>
+    <line x1="32.4" y1="102.4" x2="24.6" y2="100.3" stroke="#6ee6e1" stroke-width="4" stroke-linecap="round"/>
+    <line x1="42.3" y1="78.5" x2="35.3" y2="74.5" stroke="#6ee6e1" stroke-width="4" stroke-linecap="round"/>
+    <line x1="60.1" y1="60.1" x2="50.2" y2="50.2" stroke="#6ee6e1" stroke-width="6" stroke-linecap="round"/>
+    <line x1="78.5" y1="42.3" x2="74.5" y2="35.3" stroke="#6ee6e1" stroke-width="4" stroke-linecap="round"/>
+    <line x1="102.4" y1="32.4" x2="100.3" y2="24.6" stroke="#6ee6e1" stroke-width="4" stroke-linecap="round"/>
+    <line x1="128.0" y1="32.0" x2="128.0" y2="18.0" stroke="#6ee6e1" stroke-width="6" stroke-linecap="round"/>
+    <line x1="153.6" y1="32.4" x2="155.7" y2="24.6" stroke="#6ee6e1" stroke-width="4" stroke-linecap="round"/>
+    <line x1="177.5" y1="42.3" x2="181.5" y2="35.3" stroke="#6ee6e1" stroke-width="4" stroke-linecap="round"/>
+    <line x1="195.9" y1="60.1" x2="205.8" y2="50.2" stroke="#6ee6e1" stroke-width="6" stroke-linecap="round"/>
+    <line x1="213.7" y1="78.5" x2="220.7" y2="74.5" stroke="#2a4a49" stroke-width="4" stroke-linecap="round"/>
+    <line x1="223.6" y1="102.4" x2="231.4" y2="100.3" stroke="#2a4a49" stroke-width="4" stroke-linecap="round"/>
+    <line x1="224.0" y1="128.0" x2="238.0" y2="128.0" stroke="#2a4a49" stroke-width="6" stroke-linecap="round"/>
+    <line x1="223.6" y1="153.6" x2="231.4" y2="155.7" stroke="#2a4a49" stroke-width="4" stroke-linecap="round"/>
+    <line x1="213.7" y1="177.5" x2="220.7" y2="181.5" stroke="#2a4a49" stroke-width="4" stroke-linecap="round"/>
+    <line x1="195.9" y1="195.9" x2="205.8" y2="205.8" stroke="#2a4a49" stroke-width="6" stroke-linecap="round"/>
+  </g>
+  <circle cx="128" cy="134" r="72" fill="#000000" opacity="0.55" filter="url(#shadow)"/>
+  <circle cx="128" cy="128" r="72" fill="url(#knob)"/>
+  <circle cx="128" cy="128" r="71" fill="none" stroke="#ffffff" stroke-opacity="0.12" stroke-width="2"/>
+  <circle cx="159.1" cy="96.9" r="16" fill="#ffb347" opacity="0.7" filter="url(#glow)"/>
+  <circle cx="159.1" cy="96.9" r="10" fill="#ffb347"/>
+</svg>
