@@ -72,7 +72,7 @@ From the assets of a [release](../../releases):
 | `tools/icon` | renders the icon (`assets/icon/*.svg`) to PNG and .ico |
 | `assets/icon` | the icon: SVG sources and their renderings |
 | `packaging` | Windows installer (WiX), Linux AppImage and archive, Arch PKGBUILD |
-| `.github/workflows` | checks on every push; the release builds |
+| `.github/workflows` | the checks, run by hand; the release builds (on a version tag) |
 | `data/eiscp-commands.yaml` | command catalogue from the 2014 Onkyo documents |
 
 ## Application
