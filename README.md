@@ -10,7 +10,7 @@ Site: <https://zovelik.github.io/MuseControl/> (the `gh-pages` branch).
 
 ## Status
 
-Version 0.3.1: tuner, music of the PC (by album, artist, genre or track), the
+Version 0.3.2: tuner, music of the PC (by album, artist, genre or track), the
 PC's own sound, inputs and zones, listening modes and the receiver's settings,
 in French or English, updated from the application itself. See `CHANGELOG.md`.
 

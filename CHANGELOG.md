@@ -1,6 +1,6 @@
 # Changelog
 
-## Unreleased
+## 0.3.2 (2026-12-15)
 
 - Réglages: one click opens a drop-down list; the first click on each list only
   selected it, the list opened at the second.
