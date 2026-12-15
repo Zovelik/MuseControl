@@ -1,5 +1,10 @@
 # Changelog
 
+## Unreleased
+
+- Réglages: one click opens a drop-down list; the first click on each list only
+  selected it, the list opened at the second.
+
 ## 0.3.1 (2026-12-14)
 
 - Windows installer: the Start menu and desktop shortcuts show the application's

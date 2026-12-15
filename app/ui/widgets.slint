@@ -407,8 +407,11 @@ export component Dropdown inherits Rectangle {
             list.show();
         }
     }
+    // Over the click area: it must not take the press to focus itself (Slint's default),
+    // or the first click only gives the focus and the list opens at the second.
     keys := FocusScope {
         enabled: root.enabled;
+        focus-on-click: false;
         key-pressed(e) => {
             if e.text == " " || e.text == Key.Return || (e.text == Key.DownArrow && e.modifiers.alt) {
                 list.show();
@@ -472,6 +475,7 @@ export component Dropdown inherits Rectangle {
                 }
             }
             FocusScope {
+                focus-on-click: false;
                 init => { self.focus(); }
                 key-pressed(e) => {
                     if e.text == Key.Escape { list.close(); keys.focus(); return accept; }
